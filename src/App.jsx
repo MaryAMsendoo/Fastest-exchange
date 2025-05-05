@@ -1,15 +1,16 @@
-import React from 'react'
-import './App.css'
-import './index.css'
-
-function App() {
+import React from 'react';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import SignUp from './pages/SignUp';
 
 
+export default function App() {
   return (
-    <>
-      <h1 className='text-pink-500 font-bold  text-2xl p-7'>Fastest</h1>
-    </>
+    <div>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<SignUp />} />
+        </Routes>
+      </BrowserRouter>
+    </div>
   )
 }
-
-export default App
