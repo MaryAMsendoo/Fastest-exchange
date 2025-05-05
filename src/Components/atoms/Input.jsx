@@ -13,7 +13,7 @@ export default function Input({
   ...rest
 }) {
   // Base input styles common to all variants
-  const baseStyle = 'w-md text-gray-800 py-3 px-1 text-sm focus:outline-none';
+  const baseStyle = 'w-sm text-gray-800 py-3 px-2 text-sm focus:outline-none';
 
   // Variant styles for different input appearances
   const inputVariants = {
