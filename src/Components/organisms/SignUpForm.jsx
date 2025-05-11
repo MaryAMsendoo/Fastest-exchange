@@ -12,7 +12,7 @@ export default function SignUpForm() {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (email.trim()) {
-      navigate('/check-your-mail'); // Change '/dashboard' to your desired route
+      navigate('/comfirm-email'); // Change '/dashboard' to your desired route
     } else {
       setEmail("Please enter your email.")
     }
@@ -50,8 +50,8 @@ export default function SignUpForm() {
       </div>
 
 
-      <div className='w-sm mt-5'>
-        <Button label='Continue with Email' image={<img src={arrowrotate} alt='Next'/>} buttonVariant='primary' type='submit' />
+      <div className='w-full mt-5'>
+        <Button label='Continue with Email' image={<img src={arrowrotate} alt='Next'/>} buttonVariant='primary' type='submit' className='w-full'/>
       </div>
     </form>
   );

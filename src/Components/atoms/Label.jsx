@@ -12,11 +12,11 @@ export default function Label({
   ...rest
 }) {
   // Base label styles common to all variants
-  const baseStyle = 'block mb-1 text-[.9rem] font-[500]';
+  const baseStyle = 'block mb-1 text-[.8rem] font-[500]';
 
   // Variant styles for different label appearances
   const labelVariants = {
-    default: 'text-[#515151]',
+    default: 'text-gray-500 font-[400]',
     dark:    'text-gray-900',
     light:   'text-white',
     error:   'text-red-500',

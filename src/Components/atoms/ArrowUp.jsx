@@ -7,8 +7,8 @@ export default function ArrowUp() {
             src={arrowright}
             alt="Continue"
             style={{
-                width: '12px',
-                height: '12px',
+                width: '16px',
+                height: '16px',
                 verticalAlign: 'middle',
                 display: 'inline-block',
             }}
