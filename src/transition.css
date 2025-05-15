@@ -1,0 +1,16 @@
+.fade-enter {
+  opacity: 0;
+  transform: translateY(5px);
+}
+.fade-enter-active {
+  opacity: 1;
+  transform: translateY(0px);
+  transition: opacity 300ms ease-in, transform 300ms ease-in;
+}
+.fade-exit {
+  opacity: 1;
+}
+.fade-exit-active {
+  opacity: 0;
+  transition: opacity 200ms ease-in;
+}
