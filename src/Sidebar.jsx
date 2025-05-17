@@ -129,7 +129,7 @@ const Sidebar = () => {
         {/* Labels Section */}
         <div className="w-55 h-full bg-[#F6FAFF] flex flex-col">
           <div className="h-16 flex items-center px-4">
-            <span className="font-bold text-[40px] text-blue-950 italic">
+            <span className="font-bold text-[38px] text-blue-950 italic">
               Fastest{" "}
               <span className="text-pink-600 text-[10px]">.exchange</span>
             </span>
