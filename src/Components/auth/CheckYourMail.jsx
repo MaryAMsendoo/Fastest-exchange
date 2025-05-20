@@ -1,12 +1,11 @@
 import React from 'react'
-import bglogo from "../assets/fastestbglogo.png";
-import RegNavbar from '../Components/organisms/RegNavbar';
-import RegFooter from '../Components/organisms/RegFooter';
-import mailsent from "../assets/mailsent.png";
-import Button from '../Components/atoms/Button';
-import arrowright from "../assets/arrowright.png";
-import SignUpTitle from '../Components/atoms/SignUpTitle';
+import mailsent from "../../assets/mailsent.png";
+import arrowright from "../../assets/arrowright.png";
 import { useNavigate } from 'react-router-dom';
+import SignUpTitle from '../atoms/SignUpTitle';
+import RegNavbar from '../organisms/RegNavbar';
+import RegFooter from '../organisms/RegFooter';
+import Button from '../atoms/Button';
 
 
 export default function CheckYourMail() {

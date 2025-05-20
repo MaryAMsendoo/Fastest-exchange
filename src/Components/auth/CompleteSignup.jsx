@@ -1,15 +1,15 @@
 import React, { useState } from 'react';
-import bglogo from '../assets/bgvectortrees.png';
-import FormRow from '../Components/molecules/FormRow';
-import caution from "../assets/caution.png";
-import Button from '../Components/atoms/Button';
-import ArrowUp from '../Components/atoms/ArrowUp';
-import RegFooter from '../Components/organisms/RegFooter';
-import RegNavbar from '../Components/organisms/RegNavbar';
+import bglogo from '../../assets/bgvectortrees.png';
+import FormRow from '../molecules/FormRow';
+import caution from "../../assets/caution.png";
+import ArrowUp from '../atoms/ArrowUp';
+import RegFooter from '../organisms/RegFooter';
+import RegNavbar from '../organisms/RegNavbar';
 import { useNavigate } from 'react-router-dom';
-import SelectCountry from '../Components/molecules/SelectCountry';
-import PhoneInput from '../Components/molecules/PhoneInput';
-import countries from "../Components/Countries";
+import SelectCountry from '../molecules/SelectCountry';
+import PhoneInput from '../molecules/PhoneInput';
+import countries from "../Countries";
+import Button from '../atoms/Button';
 
 export default function CompleteSignup() {
   const navigate = useNavigate();

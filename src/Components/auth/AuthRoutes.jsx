@@ -1,0 +1,21 @@
+import { Route, Routes } from 'react-router-dom';
+import CompleteSignup from './CompleteSignup';
+import Login from './Login';
+import CreatePassword from './CreatePassword';
+import SignUp from './SignUp';
+import CheckYourMail from './CheckYourMail';
+import CreatePin from './CreatePin';
+
+export default function AuthRoutes() {
+  return (
+    <Routes>
+      {/* Sign Up routes */}
+      <Route path='/' element={<SignUp />} />
+      <Route path='/comfirm-email' element={<CheckYourMail />} />
+      <Route path='/create-password' element={<CreatePassword />} />
+      <Route path='/complete-signup' element={<CompleteSignup />} />
+      <Route path='/create-pin' element={<CreatePin />} />
+      <Route path='/login' element={<Login />} />
+    </Routes>
+  )
+}

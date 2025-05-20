@@ -1,8 +1,8 @@
 import React from 'react';
-import SignUpForm from '../Components/organisms/SignUpForm';
-import RegNavbar from '../Components/organisms/RegNavbar';
-import RegFooter from '../Components/organisms/RegFooter';
-import SignUpTitle from '../Components/atoms/SignUpTitle';
+import RegNavbar from '../organisms/RegNavbar';
+import SignUpForm from '../organisms/SignUpForm';
+import RegFooter from '../organisms/RegFooter';
+import SignUpTitle from '../atoms/SignUpTitle';
 
 export default function SignUp() {
     const h1 = <><span>Trusted</span> <br /> <span className='text-[var(--secondary-color)]'>Financial <br /> Partner</span><span> for the</span> <br /> Workforce</>
