@@ -1,13 +1,12 @@
 import React, { useState } from 'react';
-import bglogo from "../assets/fastestbglogo.png";
-import arrowright2 from "../assets/arrowright2.png";
-import RegNavbar from '../Components/organisms/RegNavbar';
-import RegFooter from '../Components/organisms/RegFooter';
-import createpassword from "../assets/createpassword.png";
-import FormRow from '../Components/molecules/FormRow';
-import Button from '../Components/atoms/Button';
+import createpassword from "../../assets/createpassword.png";
 import { useNavigate } from 'react-router-dom';
-import SignUpTitle from '../Components/atoms/SignUpTitle';
+import RegNavbar from '../organisms/RegNavbar';
+import SignUpTitle from '../atoms/SignUpTitle';
+import FormRow from '../molecules/FormRow';
+import Button from '../atoms/Button';
+import RegFooter from '../organisms/RegFooter';
+import arrowright2 from "../../assets/arrowright2.png"
 
 export default function CreatePassword() {
     const [password, setPassword] = useState("");

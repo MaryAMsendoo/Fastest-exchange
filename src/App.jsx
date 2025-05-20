@@ -2,8 +2,8 @@
 
 import React from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import RouteComponent from "./RouteComponent";
 import DashboardRouting from "./routing/DashboardRouting";
+import AuthRoutes from "./Components/auth/AuthRoutes";
 
 export default function App() {
   return (
@@ -11,7 +11,7 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           {/* Main catch-all route */}
-          <Route path="/*" element={<RouteComponent />} />
+          <Route path="/*" element={<AuthRoutes />} />
 
           {/* Separate dashboard route */}
           <Route path="/dashboard/*" element={<DashboardRouting />} />

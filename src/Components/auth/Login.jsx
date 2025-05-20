@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
-import bglogo from "../assets/fastestbglogo.png";
-import RegNavbar from '../Components/organisms/RegNavbar';
-import RegFooter from '../Components/organisms/RegFooter';
-import FormRow from '../Components/molecules/FormRow';
-import Button from '../Components/atoms/Button';
-import ArrowUp from '../Components/atoms/ArrowUp';
+import RegNavbar from '../organisms/RegNavbar';
+import RegFooter from '../organisms/RegFooter';
+import FormRow from '../molecules/FormRow';
+import Button from '../atoms/Button';
+import ArrowUp from '../atoms/ArrowUp';
 import { useNavigate } from 'react-router-dom';
-import SignUpTitle from '../Components/atoms/SignUpTitle';
+import SignUpTitle from '../atoms/SignUpTitle';
 
 export default function Login() {
     const [email, setEmail] = useState('');
@@ -17,7 +16,7 @@ export default function Login() {
         e.preventDefault();
         // Perform login logic here, e.g., API call
         console.log('Email:', email);
-        navigate("/settings");
+        navigate("/dashboard");
     }
 
     const h1 = <><span>Trusted</span> <br /> <span className='text-[var(--secondary-color)]'>Financial <br /> Partner</span><span> for the</span> <br /> Workforce</>

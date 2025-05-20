@@ -65,7 +65,7 @@ const DashboardRouting = () => {
 
             <Route path="exchange-rates" element={<ExchangeRates />} />
             <Route path="transactions" element={<Transaction />} />
-            <Route path="settings" element={<Settings />} />
+            <Route path="settings/*" element={<Settings />} />
             <Route path="logout" element={<Logout />} />
           </Routes>
         </div>
