@@ -6,6 +6,7 @@ import RegNavbar from '../organisms/RegNavbar';
 import RegFooter from '../organisms/RegFooter';
 import { useNavigate } from 'react-router-dom';
 import SignUpTitle from '../atoms/SignUpTitle';
+import mockUser from '../MockUser';
 
 function CreatePin() {
     const [step, setStep] = useState('create'); // 'create' or 'confirm'
@@ -33,6 +34,8 @@ function CreatePin() {
         } else {
             if (pin === confirmPin) {
                 console.log('PIN successfully created:', pin);
+                mockUser.pin = pin,
+                    console.log(pin);
                 Navigate("/login"); // Navigate to login page
                 // Navigate or save PIN
             } else {
@@ -43,6 +46,7 @@ function CreatePin() {
         }
     };
 
+    // the left side heading
     const h1 = <><span>Send money <br /> instantly, and securely and hassle-free <br /> with</span> <span className='text-[var(--secondary-color)]'>Fastest</span></>
 
     return (
@@ -50,11 +54,12 @@ function CreatePin() {
             <RegNavbar />
             <div className='grid md:grid-cols-2'>
                 <div>
-                   <SignUpTitle h1={h1} />
+                    {/* the left side heading component */}
+                    <SignUpTitle h1={h1} />
                 </div>
 
                 {/* Right side with PIN input */}
-                <div className="flex flex-col justify-center py-[5%] px-[10%]">
+                <div className="flex flex-col justify-center py-[5%] px-[10%] h-[80vh]">
                     <div className="w-80 mb-8">
                         <h1 className="text-[2rem] font-[700] mb-2">
                             {step === 'create' ? (

@@ -40,7 +40,7 @@ export default function CheckYourMail() {
                                 <li>We can't deliver the email to the address. (Usually because of corporate firewalls or filtering.)</li>
                             </ul>
 
-                            <div className='pt-6 pb-4 w-[50%]'>
+                            <div className='pt-6 md:pb-4 pb-10 w-[50%]'>
                             <Button buttonVariant='secondary' label='Resend Mail' className='w-sm' onClick={handleSubmit} image={<img src={arrowright} alt='Resend Mail' />}/>
                             </div>
                         </div>

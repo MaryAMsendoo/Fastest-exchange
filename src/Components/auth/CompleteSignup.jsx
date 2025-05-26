@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import bglogo from '../../assets/bgvectortrees.png';
 import FormRow from '../molecules/FormRow';
 import caution from "../../assets/caution.png";
@@ -10,6 +10,7 @@ import SelectCountry from '../molecules/SelectCountry';
 import PhoneInput from '../molecules/PhoneInput';
 import countries from "../Countries";
 import Button from '../atoms/Button';
+import mockUser from '../MockUser';
 
 export default function CompleteSignup() {
   const navigate = useNavigate();
@@ -26,7 +27,7 @@ export default function CompleteSignup() {
     area: '',
     city: '',
     occupation: '',
-    postalCode: ''
+    postalCode: '',
   });
 
   const [errors, setErrors] = useState({});
@@ -50,7 +51,11 @@ export default function CompleteSignup() {
 
     if (!formData.lastName.trim()) newErrors.lastName = 'Last Name is required';
     if (!formData.firstName.trim()) newErrors.firstName = 'First Name is required';
-    if (!formData.email.trim()) newErrors.email = 'Email is required';
+    if (!formData.email.trim()) {
+      newErrors.email = "Email is required";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+      newErrors.email = "Invalid email format";
+    }
     if (!formData.phone.trim()) newErrors.phone = 'Phone is required';
     if (!formData.country.trim()) newErrors.country = 'Country is required';
     if (!formData.dob.trim()) newErrors.dob = 'Date of Birth is required';
@@ -63,8 +68,24 @@ export default function CompleteSignup() {
     setErrors(newErrors);
 
     if (Object.keys(newErrors).length === 0) {
+
+      // mock user data
+      mockUser.firstName = formData.firstName;
+      mockUser.lastName = formData.lastName;
+      mockUser.email = formData.email;
+      mockUser.phone = formData.phone;
+      mockUser.country = formData.country;
+      mockUser.dob = formData.dob;
+      mockUser.residentAddress1 = formData.address1;
+      mockUser.residentAddress2 = formData.address2;
+      mockUser.area = formData.area;
+      mockUser.city = formData.city;
+      mockUser.occupation = formData.occupation;
+      mockUser.postalCode = formData.postalCode;
+      console.log(formData.firstName + formData.country + formData.phone);
       navigate("/create-pin");
     }
+
   };
 
   return (
@@ -277,7 +298,7 @@ export default function CompleteSignup() {
 
             {/* Submit Button */}
             <div className='pt-2 mb-[5%] w-[20%]'>
-              <Button text="Continue" type="submit" image={<ArrowUp />}/>
+              <Button text="Continue" type="submit" image={<ArrowUp />} />
             </div>
 
           </div>

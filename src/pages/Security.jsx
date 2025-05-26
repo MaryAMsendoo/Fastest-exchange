@@ -1,44 +1,35 @@
- import React, { useState } from 'react';
-import nextIcon from "../../assets/greaterthansign.png";
-import { NavLink, useNavigate } from 'react-router-dom';
+import React, { useState } from 'react';
+import nextIcon from "../assets/greaterthansign.png";
+import { NavLink, Outlet } from 'react-router-dom';
 
 export default function Security() {
     const [notificationsEnabled, setNotificationsEnabled] = useState(false);
     const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
-    const navigate = useNavigate();
 
     return (
         <div className='pr-8'>
             <div>
-                {/* bread crumb */}
-                <div className='flex gap-4 flex-row text-[var(--primary-color)] font-[400]'>
-                    <NavLink to="/settings" className='underline text-gray-500'>Settings</NavLink>
-                    <div>
-                        <img src={nextIcon} alt="next" className='pt-2' />
-                    </div>
-                    <p>Security Settings</p>
-                </div>
-                <h2 className='text-[2rem] font-[600] pt-2 text-[var(--primary-color)]'>Security Settings</h2>
+                <h2 className='text-[1.5rem] font-[600] pt-2 mb-4 text-[var(--primary-color)]'>Security Settings</h2>
             </div>
 
             {/* settings */}
-            <div className='text-[.8rem] px-4 md:px-1 text-[#000000] font-[600]'>
-                {/* Use absolute paths for nested routes */}
-                <div 
-                    className='py-5 border-b border-[#EFEFEF] flex justify-between cursor-pointer'
-                    onClick={() => navigate('/settings/security/email-verification')}
+            <div className='text-[.8rem] px-4 md:px-1 text-gray-600 font-[600]'>
+
+                <NavLink to='email-verification'
+                    className='py-5 relative border-b border-[#EFEFEF] flex justify-between cursor-pointer'
                 >
                     <p>Email Verification</p>
                     <span><img src={nextIcon} alt="open for option" /></span>
-                </div>
+                    <span className='px-10 absolute right-6 top-4 py-1 text-[.6rem] bg-green-700 text-white rounded-[20px] items-center'>Verified</span>
+                </NavLink>
 
-                <div 
-                    className='py-5 border-b border-[#EFEFEF] flex justify-between cursor-pointer'
-                    onClick={() => navigate('/settings/security/id-document')}
+                <NavLink to='ID'
+                    className='py-5 border-b border-[#EFEFEF] relative flex justify-between cursor-pointer'
                 >
                     <p>ID Document</p>
                     <span><img src={nextIcon} alt="open for option" /></span>
-                </div>
+                    <span className='px-8 absolute right-6 top-4 py-1 text-[.6rem] bg-red-700 text-white rounded-[20px] items-center'>Unverified</span>
+                </NavLink>
 
                 <div className='py-5 border-b border-[#EFEFEF] flex justify-between items-center'>
                     <p>Allow Notifications</p>
@@ -64,22 +55,22 @@ export default function Security() {
                     </button>
                 </div>
 
-                <div 
-                    className='py-5 border-b border-[#EFEFEF] flex justify-between cursor-pointer'
-                    onClick={() => navigate('/settings/security/change-pin')}
-                >
+                <NavLink to='reset-pin'
+                    className='py-5 border-b border-[#EFEFEF] flex justify-between cursor-pointer'>
                     <p>Change Fastest Pin</p>
                     <span><img src={nextIcon} alt="open for option" /></span>
-                </div>
+                </NavLink>
 
-                <div 
+                <NavLink to='password-reset'
                     className='py-5 border-b border-[#EFEFEF] flex justify-between cursor-pointer'
-                    onClick={() => navigate('/settings/security/password-reset')}
                 >
                     <p>Password Reset</p>
                     <span><img src={nextIcon} alt="open for option" /></span>
-                </div>
+                </NavLink>
             </div>
+
+            {/* This is where nested routes will render */}
+            <Outlet />
         </div>
     );
 }

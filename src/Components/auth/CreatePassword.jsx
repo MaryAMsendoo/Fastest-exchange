@@ -7,6 +7,7 @@ import FormRow from '../molecules/FormRow';
 import Button from '../atoms/Button';
 import RegFooter from '../organisms/RegFooter';
 import arrowright2 from "../../assets/arrowright2.png"
+import mockUser from '../MockUser';
 
 export default function CreatePassword() {
     const [password, setPassword] = useState("");
@@ -39,16 +40,23 @@ export default function CreatePassword() {
         } else {
             setErrMessage("");
             // Proceed with form submission or API call
+
+            // mock user data
+            mockUser.password = password;
+            
            navigate("/complete-signup");
         }
     };
 
-    const h1 = <><span>Fastest <br /> Exchange</span> <br /> <span className='text-[var(--secondary-color)]'>for</span>you</>
+    // the left side heading
+    const h1 = <><span>Fastest <br /> Exchange</span> <br /> <span className='text-[var(--secondary-color)]'>for </span>you</>
 
     return (
         <div className='relative pt-17'>
+
             <RegNavbar />
             <div className='grid md:grid-cols-2 gap-x-4'>
+                {/* the left side heading component */}
                  <SignUpTitle h1={h1} />
                 <div className='flex justify-left flex-col gap-2 py-[10%] md:py-[4%] px-[10%]'>
                     <div>
@@ -92,7 +100,7 @@ export default function CreatePassword() {
                             <Button
                                 label='Continue'
                                 buttonVariant='secondary'
-                                className='w-[170px]'
+                                className='w-[170px] mb-6'
                                 image={<img src={arrowright2} alt='Continue' />}
                                 onClick={handleSubmit}
                                 style={{ width: '170px' }}

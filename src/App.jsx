@@ -4,19 +4,22 @@ import React from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import DashboardRouting from "./routing/DashboardRouting";
 import AuthRoutes from "./Components/auth/AuthRoutes";
+import { UserProvider } from "./Components/auth/UserContext";
 
 export default function App() {
   return (
     <div>
-      <BrowserRouter>
-        <Routes>
-          {/* Main catch-all route */}
-          <Route path="/*" element={<AuthRoutes />} />
+      <UserProvider>
+        <BrowserRouter>
+          <Routes>
+            {/* Main catch-all route */}
+            <Route path="/*" element={<AuthRoutes />} />
 
-          {/* Separate dashboard route */}
-          <Route path="/dashboard/*" element={<DashboardRouting />} />
-        </Routes>
-      </BrowserRouter>
+            {/* Separate dashboard route */}
+            <Route path="/dashboard/*" element={<DashboardRouting />} />
+          </Routes>
+        </BrowserRouter>
+      </UserProvider>
     </div>
   );
 }

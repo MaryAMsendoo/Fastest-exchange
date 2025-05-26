@@ -11,7 +11,7 @@ export default function Button({
   ...rest
 }) {
   // Base style common to all buttons - with responsive classes
-  const baseStyle = "rounded-md md:py-2 py-1 md:px-6 px-4 md:px-8 text-sm gap-2 text-center flex items-center justify-center border-[var(--primary-color)] cursor-pointer w-full max-w-full";
+  const baseStyle = "rounded-md py-2 md:px-6 px-4 md:px-8 text-[1rem] gap-2 text-center flex items-center justify-center border-[var(--primary-color)] cursor-pointer w-full max-w-full";
   
   // Variant styles for different button appearances
   const buttonVariants = {

@@ -10,13 +10,13 @@ import Footer from "../Components/../Footer";
 import Swap from "../pages/Swap";
 import ExchangeRates from "../pages/ExchangeRates";
 import Transaction from "../pages/Transaction";
-import Settings from "../pages/Settings";
 import Logout from "../pages/Logout";
 import DeliveryMethod from "../pages/DeliveryMethod";
 import BankTransfer from "../pages/BankTransfer";
 import MobileMoney from "../pages/MobileMoney";
 import Cash from "../pages/Cash";
 import PaymentMethod from "../pages/PaymentMethod";
+import SettingsRoutes from "./SettingsRoutes";
 
 const SwapLayout = () => (
   <div>
@@ -65,7 +65,7 @@ const DashboardRouting = () => {
 
             <Route path="exchange-rates" element={<ExchangeRates />} />
             <Route path="transactions" element={<Transaction />} />
-            <Route path="settings/*" element={<Settings />} />
+            <Route path="settings/*" element={<SettingsRoutes />} />
             <Route path="logout" element={<Logout />} />
           </Routes>
         </div>
