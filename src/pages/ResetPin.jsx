@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Outlet } from 'react-router-dom'; // Add this import
 import Pin from '../Components/molecules/Pin';
 import { useUser } from '../Components/auth/UserContext';
 import Button from '../Components/atoms/Button';
-import disabledarrow from "../assets/disabledarrow.png";
+import disabled from '../assets/disabledarrow.png';
+import active from '../assets/arrowrotate.png';
 import { useNavigate } from 'react-router-dom';
 
 export default function ResetPin() {
@@ -60,7 +60,7 @@ export default function ResetPin() {
           <div className='md:w-[30%] w-full'>
             <Button
               label='Continue'
-              image={<img src={disabledarrow} />}
+             image={<img src={isPinComplete ? active : disabled} alt='continue'/>}
               onClick={step === 1 ? handleContinueCurrent : handleContinueNew}
               buttonVariant={isPinComplete ? 'primary' : 'disabled'}
               className='mt-5 w-full'

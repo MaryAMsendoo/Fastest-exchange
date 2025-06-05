@@ -3,15 +3,17 @@ import arrowright from "../../assets/arrowrotate.png";
 
 export default function ArrowUp() {
     return (
-        <img
+       <div className='w-[20px] h-[20px] flex items-center justify-center'>
+         <img
             src={arrowright}
             alt="Continue"
             style={{
-                width: '16px',
-                height: '16px',
+                width: '20px',
+                height: '20px',
                 verticalAlign: 'middle',
                 display: 'inline-block',
             }}
         />
+       </div>
     );
 }

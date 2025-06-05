@@ -9,26 +9,14 @@ import Footer from "../Components/../Footer";
 // Page Components (Main content area)
 import Swap from "../pages/Swap";
 import ExchangeRates from "../pages/ExchangeRates";
-import Transaction from "../pages/Transaction";
 import Logout from "../pages/Logout";
-import DeliveryMethod from "../pages/DeliveryMethod";
-import BankTransfer from "../pages/BankTransfer";
-import MobileMoney from "../pages/MobileMoney";
-import Cash from "../pages/Cash";
-import PaymentMethod from "../pages/PaymentMethod";
 import SettingsRoutes from "./SettingsRoutes";
-
-const SwapLayout = () => (
-  <div>
-    <Outlet /> {/* renders /swap, /swap/delivery-method, etc. */}
-  </div>
-);
-
-const DeliveryMethodLayout = () => (
-  <div>
-    <Outlet /> {/* renders /swap/delivery-method/* */}
-  </div>
-);
+import TransactionHistory from "../pages/TransactionHistory";
+import DownloadStatement from "../pages/DownloadStatement";
+import BankTransfer from "../pages/BankTransfer"
+import PaymentMethod from "../pages/PaymentMethod";
+import DeliveryLayout from "../pages/DeliveryLayout";
+import DeliveryMethod from "../pages/DeliveryMethod";
 
 const DashboardRouting = () => {
   return (
@@ -41,7 +29,7 @@ const DashboardRouting = () => {
       </aside>
 
       {/* Content area shifted right by sidebar width (320px) */}
-      <div className="flex flex-col flex-1 min-h-screen ml-[300px]">
+      <div className="flex flex-col md:px-[1px] md:pt-2 px-[8%] flex-1 min-h-screen md:ml-[300px]">
         {/* Header fixed on top */}
         <div className="fixed top-0 left-[320px] right-0 z-10">
           <Header />
@@ -52,19 +40,23 @@ const DashboardRouting = () => {
           <Routes>
             <Route path="/" element={<Navigate to="swap" replace />} />
 
-            <Route path="swap" element={<SwapLayout />}>
-              <Route index element={<Swap />} />
-              <Route path="payment-method" element={<PaymentMethod />} />
-              <Route path="delivery-method" element={<DeliveryMethodLayout />}>
-                <Route index element={<DeliveryMethod />} />
-                <Route path="bank-transfer" element={<BankTransfer />} />
-                <Route path="mobile-money" element={<MobileMoney />} />
-                <Route path="cash" element={<Cash />} />
-              </Route>
+            {/* swap routers */}
+            <Route path="swap" element={<Swap />} />
+            {/* Delivery method routes with persistent layout */}
+            <Route path="swap/delivery-method" element={<DeliveryLayout />} >
+              <Route index element={<DeliveryMethod />} />
+              <Route path="bank-transfer" element={<BankTransfer />} />
+              <Route path="bank-transfer/payment-method" element={<PaymentMethod />} />
+              <Route path="mobile-money" element={<BankTransfer />} />
+              <Route path="cash" element={<BankTransfer />} />
+               <Route path="payment-method" element={<PaymentMethod />} />
             </Route>
+           
+
 
             <Route path="exchange-rates" element={<ExchangeRates />} />
-            <Route path="transactions" element={<Transaction />} />
+            <Route path="transactions" element={<TransactionHistory />} />
+            <Route path="transactions/download" element={<DownloadStatement />} />
             <Route path="settings/*" element={<SettingsRoutes />} />
             <Route path="logout" element={<Logout />} />
           </Routes>

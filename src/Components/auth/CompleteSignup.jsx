@@ -56,7 +56,9 @@ export default function CompleteSignup() {
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
       newErrors.email = "Invalid email format";
     }
-    if (!formData.phone.trim()) newErrors.phone = 'Phone is required';
+    if (!/^\+?[0-9\s\-()]+$/.test(formData.phone)) {
+      newErrors.phone = 'Invalid phone format';
+    }
     if (!formData.country.trim()) newErrors.country = 'Country is required';
     if (!formData.dob.trim()) newErrors.dob = 'Date of Birth is required';
     if (!formData.address1.trim()) newErrors.address1 = 'Residential Address is required';

@@ -1,7 +1,7 @@
 /** @format */
 import React, { useState, useEffect, useRef } from "react";
 import { useLocation, Link } from "react-router-dom";
-import { Search, Bell, User, Share2, CheckCircle } from "lucide-react";
+import { User, Share2, CheckCircle } from "lucide-react";
 
 const Header = () => {
   const [showProfileMenu, setShowProfileMenu] = useState(false);
@@ -30,8 +30,8 @@ const Header = () => {
   const showBreadcrumb = location.pathname !== "/swap";
 
   return (
-    <header className="bg-white shadow fixed top-0 left-4 right-0 pl-4 md:pl-80 pr-4 pt-3 pb-2 ">
-      <div className="flex flex-col md:flex-row justify-between md:items-start gap-2">
+    <header className="bg-white shadow fixed top-0 left-4 right-0 pl-14 md:pl-80 pr-3 pt-3 pb-2 ">
+      <div className="flex flex-row justify-between md:items-start gap-2">
         {/* Left Side */}
         <div className="flex flex-col">
           <span className="font-semibold text-base text-gray-900">
@@ -69,50 +69,34 @@ const Header = () => {
         </div>
 
         {/* Right Side */}
-        <div
-          className="flex items-center space-x-4 self-start md:self-auto mt-2 md:mt-0"
-          ref={profileRef}
-        >
-          <div className="relative w-full max-w-[355px]">
-            <input
-              type="text"
-              placeholder="Search"
-              className="pl-8 pr-4 py-1  border border-gray-300 rounded-[4px] focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm "
-            />
-            <Search className="absolute left-2 top-1.5 h-4 w-4 text-gray-500" />
-          </div>
-
-          <button className="relative">
-            <Bell className="h-5 w-5 text-gray-700" />
-          </button>
+        <div className="flex items-center space-x-4 pr-8 self-start md:self-auto mt-2 md:mt-0" ref={profileRef}>
 
           <div className="relative">
-  <div
-    onClick={toggleProfileMenu}
-    className={`cursor-pointer bg-[#E6E9EE] rounded-full h-8 w-8 flex items-center justify-center transition ring-offset-2
-      ${showProfileMenu ? 'ring-2 ring-blue-500' : ''}`}
-  >
-    <User className="h-5 w-5 text-gray-700" />
-  </div>
+            <div
+              onClick={toggleProfileMenu}
+              className={`cursor-pointer bg-[#E6E9EE] rounded-full h-8 w-8 flex items-center justify-center transition ring-offset-2 ${showProfileMenu ? 'ring-2 ring-blue-500' : ''}`}
+            >
+              <User className="h-5 w-5 text-gray-700" />
+            </div>
 
-  {showProfileMenu && (
-    <div className="absolute right-0 mt-2 w-50 bg-white shadow-lg  rounded-md py-2 z-50">
-      <div className="px-4 py-2 flex items-center space-x-2 text-sm text-gray-700">
-        <User className="w-4 h-4 " />
-        <span>{user.name}</span>
-        {user.isVerified && <CheckCircle className="w-4 h-4 text-green-500" />}
-      </div>
-      <hr className="my-1 text-gray-200" />
-      <Link
-        to="/referrals"
-        className="px-4 py-2 flex items-center text-sm text-gray-700 hover:bg-gray-100"
-      >
-        <Share2 className="w-4 h-4 mr-2" />
-        Referrals
-      </Link>
-    </div>
-  )}
-</div>
+            {showProfileMenu && (
+              <div className="absolute right-0 mt-2 w-50 bg-white shadow-lg  rounded-md py-2 z-50">
+                <div className="px-4 py-2 flex items-center space-x-2 text-sm text-gray-700">
+                  <User className="w-4 h-4 " />
+                  <span>{user.name}</span>
+                  {user.isVerified && <CheckCircle className="w-4 h-4 text-green-500" />}
+                </div>
+                <hr className="my-1 text-gray-200" />
+                <Link
+                  to="/referrals"
+                  className="px-4 py-2 flex items-center text-sm text-gray-700 hover:bg-gray-100"
+                >
+                  <Share2 className="w-4 h-4 mr-2" />
+                  Referrals
+                </Link>
+              </div>
+            )}
+          </div>
 
 
           {/* Profile popup remains unchanged */}

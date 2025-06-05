@@ -53,7 +53,7 @@ export default function EnterIdNumber() {
                 />
                 <p className='text-red-600 text-sm'>{message}</p>
             </div>
-            <div className='w-[30%]'>
+            <div className='md:w-[30%] w-[40%]'>
                 <Button onClick={handleSubmit} className='w-full mt-6 ' image={<ArrowUp />} />
             </div>
             {showModal && (

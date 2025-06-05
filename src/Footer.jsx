@@ -3,17 +3,19 @@ import React from "react";
 
 const Footer = () => {
   return (
-    <div className="bg-white  py-2 px-4 ml-[49px]">
-      <div className="max-w-screen-xl mx-auto flex justify-between items-center">
-        <p className="text-sm text-gray-600">
-          Fastest is powered by Gandaria Ventures Ltd.
-        </p>
-        <div className="flex space-x-4">
-          <span className="text-sm text-gray-600">Payment Policy</span>
-          <span className="text-sm text-gray-600">Terms of Use</span>
+    <footer className="bg-white text-[.7rem] text-gray-500 py-4 border-gray-200 border-t md:pl-10">
+      <div className="container mx-auto px-4">
+        <div className="flex gap-8 md:justify-between items-center">
+          <p>
+            Fastest is powered by Gandaria Ventures Ltd.
+          </p>
+          <div className="flex space-x-4">
+            <span>Payment Policy</span>
+            <span>Terms of Use</span>
+          </div>
         </div>
       </div>
-    </div>
+    </footer>
   );
 };
 

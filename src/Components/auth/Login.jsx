@@ -83,6 +83,7 @@ export default function Login() {
                                 formVariant='floating'
                                 labelVariant='default'
                                 labelText="Password"
+                                className='pl-12'
                                 inputProps={{
                                     type: "password",
                                     placeholder: "",
