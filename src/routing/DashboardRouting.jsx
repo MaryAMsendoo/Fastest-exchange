@@ -17,6 +17,7 @@ import BankTransfer from "../pages/BankTransfer"
 import PaymentMethod from "../pages/PaymentMethod";
 import DeliveryLayout from "../pages/DeliveryLayout";
 import DeliveryMethod from "../pages/DeliveryMethod";
+import MobileMoney from "../pages/MobileMoney";
 
 const DashboardRouting = () => {
   return (
@@ -47,7 +48,7 @@ const DashboardRouting = () => {
               <Route index element={<DeliveryMethod />} />
               <Route path="bank-transfer" element={<BankTransfer />} />
               <Route path="bank-transfer/payment-method" element={<PaymentMethod />} />
-              <Route path="mobile-money" element={<BankTransfer />} />
+              <Route path="mobile-money" element={<MobileMoney />} />
               <Route path="cash" element={<BankTransfer />} />
                <Route path="payment-method" element={<PaymentMethod />} />
             </Route>

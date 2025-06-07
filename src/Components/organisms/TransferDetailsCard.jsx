@@ -5,9 +5,8 @@ import usdFlag from "../../assets/USD.png";
 import ugxFlag from "../../assets/uga.png";
 import nigerianFlag from "../../assets/NG.png";
 import swapSymbol from "../../assets/swapsymbol.png";
+import { useDeliveryContext } from '../auth/DeliveryContext';
 
-
-// Mock countries data - replace with your actual import
 const countries = {
   USD: { flag: <img src={usdFlag} alt="US" />, name: 'United States', symbol: 'USD' },
   UGX: { flag: <img src={ugxFlag} alt='UGX' />, name: 'Uganda', symbol: 'UGX' },
@@ -59,9 +58,7 @@ function CurrencySelector({ currency, onCurrencyChange, disabled = false }) {
               className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 first:rounded-t-md last:rounded-b-md"
             >
               <span className="text-lg">{country.flag}</span>
-              <div className="flex flex-col items-start">
-                <span className="font-medium">{code}</span>
-              </div>
+              <span className="font-medium">{code}</span>
             </button>
           ))}
         </div>
@@ -83,27 +80,44 @@ export default function TransferDetailsCard({
   const [sendCurrency, setSendCurrency] = useState(initialSendCurrency);
   const [receiveCurrency, setReceiveCurrency] = useState(initialReceiveCurrency);
 
-  // Calculate receive amount based on send amount and exchange rate
+  // Get saveFormData from context
+  const { saveFormData } = useDeliveryContext();
+
   const calculateReceiveAmount = () => {
+    if (!sendAmount || isNaN(sendAmount)) return 0;
     if (sendCurrency === 'USD' && receiveCurrency === 'UGX') {
       return (sendAmount / exchangeRate).toFixed(2);
     }
-    // Add other currency conversion logic here
-    return (sendAmount * 1336.13).toFixed(2); // Default for demo
+    // Default: multiply by mock rate
+    return (sendAmount * 1336.13).toFixed(2);
   };
 
-  const formatAmount = (value) => {
-    return new Intl.NumberFormat('en-US', {
+  const formatAmount = (value) =>
+    new Intl.NumberFormat('en-US', {
       minimumFractionDigits: 2,
-      maximumFractionDigits: 2
+      maximumFractionDigits: 2,
     }).format(value);
-  };
 
   const receiveAmount = calculateReceiveAmount();
 
+  // Custom handler to save data and continue
+  const handleContinue = () => {
+    const formValues = {
+      amountSending: sendAmount.toString(),
+      amountReceiving: receiveAmount.toString(),
+      sendingCurrency: sendCurrency,
+      receivingCurrency: receiveCurrency,
+    };
+
+    console.log('Values:', formValues);
+    // Save form data using context method
+    saveFormData("swap", formValues);
+    onContinue();
+  };
+
   return (
     <div className={`bg-white overflow-x-hidden rounded-lg py-6 md:mx-0 max-w-md mx-auto ${className}`}>
-      {/* You are Sending Section */}
+      {/* You are Sending */}
       <div className="mb-6 bg-gray-100 rounded-lg p-4">
         <div className="text-sm text-gray-600 mb-3">You are Sending</div>
         <div className="flex items-center gap-2 mb-4 flex-wrap">
@@ -115,12 +129,8 @@ export default function TransferDetailsCard({
             min="0"
             step="0.01"
           />
-          <CurrencySelector
-            currency={sendCurrency}
-            onCurrencyChange={setSendCurrency}
-          />
+          <CurrencySelector currency={sendCurrency} onCurrencyChange={setSendCurrency} />
         </div>
-
       </div>
 
       {/* Exchange Rate Info */}
@@ -131,27 +141,24 @@ export default function TransferDetailsCard({
           </div>
           <div className="text-sm text-gray-600">
             <div>Fees: {fees} {sendCurrency}</div>
-            <div>Rate: 1 {receiveCurrency} = {exchangeRate} {sendCurrency}</div>
+            <div>Rate: 1 {sendCurrency} = {(1 / exchangeRate).toFixed(2)} {receiveCurrency}</div>
           </div>
         </div>
       </div>
 
-      {/* Beneficiary will Receive Section */}
+      {/* Beneficiary will Receive */}
       <div className="bg-gray-100 rounded-lg p-4 mb-6">
         <div className="text-sm text-gray-600 mb-2">Beneficiary will Receive</div>
         <div className="flex items-center justify-between">
           <div className="text-2xl font-[500] text-gray-900">
             {formatAmount(receiveAmount)}
           </div>
-          <CurrencySelector
-            currency={receiveCurrency}
-            onCurrencyChange={setReceiveCurrency}
-          />
+          <CurrencySelector currency={receiveCurrency} onCurrencyChange={setReceiveCurrency} />
         </div>
       </div>
 
-      {/* Continue Button */}
-      <Button onClick={onContinue} label='Continue' image={<ArrowUp />} />
+      {/* Updated Button to use handleContinue */}
+      <Button onClick={handleContinue} label='Continue' image={<ArrowUp />} />
     </div>
   );
 }

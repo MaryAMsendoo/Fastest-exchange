@@ -6,11 +6,17 @@ import Button from '../Components/atoms/Button';
 import ArrowUp from '../Components/atoms/ArrowUp';
 import disabledArrow from "../assets/disabledarrow.png";
 import Receipt from '../Components/molecules/Receipt';
+import TransactionPinModal from '../Components/molecules/TransactionPinModal';
+import TransactionStatusModal from '../Components/molecules/TransactionStatusModal';
+import { useNavigate } from 'react-router-dom';
 
 export default function PaymentMethod() {
   const [copiedField, setCopiedField] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
   const [message, setMessage] = useState('PDF/JPG | Max 5MB');
+  const [showMal, setShowModal] = useState(false);
+  const [showTransactionStatus, setShowTransactionStatus] = useState(false);
+  const navigage = useNavigate();
 
   // Ref to trigger the hidden file input
   const fileInputRef = useRef(null);
@@ -59,6 +65,22 @@ export default function PaymentMethod() {
     fileInputRef.current.click();
   };
 
+  const handleContinue = () => {
+    if (selectedFile) {
+      setShowModal(true);
+    }
+  }
+
+   const handlePinEntered = (pin) => {
+    console.log('Entered PIN:', pin);
+    setShowModal(false);
+    setShowTransactionStatus(true); // Show transaction status modal
+  };
+
+  const handleTransactionStatusClose = () => {
+    setShowTransactionStatus(false);
+    navigage('/dashboard'); // Redirect to dashboard
+  }
   return (
     <div className='grid grid-cols-12 gap-y-3'>
       <div className='lg:col-span-8 col-span-12 text-[var(--primary-color)] text-[.9rem] mt-6 mb-9 font-[600] flex gap-y-6 flex-col'>
@@ -122,7 +144,7 @@ export default function PaymentMethod() {
               onClick={triggerFileSelect} // When clicked, open file selector
             />
             {/* File instructions */}
-            <p className={`${selectedFile ? 'text-green-500' : 'text-gray-700 text-sm font-[500] mt-1'}`}>{message}</p>
+            <p className={`${selectedFile ? 'text-green-500' : 'text-gray-700 text-sm font-[00] mt-1'}`}>{message}</p>
 
             {/* Hidden File Input */}
             <input
@@ -140,7 +162,7 @@ export default function PaymentMethod() {
               label='Continue'
               buttonVariant={selectedFile ? 'primary' : 'disabled'}
               image={selectedFile ? <ArrowUp /> : <img src={disabledArrow} />}
-            />
+              onClick={selectedFile ? handleContinue : null} />
           </div>
         </div>
       </div>
@@ -149,6 +171,16 @@ export default function PaymentMethod() {
       <div className='lg:col-span-4 col-span-12'>
         <Receipt />
       </div>
+
+      {showMal && <TransactionPinModal
+        onContinue={handlePinEntered}
+        onCancel={() => setShowModal(false)}
+        title='Enter Pin'
+        message='Enter your trasaction pin to validate the transaction' />}
+
+        <div>
+          {showTransactionStatus && <TransactionStatusModal currentStep={1} onClose={handleTransactionStatusClose}/>}
+        </div>
     </div>
   );
 }

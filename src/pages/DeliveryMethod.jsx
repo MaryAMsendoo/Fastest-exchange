@@ -4,7 +4,6 @@ import nigeria from "../assets/NG.png";
 import ugx from "../assets/ugx.png";
 import cameroom from "../assets/cam.png";
 import { Outlet } from 'react-router-dom';
-import DeliveryOptions from '../Components/molecules/DeliveryOptions';
 
 
 const DeliveryMethod = () => {
@@ -25,7 +24,7 @@ const DeliveryMethod = () => {
         </div>
         <div className='flex flex-col gap-y-6 mt-6'>
           {countries.map((country, index) => (
-            <div key={country} className='text-gray-700 font-[600]'>
+            <div key={`${country.name}-${country.currency}`} className='text-gray-700 font-[600]'>
               <div className='flex gap-x-2'>
                 <img src={country.flag} alt={country.currency} />
                 <span>{country.name}</span>

@@ -1,6 +1,7 @@
 import React from 'react'
 import avater from "../../assets/avater.png";
 import exchangeSymbol from "../../assets/exchangesymbol.png";
+import { useDeliveryContext } from '../auth/DeliveryContext';
 
 // Progress Bar Component
 const TransactionProgressBar = ({ currentStep = 1, steps = 3 }) => {
@@ -64,19 +65,27 @@ const TransactionProgressBar = ({ currentStep = 1, steps = 3 }) => {
                     </span>
                 ))}
             </div>
+            <div className={`text-gray-300 font-[400] text-[.7rem] flex flex-col`}><span>Payment Recieve</span> <span>and Processing</span></div>
         </div>
     );
 };
 
-export default function TransactionStatusModal({ currentStep = 1, onClose }) {
+export default function TransactionStatusModal({ currentStep = 1, onClose, onShare }) {
+    const {formData} = useDeliveryContext();
+
+    const amountSending = formData.swap?.amountSending || 'N/A';
+    const amountReceiving = formData.swap?.amountReceiving || 'N/A'; 
+    const sendingCurrency = formData.swap?.sendingCurrency || '';
+    const receivingCurrency = formData.swap?.receivingCurrency || '';
     return (
-        <div className='fixed inset-1 bg-black/2 backdrop-blur-[1px] flex items-center justify-center z-50
+        <div className='fixed inset-1 bg-black/30 backdrop-blur-[1px] flex items-center justify-center z-50
 '>
             <div className='bg-white p-6 rounded-lg shadow-lg w-full max-w-md mx-4'>
                 <div className='flex text-[var(--primary-color)] text-[.9rem] font-[600] flex-col justify-center items-center'>
 
                     {/* Header */}
                     <p className='mb-4 text-center'>Transaction is Processing</p>
+                    
 
                     {/* Avatar */}
                     <div className='md:w-[70px] w-[50px] mb-4'>
@@ -85,9 +94,9 @@ export default function TransactionStatusModal({ currentStep = 1, onClose }) {
 
                     {/* Exchange Amount */}
                     <div className='flex items-center w-full justify-center border-gray-200 gap-4 border-b pb-4 mb-6'>
-                        <span className='text-lg font-semibold'>1 USD</span>
+                        <span className='text-lg font-semibold'>{amountSending} {sendingCurrency}</span>
                         <img src={exchangeSymbol} alt="exchange" className='w-[50px] h-[40px]' />
-                        <span className='text-lg font-semibold'>1,330 CFA</span>
+                        <span className='text-lg font-semibold'>{amountReceiving} {receivingCurrency}</span>
                     </div>
 
                     {/* Transfer Tracker Section */}
@@ -109,11 +118,11 @@ export default function TransactionStatusModal({ currentStep = 1, onClose }) {
                         <div className='flex gap-3 mt-6'>
                             <button
                                 onClick={onClose}
-                                className='flex-1 bg-[var(--primary-color)] text-[#2AD5FF] py-3 rounded-lg font-medium hover:opacity-90 transition-opacity'
+                                className='flex-1 bg-[var(--primary-color)] cursor-pointer text-[#2AD5FF] py-3 rounded-lg font-medium hover:opacity-90 transition-opacity'
                             >
                                 Home
                             </button>
-                            <button className='w-12 h-12 bg-pink-500 text-white rounded-lg flex items-center justify-center hover:bg-pink-600 transition-colors'>
+                            <button onClick={onShare} className='w-12 h-12 bg-pink-500 text-white rounded-lg flex items-center justify-center hover:bg-pink-600 transition-colors'>
                                 <svg className="w-6 h-5" fill="currentColor" viewBox="0 0 20 20">
                                     <path d="M15 8a3 3 0 10-2.977-2.63l-4.94 2.47a3 3 0 100 4.319l4.94 2.47a3 3 0 10.895-1.789l-4.94-2.47a3.027 3.027 0 000-.74l4.94-2.47C13.456 7.68 14.19 8 15 8z" />
                                 </svg>

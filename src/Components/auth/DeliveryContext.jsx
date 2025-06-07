@@ -1,49 +1,31 @@
-// DeliveryContext.js
-import { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useState, useCallback } from 'react';
 
-// Create the context
+// Create context
 const DeliveryContext = createContext();
 
-// Provider component
+// Create provider
 export const DeliveryProvider = ({ children }) => {
-  const [formData, setFormData] = useState({
-    method: '', // "bank" or "mobile"
-    data: {
-      amountSending: '',
-      amountReceiving: '',
-      agent: '',
-      receiverName: '',
-      receiverNumber: '',
-      narration: '',
-    }
-  });
+  const [formData, setFormData] = useState({});
 
-  // Save form data
-  const saveFormData = (method, data) => {
-    setFormData({ method, data });
-  };
-
-  // Clear/reset form data
-  const clearFormData = () => {
-    setFormData({
-      method: '',
-      data: {
-        amountSending: '',
-        amountReceiving: '',
-        agent: '',
-        receiverName: '',
-        receiverNumber: '',
-        narration: '',
+  //  Safe version of saveFormData to avoid redundant updates
+  const saveFormData = useCallback((key, value) => {
+    setFormData(prev => {
+      // Prevent unnecessary re-render if data hasn't changed
+      if (JSON.stringify(prev[key]) === JSON.stringify(value)) {
+        return prev; // No change, skip update
       }
+      const updated = { ...prev, [key]: value };
+    console.log("Form data updated:", updated); // Log the updated form data
+    return updated;
     });
-  };
+  }, []);
 
   return (
-    <DeliveryContext.Provider value={{ formData, saveFormData, clearFormData }}>
+    <DeliveryContext.Provider value={{ formData, saveFormData }}>
       {children}
     </DeliveryContext.Provider>
   );
 };
 
-// Custom hook to access the context
+// Hook to use the context
 export const useDeliveryContext = () => useContext(DeliveryContext);

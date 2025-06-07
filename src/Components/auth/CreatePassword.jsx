@@ -8,12 +8,14 @@ import Button from '../atoms/Button';
 import RegFooter from '../organisms/RegFooter';
 import arrowright2 from "../../assets/arrowright2.png"
 import mockUser from '../MockUser';
+import { useUser } from '../auth/UserContext';
 
 export default function CreatePassword() {
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
     const [errMessage, setErrMessage] = useState("");
     const navigate = useNavigate();
+    const {setUser} = useUser();
 
     const handleSubmit = () => {
         // Validation logic
@@ -43,6 +45,7 @@ export default function CreatePassword() {
 
             // mock user data
             mockUser.password = password;
+            setUser(mockUser);
             
            navigate("/complete-signup");
         }

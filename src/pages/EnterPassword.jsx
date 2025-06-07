@@ -16,7 +16,7 @@ export default function EnterPassword() {
   const handleContinue = () => {
     if (password === user?.password) {
       // Password correct, apply the tempPin
-      const updatedUser = { ...user, pin: user.tempPin };
+      const updatedUser = { ...user, tempPin: user.tempPin };
       delete updatedUser.tempPin; // clean up tempPin
 
       setUser(updatedUser);

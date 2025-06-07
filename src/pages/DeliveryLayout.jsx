@@ -49,7 +49,7 @@ export default function DeliveryLayout() {
   }, [pathname]);
 
   return (
-    <div className='md:pt-5 pt-12 px-[2.5%]'>
+    <div className='md:pt-5 pt-18 px-[2.5%]'>
       {showDeliveryMethods && (
         <div>
           <h2 className='text-[var(--primary-color)] text-[1.5rem] font-[700]'>{heading}</h2>

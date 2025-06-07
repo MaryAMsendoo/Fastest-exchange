@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import FormRow from '../Components/molecules/FormRow'
 import Button from '../Components/atoms/Button'
 import disabledArrow from "../assets/disabledarrow.png"
@@ -7,7 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { useDeliveryContext } from '../Components/auth/DeliveryContext';
 
 export default function BankTransfer() {
-  const { saveFormData } = useDeliveryContext();
+const { formData: contextData, saveFormData } = useDeliveryContext();
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     bank: '',
@@ -15,6 +15,13 @@ export default function BankTransfer() {
     accountName: '',
     narration: ''
   });
+
+  // on mount prefill the form with any existing data in the context
+  useEffect(() => {
+  if (contextData.bank) {
+    setFormData(contextData.bank);
+  }
+}, [contextData.bank]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;

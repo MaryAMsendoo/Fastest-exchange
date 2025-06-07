@@ -37,8 +37,26 @@ export const UserProvider = ({ children }) => {
     localStorage.removeItem('user');
   };
 
+  // Function to update user data
+  const updateUser = (updatedUserData) => {
+    if (!user) {
+      console.warn('Attempted to update user data when no user is logged in');
+      return false;
+    }
+
+    try {
+      const newUserData = { ...user, ...updatedUserData };
+      setUser(newUserData);
+      localStorage.setItem('user', JSON.stringify(newUserData));
+      return true;
+    } catch (error) {
+      console.error('Error updating user data:', error);
+      return false;
+    }
+  };
+
   return (
-    <UserContext.Provider value={{ user, isAuthenticated, login, logout, setUser }}>
+    <UserContext.Provider value={{ user, isAuthenticated, login, logout, setUser, updateUser }}>
       {children}
     </UserContext.Provider>
   );
