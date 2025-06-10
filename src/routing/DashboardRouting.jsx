@@ -14,10 +14,14 @@ import SettingsRoutes from "./SettingsRoutes";
 import TransactionHistory from "../pages/TransactionHistory";
 import DownloadStatement from "../pages/DownloadStatement";
 import BankTransfer from "../pages/BankTransfer"
-import PaymentMethod from "../pages/PaymentMethod";
+import PaymentMethod from "../pages/BankTransferPaymentMethod";
 import DeliveryLayout from "../pages/DeliveryLayout";
 import DeliveryMethod from "../pages/DeliveryMethod";
 import MobileMoney from "../pages/MobileMoney";
+import MobileMoneyPaymentMethod from "../pages/MobileMoneyPaymentMethod";
+import Cash from "../pages/Cash";
+import CashPaymentMethod from "../pages/CashPaymentMethod";
+import BankTransferPaymentMethod from "../pages/BankTransferPaymentMethod";
 
 const DashboardRouting = () => {
   return (
@@ -47,12 +51,15 @@ const DashboardRouting = () => {
             <Route path="swap/delivery-method" element={<DeliveryLayout />} >
               <Route index element={<DeliveryMethod />} />
               <Route path="bank-transfer" element={<BankTransfer />} />
-              <Route path="bank-transfer/payment-method" element={<PaymentMethod />} />
+              <Route path="bank-transfer/payment-method" element={<BankTransferPaymentMethod />} />
+
               <Route path="mobile-money" element={<MobileMoney />} />
-              <Route path="cash" element={<BankTransfer />} />
-               <Route path="payment-method" element={<PaymentMethod />} />
+              <Route path="mobile-money/payment-method" element={<MobileMoneyPaymentMethod />} />
+              <Route path="cash" element={<Cash />} />
+              <Route path="cash/payment-method" element={<CashPaymentMethod />} />
+              {/* <Route path="payment-method" element={<PaymentMethod />} /> */}
             </Route>
-           
+
 
 
             <Route path="exchange-rates" element={<ExchangeRates />} />

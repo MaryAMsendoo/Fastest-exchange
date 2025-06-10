@@ -5,10 +5,10 @@ import Button from '../atoms/Button';
 import { useDeliveryContext } from '../auth/DeliveryContext';
 import { useNavigate } from 'react-router-dom';
 
-export default function Receipt() {
+export default function Receipt({ value1, value2, value3, value4, label1, label2, label3, label4='Narration', }) {
   const { formData } = useDeliveryContext();
   const navigate = useNavigate();
-  const handleEdit = () =>{
+  const handleEdit = () => {
     navigate(-1);
   }
 
@@ -17,10 +17,11 @@ export default function Receipt() {
   const amountReceiving = formData.swap?.amountReceiving || 'N/A';
   const sendingCurrency = formData.swap?.sendingCurrency || '';
   const receivingCurrency = formData.swap?.receivingCurrency || '';
-  const agent = formData.bank?.bank || 'N/A';
-  const receiverName = formData.bank?.accountName || 'N/A';
-  const receiverNumber = formData.bank?.accountNumber || 'N/A';
-  const narration = formData.bank?.narration || 'N/A';
+
+  // const agent = formData.bank?.bank || 'N/A';
+  // const receiverName = formData.bank?.accountName || 'N/A';
+  // const receiverNumber = formData.bank?.accountNumber || 'N/A';
+  // const narration = formData.bank?.narration || 'N/A';
 
   return (
     <div className='bg-gray-100 p-4 mt-2 relative md:-top-30'>
@@ -42,23 +43,28 @@ export default function Receipt() {
 
         <div className='flex flex-col gap-2'>
           <div>
-            <Label text='Agent:' className='font-[600]' style={{ color: 'var(--primary-color)' }} />
-            <span className='text-gray-500 text-[.8rem]'>{agent}</span>
-          </div>
-          <div>
-            <Label text='Receiver UGX MOMO Name' className='font-[600]' style={{ color: 'var(--primary-color)' }} />
-            <span className='text-gray-500 text-[.8rem]'>{receiverName}</span>
-          </div>
-          <div>
-            <Label text='Receiver UGX MOMO Number' className='font-[600]' style={{ color: 'var(--primary-color)' }} />
-            <span className='text-gray-500 text-[.8rem]'>{receiverNumber}</span>
-          </div>
-          <div>
-            <Label text='Narration' className='font-[600]' style={{ color: 'var(--primary-color)' }} />
-            <span className='text-gray-500 text-[.8rem]'>{narration}</span>
+            <Label text={`Agent:`} className='font-[600]' style={{ color: 'var(--primary-color)' }} />
+            <span className='text-gray-500 text-[.8rem]'>Fastest By Gandaria</span>
           </div>
 
-          <Button label='Edit Details' buttonVariant='secondary' onClick={handleEdit}  />
+          <div>
+            <Label text={label1} className='font-[600]' style={{ color: 'var(--primary-color)' }} />
+            <span className='text-gray-500 text-[.8rem]'>{value1}</span>
+          </div>
+          <div>
+            <Label text={label2} className='font-[600]' style={{ color: 'var(--primary-color)' }} />
+            <span className='text-gray-500 text-[.8rem]'>{value2}</span>
+          </div>
+          <div>
+            <Label text={label3} className='font-[600]' style={{ color: 'var(--primary-color)' }} />
+            <span className='text-gray-500 text-[.8rem]'>{value3}</span>
+          </div>
+          <div>
+            <Label text={label4} className='font-[600]' style={{ color: 'var(--primary-color)' }} />
+            <span className='text-gray-500 text-[.8rem]'>{value4}</span>
+          </div>
+
+          <Button label='Edit Details' buttonVariant='secondary' onClick={handleEdit} />
         </div>
       </div>
     </div>

@@ -43,7 +43,7 @@ const { formData: contextData, saveFormData } = useDeliveryContext();
   const isFormValid = formData.bank && formData.accountNumber && formData.accountName;
 
   return (
-    <div className='md:pt-2 pt-10 px-[2.5%]'>
+    <div className='md:pt-2 px-[2.5%] overflow-x-hidden'>
       <h2 className='text-[var(--primary-color)] text-[1.5rem] font-[700]'>Bank Transfer</h2>
       <p className='text-gray-600 text-[.9rem] '>Input Beneficiary Details</p>
 
@@ -89,7 +89,7 @@ const { formData: contextData, saveFormData } = useDeliveryContext();
             formVariant='standard'
             placeholder="e.g. Housing Allowance"
           />
-          <div className='w-[180px]'>
+          <div className='md:w-[180px] w-[200px]'>
             <Button
               label='Continue'
               buttonVariant={isFormValid ? 'primary' : 'disabled'}

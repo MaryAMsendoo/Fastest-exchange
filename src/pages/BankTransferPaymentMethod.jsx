@@ -9,14 +9,16 @@ import Receipt from '../Components/molecules/Receipt';
 import TransactionPinModal from '../Components/molecules/TransactionPinModal';
 import TransactionStatusModal from '../Components/molecules/TransactionStatusModal';
 import { useNavigate } from 'react-router-dom';
+import { useDeliveryContext } from '../Components/auth/DeliveryContext';
 
-export default function PaymentMethod() {
+export default function BankTransferPaymentMethod() {
   const [copiedField, setCopiedField] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
   const [message, setMessage] = useState('PDF/JPG | Max 5MB');
   const [showMal, setShowModal] = useState(false);
   const [showTransactionStatus, setShowTransactionStatus] = useState(false);
   const navigage = useNavigate();
+  const {formData} = useDeliveryContext();
 
   // Ref to trigger the hidden file input
   const fileInputRef = useRef(null);
@@ -81,6 +83,13 @@ export default function PaymentMethod() {
     setShowTransactionStatus(false);
     navigage('/dashboard'); // Redirect to dashboard
   }
+
+  //  const sendingCurrency = formData.swap?.sendingCurrency || '';
+  const receivingCurrency = formData.swap?.receivingCurrency || '';
+  const bank = formData.bank?.bank || 'N/A';
+  const receiverName = formData.bank?.accountName || 'N/A';
+  const receiverNumber = formData.bank?.accountNumber || 'N/A';
+  const narration = formData.bank?.narration || 'N/A'
   return (
     <div className='grid grid-cols-12 gap-y-3'>
       <div className='lg:col-span-8 col-span-12 text-[var(--primary-color)] text-[.9rem] mt-6 mb-9 font-[600] flex gap-y-6 flex-col'>
@@ -169,7 +178,16 @@ export default function PaymentMethod() {
 
       {/* receipt */}
       <div className='lg:col-span-4 col-span-12'>
-        <Receipt />
+        <Receipt 
+        value1={receiverName} 
+        value2={receiverNumber} 
+        value3={bank} 
+        value4={narration} 
+        label1={`Receiver ${receivingCurrency} Account Name`}
+        label2={`Receiver ${receivingCurrency} Account Number`}
+        label3={`Receiver ${receivingCurrency} Bank`}
+        />
+        
       </div>
 
       {showMal && <TransactionPinModal
