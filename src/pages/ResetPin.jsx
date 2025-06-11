@@ -24,8 +24,8 @@ export default function ResetPin() {
       
       // If no PIN in user object, check signupData
       if (!currentPin) {
-        const signupData = getSignupData();
-        currentPin = signupData?.tempPin;
+        const pin = user.pin;
+        currentPin = pin?.tempPin;
         
         // If found in signupData, complete the signup to merge data
         if (currentPin) {

@@ -232,7 +232,7 @@ export default function EditProfile() {
                             <Modal
                                 onContinue={handleModalContinue}
                                 title="Profile Updated Successfully"
-                                message="Kindly use this PIN for subsequent transaction validation"
+                                message="Kindly use this information for subsequent transaction validation"
                             />
                         )}
                     </div>

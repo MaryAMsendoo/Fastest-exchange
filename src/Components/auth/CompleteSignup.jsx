@@ -11,6 +11,7 @@ import PhoneInput from '../molecules/PhoneInput';
 import countries from "../Countries";
 import Button from '../atoms/Button';
 import mockUser from '../MockUser';
+import { useUser } from './UserContext';
 
 export default function CompleteSignup() {
   const navigate = useNavigate();
@@ -32,6 +33,7 @@ export default function CompleteSignup() {
 
   const [errors, setErrors] = useState({});
   const [selectedCountry, setSelectedCountry] = useState(countries[0]?.name || '');
+  const {setUser} = useUser();
 
   const handleChange = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -85,6 +87,11 @@ export default function CompleteSignup() {
       mockUser.occupation = formData.occupation;
       mockUser.postalCode = formData.postalCode;
       console.log(formData.firstName + formData.country + formData.phone);
+
+      localStorage.setItem('signupData', JSON.stringify(formData));
+
+      setUser(formData);
+
       navigate("/create-pin");
     }
 

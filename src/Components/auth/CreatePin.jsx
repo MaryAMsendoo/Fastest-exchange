@@ -6,6 +6,7 @@ import RegNavbar from '../organisms/RegNavbar';
 import RegFooter from '../organisms/RegFooter';
 import { useNavigate } from 'react-router-dom';
 import SignUpTitle from '../atoms/SignUpTitle';
+import { useUser } from './UserContext';
 import mockUser from '../MockUser';
 
 function CreatePin() {
@@ -15,6 +16,7 @@ function CreatePin() {
     const [error, setError] = useState('');
     const [pinKey, setPinKey] = useState('');
     const Navigate = useNavigate();
+    const {setUser} = useUser();
 
     const handlePinChange = (value) => {
         if (step === 'create') {
@@ -36,6 +38,8 @@ function CreatePin() {
                 console.log('PIN successfully created:', pin);
                 mockUser.pin = pin,
                     console.log(pin);
+                    setUser(mockUser); // Update user context with new PIN
+                localStorage.setItem('user', JSON.stringify(mockUser)); // Save to localStorage
                 Navigate("/login"); // Navigate to login page
                 // Navigate or save PIN
             } else {
