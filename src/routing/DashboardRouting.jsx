@@ -14,7 +14,6 @@ import SettingsRoutes from "./SettingsRoutes";
 import TransactionHistory from "../pages/TransactionHistory";
 import DownloadStatement from "../pages/DownloadStatement";
 import BankTransfer from "../pages/BankTransfer"
-import PaymentMethod from "../pages/BankTransferPaymentMethod";
 import DeliveryLayout from "../pages/DeliveryLayout";
 import DeliveryMethod from "../pages/DeliveryMethod";
 import MobileMoney from "../pages/MobileMoney";
@@ -22,6 +21,7 @@ import MobileMoneyPaymentMethod from "../pages/MobileMoneyPaymentMethod";
 import Cash from "../pages/Cash";
 import CashPaymentMethod from "../pages/CashPaymentMethod";
 import BankTransferPaymentMethod from "../pages/BankTransferPaymentMethod";
+import Referrals from "../pages/Refferals";
 
 const DashboardRouting = () => {
   return (
@@ -44,6 +44,7 @@ const DashboardRouting = () => {
         <div className="pt-16 pb-0 flex-1 overflow-y-auto px-4">
           <Routes>
             <Route path="/" element={<Navigate to="swap" replace />} />
+            <Route path="refferals" element={<Referrals />} />
 
             {/* swap routers */}
             <Route path="swap" element={<Swap />} />

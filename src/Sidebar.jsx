@@ -184,7 +184,7 @@ const Sidebar = () => {
               }`}
             >
               <span
-                className={`font-bold ${
+                className={`font-bold cursor-pointer ${
                   isActive("/dashboard/logout")
                     ? "text-pink-500"
                     : "text-gray-700 font-medium text-sm"
