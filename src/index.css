@@ -1,1 +1,23 @@
 @import "tailwindcss";
+
+:root{
+    --primary-color: #002455;
+    --secondary-color: #D61F7E;
+}
+
+@font-face {
+    font-family: 'Satoshi';
+    src: url('./assets/fonts/Satoshi-Regular.ttf') format('truetype');
+    font-weight: 400;
+  }
+  
+  @font-face {
+    font-family: 'Satoshi';
+    src: url('./assets/fonts/Satoshi-Bold.ttf') format('truetype');
+    font-weight: 700;
+  }
+  
+  body {
+    font-family: 'Satoshi', sans-serif;
+  }
+  

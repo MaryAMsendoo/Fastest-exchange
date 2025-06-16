@@ -1,15 +1,29 @@
-import React from 'react'
-import './App.css'
-import './index.css'
+/** @format */
 
-function App() {
+import React from "react";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import DashboardRouting from "./routing/DashboardRouting";
+import AuthRoutes from "./Components/auth/AuthRoutes";
+import { UserProvider } from "./Components/auth/UserContext";
+import { DeliveryProvider } from "./Components/auth/DeliveryContext";
 
-
+export default function App() {
   return (
-    <>
-      <h1 className='text-pink-500 font-bold  text-2xl p-7'>Fastest</h1>
-    </>
-  )
-}
+    <div>
+      <UserProvider>
+        
+        <DeliveryProvider>
+           <BrowserRouter>
+            <Routes>
+              {/* Main catch-all route */}
+              <Route path="/*" element={<AuthRoutes />} />
 
-export default App
+              {/* Separate dashboard route */}
+              <Route path="/dashboard/*" element={<DashboardRouting />} />
+            </Routes>
+          </BrowserRouter>
+        </DeliveryProvider>
+      </UserProvider>
+    </div>
+  );
+}

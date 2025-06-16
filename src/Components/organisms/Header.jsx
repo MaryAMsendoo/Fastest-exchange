@@ -1,0 +1,103 @@
+/** @format */
+import React, { useState, useEffect, useRef } from "react";
+import { useLocation, Link } from "react-router-dom";
+import { Search, Bell, User, Share2, CheckCircle } from "lucide-react";
+
+const Header = () => {
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const profileRef = useRef(null);
+  const location = useLocation();
+
+  const user = {
+    name: "Gideon Ikyernum",
+    date: "Thursday, 17 April 2025",
+    isVerified: true,
+  };
+
+  const toggleProfileMenu = () => setShowProfileMenu((prev) => !prev);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (profileRef.current && !profileRef.current.contains(event.target)) {
+        setShowProfileMenu(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const pathSegments = location.pathname.split("/").filter(Boolean);
+  const showBreadcrumb = location.pathname !== "/swap";
+
+  return (
+    <header className="bg-white shadow fixed top-0 left-4 right-0 pl-4 md:pl-80 pr-4 pt-3 pb-2 ">
+      <div className="flex flex-col md:flex-row justify-between md:items-start gap-2">
+        {/* Left Side */}
+        <div className="flex flex-col">
+          <span className="font-semibold text-base text-gray-900">
+            Hi {user.name.split(" ")[0]}
+          </span>
+          <span className="text-xs text-gray-500">{user.date}</span>
+
+          {/* Breadcrumb on mobile too */}
+          {showBreadcrumb && (
+            <div className="flex items-center flex-wrap space-x-2 text-sm mt-1">
+              {pathSegments.map((segment, idx) => {
+                const path = "/" + pathSegments.slice(0, idx + 1).join("/");
+                const label =
+                  segment.charAt(0).toUpperCase() +
+                  segment.slice(1).replace(/-/g, " ");
+                const isLast = idx === pathSegments.length - 1;
+
+                return (
+                  <span key={path} className="flex items-center space-x-2">
+                    {idx > 0 && <span className="text-gray-400">{">"}</span>}
+                    {isLast ? (
+                      <span className="text-[#002455] font-medium">
+                        {label}
+                      </span>
+                    ) : (
+                      <Link to={path} className="text-gray-500">
+                        {label}
+                      </Link>
+                    )}
+                  </span>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Right Side */}
+        <div
+          className="flex items-center space-x-3 self-start md:self-auto mt-2 md:mt-0"
+          ref={profileRef}
+        >
+          <div className="relative w-full max-w-[160px]">
+            <input
+              type="text"
+              placeholder="Search"
+              className="pl-8 pr-4 py-1 w-full border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+            />
+            <Search className="absolute left-2 top-1.5 h-4 w-4 text-gray-500" />
+          </div>
+
+          <button className="relative">
+            <Bell className="h-5 w-5 text-gray-700" />
+          </button>
+
+          <div
+            onClick={toggleProfileMenu}
+            className="cursor-pointer bg-[#E6E9EE] rounded-full h-8 w-8 flex items-center justify-center"
+          >
+            <User className="h-5 w-5 text-gray-700" />
+          </div>
+
+          {/* Profile popup remains unchanged */}
+        </div>
+      </div>
+    </header>
+  );
+};
+
+export default Header;

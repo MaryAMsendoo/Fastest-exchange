@@ -1,0 +1,46 @@
+import React from 'react';
+import avater from "../assets/avater2.png";
+import caution from "../assets/caution2.png";
+import padluck from "../assets/padluck.png";
+import { NavLink } from 'react-router-dom';
+import Profile from '../Components/molecules/Profile';
+
+export default function Settings() {
+  return (
+    <div className='flex flex-col gap-8 text-[var(--primary-color)]'>
+       <div>
+        <h2 className='text-[1.5rem] mb-4 pb-2 border-b border-gray-200 rounded font-[600] text-[var(--primary-color)]'>Settings</h2>
+        <Profile />
+       </div>
+      <div className='flex flex-row gap-2'>
+        <div>
+          <img src={avater} alt="Account Settings" />
+        </div>
+        <div>
+          <NavLink to="account" className="text-[1rem] font-[500]">Account Settings</NavLink>
+          <p className='text-[.8rem] text-gray-500 pt-2'>Login verification, KYC, password, view submitted information</p>
+        </div>
+      </div>
+
+      <div className='flex flex-row gap-2'>
+        <div>
+          <img src={caution} alt="Security Settings" />
+        </div>
+        <div>
+          <NavLink to="security" className="text-[1rem] font-[500]">Security Settings</NavLink>
+          <p className='text-[.8rem] text-gray-500 pt-2'>Account name, account email, account address and phone number</p>
+        </div>
+      </div>
+
+      <div className='flex flex-row gap-2'>
+        <div>
+          <img src={padluck} alt="About Fastest" />
+        </div>
+        <div>
+          <NavLink to="about" className="text-[1rem] font-[500]">About Fastest</NavLink>
+          <p className='text-[.8rem] text-gray-500 pt-2'>Find out more information about Fastest</p>
+        </div>
+      </div>
+    </div>
+  );
+}
