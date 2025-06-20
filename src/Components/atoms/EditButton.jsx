@@ -1,5 +1,5 @@
 import React from 'react';
-import editIcon from "../../assets/editIcon.png";
+import editIcon from "../../assets/editicon.png";
 
 export default function EditButton() {
     return (
