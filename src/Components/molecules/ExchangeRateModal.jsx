@@ -1,6 +1,6 @@
 import React from 'react';
 import close from "../../assets/closesymbol.png";
-import usdIcon from "../../assets/usd.png";
+import usdIcon from "../../assets/USD.png";
 import ugx from '../../assets/ugx.png';
 
 export default function ExchangeRateModal({ heading, closeModal, selectedRate }) {
