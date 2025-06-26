@@ -10,7 +10,7 @@ export default function RegNavbar() {
     <nav className="bg-white shadow fixed top-0 left-0 right-0 z-50">
       <div className='flex justify-between items-center md:px-12 px-6 py-3 shadow'>
         <div className='w-[100px]'>
-          <img src={fastestLogo} alt="Fastest logo w-[100%]" />
+          <img src={fastestLogo} alt="Fastest logo w-full" />
         </div>
 
         <div className='flex gap-x-4 items-center'>

@@ -32,7 +32,7 @@ export default function SignUpForm() {
             type='button'
             className='font-[500] text-[#515151] text-[.9rem] cursor-pointer'
           >
-            Sign up with Google or enter your details
+            Enter your Email
           </button>
         </div>
 
