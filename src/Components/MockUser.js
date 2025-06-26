@@ -1,10 +1,12 @@
+/** @format */
+
 // src/data/mockUser.js
 const mockUser = {
-  email: "",           
+  email: "",
   password: "",
   firstName: "",
   lastName: "",
-  dob:  "",
+  dob: "",
   residentAddress1: "",
   residentAddress2: "",
   area: "",
