@@ -18,4 +18,8 @@ export const blacklistToken = (refreshToken) => {
 };
 
 
+export const emailCheck = (emailCheck) => {
+  return axios.post(`${BASE_URL}/auth/verify-email/`, {email: emailCheck})
+}
+
 // USER ENDPOINTS
