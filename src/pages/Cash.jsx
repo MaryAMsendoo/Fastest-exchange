@@ -55,7 +55,7 @@ export default function Cash() {
         </div>
       </div>
       <div>
-        <form onSubmit={handleSubmit} className='mt-6 mb-8 flex flex-col gap-y-6 text-[var(--primary-color)] '>
+        <form onSubmit={handleSubmit} className='mt-6 mb-8 w-sm flex flex-col gap-y-6 text-[var(--primary-color)] '>
           <FormRow
             name="recipientName"
             value={formData.recipientName}

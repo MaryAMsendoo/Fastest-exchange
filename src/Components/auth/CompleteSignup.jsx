@@ -12,6 +12,7 @@ import countries from "../Countries";
 import Button from '../atoms/Button';
 import mockUser from '../MockUser';
 import { useUser } from './UserContext';
+import usePost from '../../hooks/usePost';
 
 export default function CompleteSignup() {
   const navigate = useNavigate();
@@ -33,7 +34,11 @@ export default function CompleteSignup() {
 
   const [errors, setErrors] = useState({});
   const [selectedCountry, setSelectedCountry] = useState(countries[0]?.name || '');
-  const {setUser} = useUser();
+  const { setUser } = useUser();
+  const [successMessage, setSuccessMessage] = useState('');
+  const { mutate, loading, error } = usePost('/auth/complete-signup'); // use correct API endpoint
+
+
 
   const handleChange = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -47,10 +52,11 @@ export default function CompleteSignup() {
     setErrors(prev => ({ ...prev, country: '' }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const newErrors = {};
 
+    // Validation
     if (!formData.lastName.trim()) newErrors.lastName = 'Last Name is required';
     if (!formData.firstName.trim()) newErrors.firstName = 'First Name is required';
     if (!formData.email.trim()) {
@@ -71,31 +77,48 @@ export default function CompleteSignup() {
 
     setErrors(newErrors);
 
-    if (Object.keys(newErrors).length === 0) {
+    // If any validation failed, stop here
+    if (Object.keys(newErrors).length > 0) return;
 
-      // mock user data
-      mockUser.firstName = formData.firstName;
-      mockUser.lastName = formData.lastName;
-      mockUser.email = formData.email;
-      mockUser.phone = formData.phone;
-      mockUser.country = formData.country;
-      mockUser.dob = formData.dob;
-      mockUser.residentAddress1 = formData.address1;
-      mockUser.residentAddress2 = formData.address2;
-      mockUser.area = formData.area;
-      mockUser.city = formData.city;
-      mockUser.occupation = formData.occupation;
-      mockUser.postalCode = formData.postalCode;
-      console.log(formData.firstName + formData.country + formData.phone);
+    // Format payload for backend
+    const payload = {
+      first_name: formData.firstName,
+      last_name: formData.lastName,
+      email: formData.email,
+      phone_number: formData.phone,
+      date_of_birth: formData.dob,
+      country: formData.country,
+      residential_area_1: formData.address1,
+      residential_area_2: formData.address2,
+      area: formData.area,
+      town_city: formData.city,
+      occupation: formData.occupation,
+      postal_code: formData.postalCode,
+    };
 
+    try {
+      const response = await mutate(payload, {
+        headers: {
+          Authorization: undefined, // Remove token
+        },
+      });
+
+      setSuccessMessage("Signup completed successfully!");
+
+      // Save to localStorage and context
       localStorage.setItem('signupData', JSON.stringify(formData));
-
       setUser(formData);
 
-      navigate("/create-pin");
+      // Wait 2 seconds then redirect
+      setTimeout(() => {
+        navigate("/create-pin");
+      }, 2000);
+    } catch (err) {
+      console.error(err.message);
+      setErrors({ general: err.message || "Something went wrong" });
     }
-
   };
+
 
   return (
     <div className='relative pt-17'>
@@ -113,7 +136,7 @@ export default function CompleteSignup() {
 
             {/* Name fields */}
             <div className='flex flex-col md:flex-row gap-8'>
-              <div>
+              <div className='w-sm'>
                 <FormRow
                   inputVariant="default"
                   formVariant='standard'
@@ -128,7 +151,7 @@ export default function CompleteSignup() {
                 />
                 {errors.lastName && <span className="text-red-500 text-sm">{errors.lastName}</span>}
               </div>
-              <div>
+              <div className='w-sm'>
                 <FormRow
                   inputVariant="default"
                   formVariant='standard'
@@ -147,7 +170,7 @@ export default function CompleteSignup() {
 
             {/* Email & Phone */}
             <div className='flex flex-col md:flex-row gap-8'>
-              <div>
+              <div className='w-sm'>
                 <FormRow
                   inputVariant="default"
                   formVariant='standard'
@@ -162,7 +185,7 @@ export default function CompleteSignup() {
                 />
                 {errors.email && <span className="text-red-500 text-sm">{errors.email}</span>}
               </div>
-              <div>
+              <div className='w-sm'>
                 <PhoneInput value={formData.phone} onChange={(value) => handleChange('phone', value)} />
                 {errors.phone && <span className="text-red-500 text-sm">{errors.phone}</span>}
               </div>
@@ -170,7 +193,7 @@ export default function CompleteSignup() {
 
             {/* Country & DOB */}
             <div className='flex flex-col md:flex-row gap-8'>
-              <div>
+              <div className='w-sm'>
                 <SelectCountry
                   text='Country'
                   labelVariant='default'
@@ -180,7 +203,7 @@ export default function CompleteSignup() {
                 />
                 {errors.country && <span className="text-red-500 text-sm">{errors.country}</span>}
               </div>
-              <div className='text-[.8rem] text-gray-500'>
+              <div className='text-[.8rem] text-gray-500 w-sm'>
                 <FormRow
                   inputVariant="default"
                   formVariant='standard'
@@ -198,7 +221,7 @@ export default function CompleteSignup() {
 
             {/* Address 1 & Area */}
             <div className='flex flex-col md:flex-row gap-8'>
-              <div>
+              <div className='w-sm'>
                 <FormRow
                   inputVariant="default"
                   formVariant='standard'
@@ -213,7 +236,7 @@ export default function CompleteSignup() {
                 />
                 {errors.address1 && <span className="text-red-500 text-sm">{errors.address1}</span>}
               </div>
-              <div>
+              <div className='w-sm'>
                 <FormRow
                   inputVariant="default"
                   formVariant='standard'
@@ -232,7 +255,7 @@ export default function CompleteSignup() {
 
             {/* Address 2 & City */}
             <div className='flex flex-col md:flex-row gap-8'>
-              <div className='pt-6'>
+              <div className='pt-6 w-sm'>
                 <FormRow
                   inputVariant="default"
                   formVariant='standard'
@@ -246,7 +269,7 @@ export default function CompleteSignup() {
                   }}
                 />
               </div>
-              <div>
+              <div className='w-sm'>
                 <FormRow
                   inputVariant="default"
                   formVariant='standard'
@@ -264,7 +287,7 @@ export default function CompleteSignup() {
 
             {/* Occupation & Postal Code */}
             <div className='flex flex-col md:flex-row gap-8'>
-              <div>
+              <div className='w-sm'>
                 <FormRow
                   inputVariant="default"
                   formVariant='standard'
@@ -279,7 +302,7 @@ export default function CompleteSignup() {
                 />
                 {errors.occupation && <span className="text-red-500 text-sm">{errors.occupation}</span>}
               </div>
-              <div>
+              <div className='w-sm'>
                 <FormRow
                   inputVariant="default"
                   formVariant='standard'
@@ -306,7 +329,10 @@ export default function CompleteSignup() {
             </div>
 
             {/* Submit Button */}
-            <div className='pt-2 mb-[5%] w-[20%]'>
+            <div className='pt-2 w-[180px] mb-8'>
+              {successMessage && <p className="text-green-600 text-sm">{successMessage}</p>}
+              {errors.general && <p className="text-red-500 text-sm">{errors.general}</p>}
+
               <Button text="Continue" type="submit" image={<ArrowUp />} />
             </div>
 

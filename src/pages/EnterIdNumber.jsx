@@ -41,7 +41,7 @@ export default function EnterIdNumber() {
         <div className='py-[2%] px-4'>
             <h1 className='text-[#002455] md:text-[1.5rem] text-[1.3rem] font-[700]'>ID Verification</h1>
             <p className='text-[1rem] text-[var(--primary-color)] font-[500] mb-4'>Enter ID Number</p>
-            <div>
+            <div className='w-sm'>
                 <FormRow
                     value={voterId}
                     onChange={(e) => setVoterId(e.target.value)}

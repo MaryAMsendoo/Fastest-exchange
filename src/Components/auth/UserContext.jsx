@@ -1,30 +1,31 @@
-// src/context/UserContext.js
 import React, { createContext, useState, useContext, useEffect } from 'react';
-import mockUser from '../MockUser';
 
 // Create the context
 const UserContext = createContext();
 
+// Helper to safely parse JSON from localStorage
+const getStoredUser = () => {
+  try {
+    const raw = localStorage.getItem('user');
+    if (!raw || raw === 'undefined') return null; // Handle invalid string
+    return JSON.parse(raw);
+  } catch (err) {
+    console.error('Failed to parse user from localStorage:', err);
+    return null;
+  }
+};
+
 // Create a provider component
 export const UserProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-
-  // On mount, check localStorage for user data
-  useEffect(() => {
-    const storedUser = localStorage.getItem('user');
-    if (storedUser) {
-      setUser(JSON.parse(storedUser));
-      setIsAuthenticated(true);
-    }
-  }, []);
+  const [user, setUser] = useState(getStoredUser);
+  const [isAuthenticated, setIsAuthenticated] = useState(!!getStoredUser());
 
   // Login function
-  const login = (email, password) => {
-    if (email === mockUser.email && password === mockUser.password) {
-      setUser(mockUser);
+  const login = (userData) => {
+    if (userData) {
+      setUser(userData);
       setIsAuthenticated(true);
-      localStorage.setItem('user', JSON.stringify(mockUser));
+      localStorage.setItem('user', JSON.stringify(userData));
       return true;
     }
     return false;
@@ -37,20 +38,15 @@ export const UserProvider = ({ children }) => {
     localStorage.removeItem('user');
   };
 
-  // Function to update user data
+  // Update user data
   const updateUser = (updatedUserData) => {
-    if (!user) {
-      console.warn('Attempted to update user data when no user is logged in');
-      return false;
-    }
-
     try {
       const newUserData = { ...user, ...updatedUserData };
       setUser(newUserData);
       localStorage.setItem('user', JSON.stringify(newUserData));
       return true;
-    } catch (error) {
-      console.error('Error updating user data:', error);
+    } catch (err) {
+      console.error('Failed to update user data:', err);
       return false;
     }
   };
@@ -62,11 +58,9 @@ export const UserProvider = ({ children }) => {
   );
 };
 
-// Custom hook to use the context
+// Hook to use the context
 export const useUser = () => {
   const context = useContext(UserContext);
-  if (!context) {
-    throw new Error('useUser must be used within a UserProvider');
-  }
+  if (!context) throw new Error('useUser must be used within a UserProvider');
   return context;
 };

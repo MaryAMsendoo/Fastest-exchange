@@ -108,7 +108,7 @@ export default function EditProfile() {
                 <div className='pb-20 md:py-[2%] py-[5%]'>
                     <div className='flex flex-col gap-3'>
                         <div className='flex flex-col md:flex-row gap-8'>
-                            <div>
+                            <div className='w-sm'>
                                 <FormRow
                                     inputVariant="default"
                                     formVariant='standard'
@@ -123,7 +123,7 @@ export default function EditProfile() {
                                 />
                                 {errors.lastName && <span className="text-red-500 text-sm">{errors.lastName}</span>}
                             </div>
-                            <div>
+                            <div className='w-sm'>
                                 <FormRow
                                     inputVariant="default"
                                     formVariant='standard'
@@ -141,7 +141,7 @@ export default function EditProfile() {
                         </div>
 
                         <div className='flex flex-col md:flex-row gap-8'>
-                            <div>
+                            <div className='w-sm'>
                                 <FormRow
                                     inputVariant="default"
                                     formVariant='standard'
@@ -156,7 +156,7 @@ export default function EditProfile() {
                                 />
                                 {errors.email && <span className="text-red-500 text-sm">{errors.email}</span>}
                             </div>
-                            <div>
+                            <div className='w-sm'>
                                 <PhoneInput
                                     value={formData.phone}
                                     onChange={(value) => handleChange('phone', value)}
@@ -166,7 +166,7 @@ export default function EditProfile() {
                         </div>
 
                         <div className='flex flex-col md:flex-row gap-8'>
-                            <div>
+                            <div className='w-sm'>
                                 <SelectCountry
                                     text='Country'
                                     labelVariant='default'
@@ -176,7 +176,7 @@ export default function EditProfile() {
                                 />
                                 {errors.country && <span className="text-red-500 text-sm">{errors.country}</span>}
                             </div>
-                            <div>
+                            <div className='w-sm'>
                                 <FormRow
                                     inputVariant="default"
                                     formVariant='standard'
@@ -193,7 +193,7 @@ export default function EditProfile() {
                         </div>
 
                         <div className='flex flex-col md:flex-row gap-8'>
-                            <div>
+                            <div className='w-sm'>
                                 <FormRow
                                     inputVariant="default"
                                     formVariant='standard'
@@ -207,7 +207,7 @@ export default function EditProfile() {
                                 />
                                 {errors.postalCode && <span className="text-red-500 text-sm">{errors.postalCode}</span>}
                             </div>
-                            <div>
+                            <div className='w-sm'>
                                 <FormRow
                                     inputVariant="default"
                                     formVariant='standard'
@@ -223,7 +223,7 @@ export default function EditProfile() {
                             </div>
                         </div>
 
-                        <div className='pt-4 mb-[5%] w-[20%]'>
+                        <div className='pt-4 mb-[5%] w-[180px]'>
                             <Button text="Continue" type="submit" image={<ArrowUp />} />
                         </div>
 

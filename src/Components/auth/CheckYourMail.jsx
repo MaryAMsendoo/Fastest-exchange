@@ -1,18 +1,43 @@
-import React from 'react'
+import React, { useState } from 'react'
 import mailsent from "../../assets/mailsent.png";
 import arrowright from "../../assets/arrowright.png";
-import { useNavigate } from 'react-router-dom';
 import SignUpTitle from '../atoms/SignUpTitle';
 import RegNavbar from '../organisms/RegNavbar';
 import RegFooter from '../organisms/RegFooter';
 import Button from '../atoms/Button';
+import usePost from '../../hooks/usePost';
+import { useNavigate } from 'react-router-dom';
 
 
 export default function CheckYourMail() {
-    const navigate = useNavigate();
-    const handleSubmit = () => {
-        navigate("/create-password")
-    }
+
+    const [message, setMessage] = React.useState('');
+    const [err, setErr] = useState('');
+    const navigate = useNavigate('');
+
+    const { mutate } = usePost("/auth/resend-mail");
+
+    const handleResendMail = async () => {
+        const email = localStorage.getItem('signup_email');
+
+        if (!email) {
+            setErr("Email not found.");
+            setTimeout(() => navigate('/'), 3000);
+            return; // Prevent going forward if email is missing
+        }
+
+        try {
+            const response = await mutate({ email });
+            setMessage("Resend mail successful");
+            setErr('');
+        } catch (error) {
+            console.error("Error resending mail:", error);
+            setErr("Failed to resend mail. Please try again later.");
+            setMessage('');
+            navigate('/');
+        }
+    };
+
     const h1 = <><span>Fastest <br /> Exchange</span> <br /> <span className='text-[var(--secondary-color)]'>for</span>you</>
     return (
         <div className='relative pt-17'>
@@ -41,8 +66,11 @@ export default function CheckYourMail() {
                             </ul>
 
                             <div className='pt-6 md:pb-4 pb-10 w-[50%]'>
-                            <Button buttonVariant='secondary' label='Resend Mail' className='w-sm' onClick={handleSubmit} image={<img src={arrowright} alt='Resend Mail' />}/>
+                                <Button onClick={handleResendMail} buttonVariant='secondary' label='Resend Mail' className='w-sm' image={<img src={arrowright} alt='Resend Mail' />} />
                             </div>
+
+                            {message && <p className='text-green-600'>{message}</p>}
+                            {err && <p className='text-red-600'>{err}</p>}
                         </div>
                     </div>
                 </div>

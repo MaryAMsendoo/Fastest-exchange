@@ -54,22 +54,27 @@ export default function CreateNewPassword() {
         <p className='text-gray-600 text-[.8rem] font-[500]'>Enter your new password to proceed</p>
       </div>
       <div className='flex flex-col mt-6 gap-6'>
-        <FormRow
-        type='password'
-        formVariant='standard'
-          onChange={(e) => setPassword(e.target.value)}
-          value={password}
-          labelText="Enter New Password"
-          placeholder='***************'
-        />
-        <FormRow
-        type='password'
-          labelText='Re-enter new Password'
-          value={repeatPassword}
-          onChange={(e) => setRepeatPassword(e.target.value)}
-          formVariant='standard'
-          placeholder='***************'
-        />
+        <div className='w-sm'>
+          <FormRow
+            type='password'
+            formVariant='standard'
+            onChange={(e) => setPassword(e.target.value)}
+            value={password}
+            labelText="Enter New Password"
+            placeholder='***************'
+          />
+        </div>
+
+        <div className='w-sm'>
+          <FormRow
+            type='password'
+            labelText='Re-enter new Password'
+            value={repeatPassword}
+            onChange={(e) => setRepeatPassword(e.target.value)}
+            formVariant='standard'
+            placeholder='***************'
+          />
+        </div>
         {err && <p className='text-red-600 text-[.8rem] font-[500]'>{err}</p>}
         <div className='w-[220px]'>
           <Button

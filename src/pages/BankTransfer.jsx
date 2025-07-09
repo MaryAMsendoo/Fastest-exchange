@@ -48,7 +48,7 @@ const { formData: contextData, saveFormData } = useDeliveryContext();
       <p className='text-gray-600 text-[.9rem] '>Input Beneficiary Details</p>
 
       <div>
-        <form onSubmit={handleSubmit} className='mt-6 mb-8 flex flex-col gap-y-6 text-[var(--primary-color)] '>
+        <form onSubmit={handleSubmit} className='mt-6 mb-8 flex flex-col gap-y-6 w-sm text-[var(--primary-color)] '>
           <FormRow
             name="bank"
             value={formData.bank}

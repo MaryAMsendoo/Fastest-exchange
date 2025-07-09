@@ -41,6 +41,7 @@ export default function FormRow({
         inputVariant={inputVariant}
         required={required}
         {...inputProps}
+        className={isFloating ? 'pl-[70px] pl-0' : ''}
       />
 
     </div>
