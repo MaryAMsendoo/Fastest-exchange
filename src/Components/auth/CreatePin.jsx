@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import SignUpTitle from '../atoms/SignUpTitle';
 import { useUser } from './UserContext';
 import usePost from '../../hooks/usePost';
+import Loading from '../atoms/Loading';
 
 function CreatePin() {
   const [step, setStep] = useState('create');
@@ -111,7 +112,7 @@ function CreatePin() {
           {(step === 'create' && pin.length === 4) || (step === 'confirm' && confirmPin.length === 4) ? (
             <div className="mt-8 w-[180px]">
               <Button
-                label={loading ? "Please wait..." : "Continue"}
+                label={loading ? <Loading /> : "Continue"}
                 onClick={handleContinue}
                 disabled={loading}
                 image={<ArrowUp />}

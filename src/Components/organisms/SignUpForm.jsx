@@ -4,6 +4,7 @@ import Button from '../atoms/Button';
 import { useNavigate } from 'react-router-dom';
 import usePost from '../../hooks/usePost';
 import arrowrotate from '../../assets/arrowrotate.png';
+import Loading from '../atoms/Loading';
 
 export default function SignUpForm() {
   const [email, setEmail] = useState('');
@@ -81,7 +82,7 @@ export default function SignUpForm() {
 
       <div className='w-full mt-5 max-w-md'>
         <Button
-          label={loading ? 'Checking...' : 'Continue with Email'}
+          label={loading ? <Loading /> : 'Continue with Email'}
           image={<img src={arrowrotate} alt='Next' />}
           buttonVariant='primary'
           type='submit'
