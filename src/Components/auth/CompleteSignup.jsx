@@ -22,7 +22,7 @@ export default function CompleteSignup() {
     firstName: '',
     email: '',
     phone: '',
-    country: '',
+    country: 'Nigeria',
     dob: '',
     address1: '',
     address2: '',
@@ -33,10 +33,10 @@ export default function CompleteSignup() {
   });
 
   const [errors, setErrors] = useState({});
-  const [selectedCountry, setSelectedCountry] = useState(countries[0]?.name || '');
+  const [selectedCountry, setSelectedCountry] = useState('Nigeria');
   const { setUser } = useUser();
   const [successMessage, setSuccessMessage] = useState('');
-  const { mutate, loading, error } = usePost('/auth/complete-signup'); // use correct API endpoint
+  const { mutate, loading, error } = usePost('/auth/complete-signup');
 
 
 
@@ -212,7 +212,8 @@ export default function CompleteSignup() {
                   inputProps={{
                     type: "date",
                     value: formData.dob,
-                    onChange: (e) => handleChange('dob', e.target.value)
+                    onChange: (e) => handleChange('dob', e.target.value),
+                    max: new Date().toISOString().split("T")[0], // <-- Prevent future dates
                   }}
                 />
                 {errors.dob && <span className="text-red-500 text-sm">{errors.dob}</span>}
