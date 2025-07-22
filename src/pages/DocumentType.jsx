@@ -11,7 +11,6 @@ export default function DocumentType() {
         nigeria: [
             { type: "Voter ID", value: 'voter-id' },
             { type: 'International Passport', value: 'passport' },
-            { type: "Driver's License", value: 'drivers-license' },
             { type: "National ID", value: 'national-id' },
         ],
         uganda: [

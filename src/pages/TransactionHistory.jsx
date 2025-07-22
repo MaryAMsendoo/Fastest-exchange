@@ -1,7 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router-dom';
-import useGet from '../hooks/useGet';
 
 // Sample data
 const sampleTransactions = Array.from({ length: 87 }, (_, i) => ({
@@ -19,6 +18,8 @@ const filterTransactionsByStatus = (transactions, activeTab) => {
   switch (activeTab) {
     case 'Processing':
       return transactions.filter(t => t.status === 'Processing');
+      case 'Failed' :
+        return transactions.filter(t => t.status === 'Failed');
     case 'Completed':
       return transactions.filter(t => t.status === 'Successful');
     case 'All':
@@ -46,7 +47,7 @@ function StatusBadge({ status }) {
   const getStatusStyle = (status) => {
     switch (status) {
       case 'Processing':
-        return 'text-orange-600';
+        return 'text-yellow-400';
       case 'Successful':
         return 'text-green-600';
       case 'Failed':
@@ -72,7 +73,7 @@ function usePagination(data, itemsPerPage = 10) {
     const startIndex = (currentPage - 1) * itemsPerPage;
     const endIndex = startIndex + itemsPerPage;
     const currentData = data.slice(startIndex, endIndex);
-  //   const {   data: apiTransactions,  loading,  error, } = useGet("/api/transactions/"); // auto prepends baseURL 
+    // const {   data: apiTransactions,  loading,  error, } = useGet("/api/transactions/"); // auto prepends baseURL 
 
     return {
       currentData,
@@ -157,7 +158,7 @@ export default function TransactionHistory() {
       </div>
       {/* Tabs */}
       <div className="flex gap-8 w-sm text-sm mb-6 border-gray-300 border-b">
-        {["All", "Processing", "Completed"].map((tab) => (
+        {["All", "Processing", "Completed", "Failed"].map((tab) => (
           <button
             key={tab}
             onClick={() => handleTabChange(tab)}
@@ -178,10 +179,10 @@ export default function TransactionHistory() {
           transactions
         </div>
       )}
-      {/* loading and error states   */}-- precious 
-      if (loading) return <p>Loading transactions...</p>; if (error) return{" "}
+      {/* loading and error states  -- precious  */}
+      {/* if (loading) return <p>Loading transactions...</p>; if (error) return{" "}
       <p className="text-red-600">Error: {error}</p>;
-      
+       */}
       {/* Table */}
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
@@ -254,8 +255,8 @@ export default function TransactionHistory() {
           </tbody>
         </table>
       </div>
-      {/* Pagination */}
-      <div className="flex items-center justify-between mt-6">
+      {/* Pagination -mary own */}
+      {/* <div className="flex items-center justify-between mt-6">
         <div className="text-sm text-gray-600">
           Page {pagination.currentPage} of {pagination.totalPages}
         </div>
@@ -285,7 +286,55 @@ export default function TransactionHistory() {
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
+      </div> */}
+
+      {/* Pagination - Displaying clickable page numbers */}
+      {/* Pagination - Displaying clickable page numbers */}
+      <div className="flex items-center justify-between mt-6">
+        {/* Page indicator */}
+        <div className="text-sm text-gray-600">
+          Page {pagination.currentPage} of {pagination.totalPages}
+        </div>
+
+        <div className="flex items-center gap-2">
+          {/* Left arrow */}
+          <button
+            onClick={() => pagination.goToPage(1)}
+            className="p-2 text-gray-500"
+          >
+            &laquo;
+          </button>
+
+          {/* Page numbers */}
+          {[...Array(Math.min(pagination.totalPages, 5))].map((_, i) => {
+            const pageNumber = pagination.currentPage + i;
+            if (pageNumber <= pagination.totalPages) {
+              return (
+                <button
+                  key={pageNumber}
+                  onClick={() => pagination.goToPage(pageNumber)}
+                  className={`p-2 text-sm ${
+                    pagination.currentPage === pageNumber
+                      ? "text-gray-800"
+                      : "text-gray-600"
+                  }`}
+                >
+                  {pageNumber}
+                </button>
+              );
+            }
+          })}
+
+          {/* Right arrow */}
+          <button
+            onClick={() => pagination.goToPage(pagination.currentPage + 5)}
+            className="p-2 text-gray-500"
+          >
+            &raquo;
+          </button>
+        </div>
       </div>
+
       <Outlet />
     </div>
   );

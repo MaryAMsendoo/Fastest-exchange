@@ -5,7 +5,7 @@ import { getExchangeRates } from '../services/endPoints';
 
 export default function ExchangeRates() {
   // precious api satrts 
-  // const [rates, setRates] = useState([]);
+  const [rates, setRates] = useState([]);
   // const [loading, setLoading] = useState(true);
   //  const [error, setError] = useState(null); // precious code end
   const [isModalOpen, setIsModalOpen] = useState(false);
