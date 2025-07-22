@@ -34,7 +34,7 @@ export default function Button({
       {...rest} // Spread the rest of the props to the button here
     >
       <span className="flex justify-center items-center">{label}</span>
-      {image && <span className="w-5 flex items-center justify-center h-5">{image}</span>}
+      {image && <span className="w-6 flex items-center justify-center h-6">{image}</span>}
     </button>
   );
 }

@@ -7,11 +7,16 @@ import AuthRoutes from "./Components/auth/AuthRoutes";
 import { UserProvider } from "./Components/auth/UserContext";
 import { DeliveryProvider } from "./Components/auth/DeliveryContext";
 
+// Toast import 
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
+
 export default function App() {
   return (
     <div>
+      {/* Global toast container for notifications */}
+       <ToastContainer position="top-right" autoClose={3000} />
       <UserProvider>
-        
         <DeliveryProvider>
            <BrowserRouter>
             <Routes>

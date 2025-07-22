@@ -44,7 +44,7 @@ export default function EnterPassword() {
         Enter your login Password to validate change
       </p>
 
-      <div>
+      <div className='w-sm'>
         <FormRow
           formVariant='standard'
           labelText='Password'

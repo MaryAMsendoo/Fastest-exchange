@@ -67,16 +67,15 @@ const MobileMoney = () => {
     <div className='md:pt-2 px-[2.5%] overflow-x-hidden'>
       <h2 className='text-[var(--primary-color)] text-[1.5rem] font-[700]'>Mobile Money Transfer</h2>
       <p className='text-gray-600 text-[.9rem]'>Input Beneficiary Details</p>
-      
+
       <div>
         <form onSubmit={handleSubmit} className='mt-6 mb-8 flex flex-col gap-y-6 text-[var(--primary-color)]'>
           {/* Network Selection Tabs */}
           <div className='my-8 border-b border-gray-400 w-[70%] flex flex-col md:flex-row gap-5 text-sm font-[600] text-gray-600'>
             <div
               onClick={() => handleNetworkSelection('mtn')}
-              className={`relative p-4 cursor-pointer transition-all duration-300 hover:bg-gray-50 ${
-                selectedNetwork === 'mtn' ? 'text-gray-900' : 'text-gray-600 hover:text-gray-900'
-              }`}
+              className={`relative p-4 cursor-pointer transition-all duration-300 hover:bg-gray-50 ${selectedNetwork === 'mtn' ? 'text-gray-900' : 'text-gray-600 hover:text-gray-900'
+                }`}
             >
               <p className='flex gap-x-2'>
                 <img src={mtnIcon} alt="MTN" className='w-10 h-6' />
@@ -84,16 +83,14 @@ const MobileMoney = () => {
               </p>
 
               {/* Active Pink Underline */}
-              <div className={`absolute bottom-0 left-0 right-0 h-1 bg-pink-600 transition-all duration-300 ${
-                selectedNetwork === 'mtn' ? 'opacity-100' : 'opacity-0'
-              }`} />
+              <div className={`absolute bottom-0 left-0 right-0 h-1 bg-pink-600 transition-all duration-300 ${selectedNetwork === 'mtn' ? 'opacity-100' : 'opacity-0'
+                }`} />
             </div>
 
             <div
               onClick={() => handleNetworkSelection('airtel')}
-              className={`relative p-4 cursor-pointer transition-all duration-300 hover:bg-gray-50 ${
-                selectedNetwork === 'airtel' ? 'text-gray-900' : 'text-gray-600 hover:text-gray-900'
-              }`}
+              className={`relative p-4 cursor-pointer transition-all duration-300 hover:bg-gray-50 ${selectedNetwork === 'airtel' ? 'text-gray-900' : 'text-gray-600 hover:text-gray-900'
+                }`}
             >
               <p className='flex gap-x-2'>
                 <img src={airtelIcon} alt="Airtel" className='w-8 h-5' />
@@ -101,44 +98,49 @@ const MobileMoney = () => {
               </p>
 
               {/* Active Pink Underline */}
-              <div className={`absolute bottom-0 left-0 right-0 h-1 bg-pink-600 transition-all duration-300 ${
-                selectedNetwork === 'airtel' ? 'opacity-100' : 'opacity-0'
-              }`} />
+              <div className={`absolute bottom-0 left-0 right-0 h-1 bg-pink-600 transition-all duration-300 ${selectedNetwork === 'airtel' ? 'opacity-100' : 'opacity-0'
+                }`} />
             </div>
           </div>
 
           {/* Form Fields */}
-          <FormRow
-            name="number"
-            value={formData.number}
-            onChange={(e) => handleChange({ target: { name: 'number', value: e.target.value } })}
-            type='number'
-            labelText='Mobile Money Number'
-            formVariant='standard'
-            placeholder="e.g. 080234433333"
-            required
-          />
+          <div className='w-sm'>
+            <FormRow
+              name="number"
+              value={formData.number}
+              onChange={(e) => handleChange({ target: { name: 'number', value: e.target.value } })}
+              type='number'
+              labelText='Mobile Money Number'
+              formVariant='standard'
+              placeholder="e.g. 080234433333"
+              required
+            />
+          </div>
 
-          <FormRow
-            name="name"
-            value={formData.name}
-            onChange={(e) => handleChange({ target: { name: 'name', value: e.target.value } })}
-            type='text'
-            labelText='Mobile Money Name'
-            formVariant='standard'
-            placeholder="e.g. John Doe"
-            required
-          />
+          <div className='w-sm'>
+            <FormRow
+              name="name"
+              value={formData.name}
+              onChange={(e) => handleChange({ target: { name: 'name', value: e.target.value } })}
+              type='text'
+              labelText='Mobile Money Name'
+              formVariant='standard'
+              placeholder="e.g. John Doe"
+              required
+            />
+          </div>
 
-          <FormRow
-            name="narration"
-            value={formData.narration}
-            onChange={(e) => handleChange({ target: { name: 'narration', value: e.target.value } })}
-            type='text'
-            labelText='Narration'
-            formVariant='standard'
-            placeholder="e.g. House Allowance"
-          />
+          <div className='w-sm'>
+            <FormRow
+              name="narration"
+              value={formData.narration}
+              onChange={(e) => handleChange({ target: { name: 'narration', value: e.target.value } })}
+              type='text'
+              labelText='Narration'
+              formVariant='standard'
+              placeholder="e.g. House Allowance"
+            />
+          </div>
 
           <div className='md:w-[180px] w-[200px]'>
             <Button

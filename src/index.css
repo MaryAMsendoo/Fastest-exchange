@@ -21,3 +21,31 @@
     font-family: 'Satoshi', sans-serif;
   }
   
+
+/* loading spinner */
+
+.spinner .segment1 {
+  animation: spin 1.2s linear infinite;
+}
+
+.spinner .segment2 {
+  animation: spin-reverse 1.2s linear infinite;
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes spin-reverse {
+  0% {
+    transform: rotate(360deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
