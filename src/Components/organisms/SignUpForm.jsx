@@ -2,19 +2,32 @@ import React, { useState } from 'react';
 import FormRow from '../molecules/FormRow';
 import Button from '../atoms/Button';
 import { useNavigate } from 'react-router-dom';
+import usePost from '../../hooks/usePost'; // adjust path if needed
 import arrowrotate from "../../assets/arrowrotate.png";
 
 export default function SignUpForm() {
-  const [email, setEmail] = React.useState('');
-  const [err, setErr] = useState('');
+  const [email, setEmail] = useState('');
+  const [localError, setLocalError] = useState('');
   const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+  const { mutate, loading, error, response } = usePost('/auth/verify-email/');
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (email.trim()) {
-      navigate('/comfirm-email'); // Change '/dashboard' to your desired route
-    } else {
-      setEmail("Please enter your email.")
+    setLocalError('');
+
+    if (!email.trim()) {
+      setLocalError('Please enter your email.');
+      return;
+    }
+
+    try {
+      const result = await mutate({ email }); // Call API
+      console.log('Email check result:', result); // ✅ Log response for now
+      navigate('/comfirm-email'); // Continue if successful
+    } catch (err) {
+      // Optional: You can leave this out if you rely on `error` state only
+     console.error('Check email failed:', err.response);;
     }
   };
 
@@ -47,11 +60,22 @@ export default function SignUpForm() {
           formVariant='floating'
           required
         />
+
+        {/* Local validation error */}
+        {localError && <p className='text-red-500 text-sm'>{localError}</p>}
+
+        {/* Server error from API */}
+        {error && <p className='text-red-500 text-sm'>{error}</p>}
       </div>
 
-
       <div className='w-full mt-5'>
-        <Button label='Continue with Email' image={<img src={arrowrotate} alt='Next'/>} buttonVariant='primary' type='submit' className='w-full'/>
+        <Button
+          label={loading ? 'Checking...' : 'Continue with Email'}
+          image={<img src={arrowrotate} alt='Next' />}
+          buttonVariant='primary'
+          type='submit'
+          className='w-full'
+        />
       </div>
     </form>
   );
