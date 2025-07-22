@@ -5,9 +5,9 @@ import { getExchangeRates } from '../services/endPoints';
 
 export default function ExchangeRates() {
   // precious api satrts 
-  const [rates, setRates] = useState([]);
-  const [loading, setLoading] = useState(true);
-   const [error, setError] = useState(null); // precious code end
+  // const [rates, setRates] = useState([]);
+  // const [loading, setLoading] = useState(true);
+  //  const [error, setError] = useState(null); // precious code end
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedRate, setSelectedRate] = useState(null);
 
@@ -24,21 +24,21 @@ export default function ExchangeRates() {
     setIsModalOpen(true);
   };
 // precious code for api starts
-  useEffect(() => {
-    setLoading(true);
-    getExchangeRates()
-      .then((res) => {
-        setRates(Array.isArray(res.data) ? res.data : [res.data]);
-        setLoading(false);
-      })
-      .catch(() => {
-        setError("Failed to load exchange rates");
-        setLoading(false);
-      });
-  }, []);
+  // useEffect(() => {
+  //   setLoading(true);
+  //   getExchangeRates()
+  //     .then((res) => {
+  //       setRates(Array.isArray(res.data) ? res.data : [res.data]);
+  //       setLoading(false);
+  //     })
+  //     .catch(() => {
+  //       setError("Failed to load exchange rates");
+  //       setLoading(false);
+  //     });
+  // }, []);
 
-  if (loading) return <div>Loading exchange rates...</div>;
-  if (error) return <div>{error}</div>; // precious code end
+  // if (loading) return <div>Loading exchange rates...</div>;
+  // if (error) return <div>{error}</div>; // precious code end
 
   const closeModal = () => {
     setIsModalOpen(false);
