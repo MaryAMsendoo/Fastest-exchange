@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import createpassword from "../../assets/createpassword.png";
 import { useLocation, useNavigate } from 'react-router-dom';
 import RegNavbar from '../organisms/RegNavbar';
@@ -9,14 +9,16 @@ import RegFooter from '../organisms/RegFooter';
 import arrowright2 from "../../assets/arrowright2.png";
 import { useUser } from '../auth/UserContext';
 import usePost from '../../hooks/usePost';
+import Loading from '../atoms/Loading';
 
 export default function CreatePassword() {
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
     const [errMessage, setErrMessage] = useState("");
     const [successMessage, setSuccessMessage] = useState("");
+    const [isTokenValid, setIsTokenValid] = useState(true);
     const navigate = useNavigate();
-    const { setUser } = useUser();
+    const { updateUser } = useUser();
     const location = useLocation();
 
     const queryParams = new URLSearchParams(location.search);
@@ -25,11 +27,42 @@ export default function CreatePassword() {
 
     const { mutate, loading, error } = usePost('/auth/create-password');
 
+    // Validate token and email on component mount
+    useEffect(() => {
+        if (!token || !email) {
+            setErrMessage("Invalid or missing verification link. Please check your email.");
+            setIsTokenValid(false);
+            
+            // Redirect to signup after 3 seconds if token is missing
+            const timer = setTimeout(() => {
+                navigate('/');
+            }, 3000);
+            
+            return () => clearTimeout(timer);
+        } else {
+            setIsTokenValid(true);
+            setErrMessage("");
+        }
+    }, [token, email, navigate]);
 
-    const handleSubmit = async () => {
+    // Clear error messages when component unmounts
+    useEffect(() => {
+        return () => {
+            setErrMessage("");
+            setSuccessMessage("");
+        };
+    }, []);
+
+    const handleSubmit = async (e) => {
+        if (e) e.preventDefault();
+        
         const symbolRegex = /[!@#$%^&*(),.?":{}|<>]/;
         const numberRegex = /[0-9]/;
         const letterRegex = /[a-zA-Z]/;
+
+        // Clear previous messages
+        setErrMessage("");
+        setSuccessMessage("");
 
         if (!password || !confirmPassword) {
             setErrMessage("Both fields are required.");
@@ -51,46 +84,93 @@ export default function CreatePassword() {
             return;
         }
 
-        setErrMessage(""); // Clear previous errors
+        if (!token || !email) {
+            setErrMessage("Invalid verification link. Please request a new one.");
+            return;
+        }
 
         try {
             const response = await mutate({
-                token,
-                email,
-                password,
-                password_confirm: confirmPassword,
+                token: token,
+                email: email,
+                password: password,
+                confirm_password: confirmPassword
             });
 
+            console.log('API Response:', response);
 
-            //  Show success message
-            setSuccessMessage(" Password set successfully!");
+            if (response.message) {
+                setSuccessMessage(response.message);
+            } else {
+                setSuccessMessage("Password set successfully!");
+            }
 
-            // Wait 2 seconds, then navigate
+            // Update user context
+            updateUser({
+                email: email,
+                isPasswordSet: true,
+                ...response.user
+            });
+
+            // NAVIGATE WITH TOKEN
             setTimeout(() => {
-                navigate('/complete-signup');
-            }, 3000); // 3 seconds
+                navigate(`/complete-signup?token=${token}&email=${encodeURIComponent(email)}`);
+            }, 2000);
 
         } catch (err) {
-            const message = err.message || "Something went wrong";
-            setErrMessage(message);
+            console.error('Password creation error:', err);
+            console.error('Error response:', err.response?.data);
+            
+            let errorMsg = "Something went wrong. Please try again.";
+            
+            if (err.response?.data) {
+                const errorData = err.response.data;
+                
+                if (errorData.password) {
+                    errorMsg = Array.isArray(errorData.password) 
+                        ? errorData.password[0] 
+                        : errorData.password;
+                } else if (errorData.confirm_password) {
+                    errorMsg = Array.isArray(errorData.confirm_password)
+                        ? errorData.confirm_password[0]
+                        : errorData.confirm_password;
+                } else if (errorData.token) {
+                    errorMsg = Array.isArray(errorData.token)
+                        ? errorData.token[0]
+                        : errorData.token;
+                } else if (errorData.non_field_errors) {
+                    errorMsg = Array.isArray(errorData.non_field_errors)
+                        ? errorData.non_field_errors[0]
+                        : errorData.non_field_errors;
+                } else if (errorData.detail) {
+                    errorMsg = errorData.detail;
+                } else if (errorData.error) {
+                    errorMsg = errorData.error;
+                } else if (errorData.message) {
+                    errorMsg = errorData.message;
+                } else if (typeof errorData === 'string') {
+                    errorMsg = errorData;
+                }
+            } else if (err.message) {
+                errorMsg = err.message;
+            }
+            
+            setErrMessage(errorMsg);
         }
-
     };
 
-
-
-    // the left side heading
-    const h1 = <><span>Fastest <br /> Exchange</span> <br /> <span className='text-[var(--secondary-color)]'>for </span>you</>
-
-
-
+    const h1 = (
+        <>
+            <span>Fastest <br /> Exchange</span> 
+            <br /> 
+            <span className='text-[var(--secondary-color)]'>for </span>you
+        </>
+    );
 
     return (
         <div className='relative pt-17'>
-
             <RegNavbar />
             <div className='grid md:grid-cols-2 gap-x-4'>
-                {/* the left side heading component */}
                 <SignUpTitle h1={h1} />
                 <div className='flex justify-left flex-col gap-2 py-[10%] md:py-[4%] px-[10%]'>
                     <div>
@@ -103,10 +183,20 @@ export default function CreatePassword() {
                                 <span className='text-[var(--secondary-color)]'>Password</span>
                             </h3>
                             <p className='leading-[1.3] pt-2 font-[500] text-[.75rem] text-[#515151]'>
-                                We’ve sent you an email with a link to complete your account set-up!
+                                We've sent you an email with a link to complete your account set-up!
                             </p>
+                            {token && email && isTokenValid && (
+                                <p className='text-[.6rem] text-green-600 mt-2'>
+                                    Email Verified ✓
+                                </p>
+                            )}
+                            {!isTokenValid && (
+                                <p className='text-[.6rem] text-red-600 mt-2'>
+                                    Invalid verification link
+                                </p>
+                            )}
                         </div>
-                        <form onSubmit={(e) => e.preventDefault()}>
+                        <form onSubmit={handleSubmit}>
                             <div className='pt-4 flex gap-6 flex-col pb-6'>
                                 <FormRow
                                     inputVariant="default"
@@ -116,7 +206,10 @@ export default function CreatePassword() {
                                     inputProps={{
                                         type: "password",
                                         value: password,
-                                        onChange: (e) => setPassword(e.target.value)
+                                        onChange: (e) => setPassword(e.target.value),
+                                        required: true,
+                                        disabled: loading || !isTokenValid,
+                                        placeholder: "Enter your password"
                                     }}
                                 />
                                 <FormRow
@@ -127,19 +220,26 @@ export default function CreatePassword() {
                                     inputProps={{
                                         type: "password",
                                         value: confirmPassword,
-                                        onChange: (e) => setConfirmPassword(e.target.value)
+                                        onChange: (e) => setConfirmPassword(e.target.value),
+                                        required: true,
+                                        disabled: loading || !isTokenValid,
+                                        placeholder: "Confirm your password"
                                     }}
                                 />
+                                
                                 {errMessage && <p className='text-[.7rem] text-[#DC2626]'>{errMessage}</p>}
                                 {successMessage && <p className='text-[.7rem] text-green-600'>{successMessage}</p>}
-                               <div className='md:w-[180px] w-full mb-8'>
-                                 <Button
-                                    label='Continue'
-                                    buttonVariant='secondary'
-                                    image={<img src={arrowright2} alt='Continue' />}
-                                    onClick={handleSubmit}
-                                />
-                               </div>
+                                
+                                <div className='md:w-[180px] w-full mb-8'>
+                                    <Button
+                                        label={loading ? <Loading /> : 'Continue'}
+                                        buttonVariant='secondary'
+                                        image={!loading ? <img src={arrowright2} alt='Continue' /> : null}
+                                        onClick={handleSubmit}
+                                        disabled={loading || !isTokenValid || !token || !email}
+                                        type="submit"
+                                    />
+                                </div>
                             </div>
                         </form>
                     </div>

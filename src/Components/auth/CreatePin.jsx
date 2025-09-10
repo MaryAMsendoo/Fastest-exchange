@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Pin from '../molecules/Pin';
 import Button from '../atoms/Button';
 import ArrowUp from '../atoms/ArrowUp';
 import RegNavbar from '../organisms/RegNavbar';
 import RegFooter from '../organisms/RegFooter';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import SignUpTitle from '../atoms/SignUpTitle';
 import { useUser } from './UserContext';
 import usePost from '../../hooks/usePost';
@@ -16,11 +16,42 @@ function CreatePin() {
   const [confirmPin, setConfirmPin] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [pinKey, setPinKey] = useState('');
+  const [pinKey, setPinKey] = useState(0);
+  const [isTokenValid, setIsTokenValid] = useState(true);
   const navigate = useNavigate();
-  const { setUser } = useUser();
+  const { updateUser } = useUser();
+
+  const location = useLocation();
+  const queryParams = new URLSearchParams(location.search);
+  const token = queryParams.get('token');
 
   const { mutate, loading } = usePost('/auth/create-pin');
+
+  // Validate token on component mount
+  useEffect(() => {
+    if (!token) {
+      setError('Invalid or missing verification. Please check your verification link.');
+      setIsTokenValid(false);
+      
+      // Redirect to signup after 3 seconds if token is missing
+      const timer = setTimeout(() => {
+        navigate('/');
+      }, 3000);
+      
+      return () => clearTimeout(timer);
+    } else {
+      setIsTokenValid(true);
+      setError('');
+    }
+  }, [token, navigate]);
+
+  // Clear messages when component unmounts
+  useEffect(() => {
+    return () => {
+      setError('');
+      setSuccess('');
+    };
+  }, []);
 
   const handlePinChange = (value) => {
     if (step === 'create') {
@@ -32,11 +63,25 @@ function CreatePin() {
   };
 
   const handleContinue = async () => {
+    if (!isTokenValid) {
+      setError('Invalid verification. Please request a new verification link.');
+      return;
+    }
+
     if (step === 'create') {
+      if (pin.length !== 4) {
+        setError('PIN must be exactly 4 digits');
+        return;
+      }
       setStep('confirm');
       setConfirmPin('');
       setPinKey(prev => prev + 1);
     } else {
+      if (confirmPin.length !== 4) {
+        setError('PIN must be exactly 4 digits');
+        return;
+      }
+
       if (pin !== confirmPin) {
         setError('PINs do not match. Please try again.');
         setConfirmPin('');
@@ -45,27 +90,51 @@ function CreatePin() {
       }
 
       try {
-        const payload = { pin, pin_confirm: confirmPin };
+        const payload = {
+          token: token,
+          pin: pin,
+          pin_confirm: confirmPin
+        };
 
-        const res = await mutate(payload, {
-          headers: {
-            Authorization: undefined // still no auth
-          }
+        console.log('Sending PIN payload:', payload);
+
+        const response = await mutate(payload);
+
+        updateUser({
+          isPinSet: true,
+          ...response.user
         });
 
-        // If API returns user data, you can optionally store it
-        if (res?.user) {
-          setUser(res.user);
-        }
-
-        setSuccess(" PIN successfully created!");
+        setSuccess("PIN successfully created!");
 
         setTimeout(() => {
           navigate("/login");
         }, 2000);
 
       } catch (err) {
-        setError(err.message || "Something went wrong");
+        console.error('PIN creation error:', err);
+
+        let errorMsg = "Something went wrong";
+
+        if (err.response?.data) {
+          const errorData = err.response.data;
+
+          if (errorData.pin) {
+            errorMsg = Array.isArray(errorData.pin) ? errorData.pin[0] : errorData.pin;
+          } else if (errorData.pin_confirm) {
+            errorMsg = Array.isArray(errorData.pin_confirm) ? errorData.pin_confirm[0] : errorData.pin_confirm;
+          } else if (errorData.non_field_errors) {
+            errorMsg = Array.isArray(errorData.non_field_errors) ? errorData.non_field_errors[0] : errorData.non_field_errors;
+          } else if (errorData.detail) {
+            errorMsg = errorData.detail;
+          } else if (errorData.message) {
+            errorMsg = errorData.message;
+          }
+        } else if (err.message) {
+          errorMsg = err.message;
+        }
+
+        setError(errorMsg);
       }
     }
   };
@@ -91,12 +160,17 @@ function CreatePin() {
               {step === 'create' ? (
                 <>Create <span className="text-[var(--secondary-color)]">PIN</span></>
               ) : (
-                <>Re-enter <span className="text-[var(--secondary-color)]">PIN</span></>
+                <>Confirm <span className="text-[var(--secondary-color)]">PIN</span></>
               )}
             </h1>
             <p className="text-[#555D68] font-[400] text-[.8rem]">
               Enter a secure 4-digit code to always access the app
             </p>
+            {/* {!isTokenValid && (
+              <p className="text-red-600 text-sm mt-2">
+                Invalid verification. Please check your email for a valid link.
+              </p>
+            )} */}
           </div>
 
           <Pin
@@ -104,6 +178,7 @@ function CreatePin() {
             length={4}
             value={step === 'create' ? pin : confirmPin}
             onChange={handlePinChange}
+            disabled={loading || !isTokenValid}
           />
 
           {error && <div className="text-red-500 text-sm mt-4">{error}</div>}
@@ -113,9 +188,11 @@ function CreatePin() {
             <div className="mt-8 w-[180px]">
               <Button
                 label={loading ? <Loading /> : "Continue"}
+                buttonVariant="primary"
                 onClick={handleContinue}
-                disabled={loading}
-                image={<ArrowUp />}
+                disabled={loading || !isTokenValid}
+                image={!loading && <ArrowUp />}
+                type="button"
               />
             </div>
           ) : null}

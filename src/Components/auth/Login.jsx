@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import RegNavbar from '../organisms/RegNavbar';
 import RegFooter from '../organisms/RegFooter';
 import FormRow from '../molecules/FormRow';
@@ -6,8 +6,10 @@ import Button from '../atoms/Button';
 import ArrowUp from '../atoms/ArrowUp';
 import { useNavigate } from 'react-router-dom';
 import SignUpTitle from '../atoms/SignUpTitle';
-import { useUser } from './UserContext';
+import { useUser } from './UserContext'; // Only one import needed
 import usePost from '../../hooks/usePost';
+import Loading from '../atoms/Loading';
+import { TokenManager } from '../../services/api';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -16,7 +18,8 @@ export default function Login() {
   const [localError, setLocalError] = useState('');
   const navigate = useNavigate();
 
-  const { setUser } = useUser();
+  // Get login function from context instead of setUser
+  const { login } = useUser();
   const { mutate, error, loading } = usePost('/auth/login');
 
   const handleSubmit = async (e) => {
@@ -29,39 +32,80 @@ export default function Login() {
       return;
     }
 
-    try {
-      const result = await mutate({ email, password });
-      console.log('Login result:', result); // Should include at least email or name
-
-      if (!result || !result.email) {
-        setLocalError('Unexpected response from server.');
-        return;
-      }
-
-      // Construct fallback user from what's returned
-      const fallbackUser = {
-        firstName: result.firstName || 'User',
-        lastName: result.lastName || '',
-        email: result.email
-      };
-
-      // Save to local storage and context
-      localStorage.setItem('user', JSON.stringify(fallbackUser));
-      setUser(fallbackUser);
-
-      setSuccess("Login successful! Redirecting...");
-      setTimeout(() => {
-        navigate('/dashboard');
-      }, 3000);
-
-    } catch (err) {
-      const message = err?.response?.data?.message || 'Login failed';
-      console.log(message)
-      setLocalError(message);
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      setLocalError('Please enter a valid email address');
+      return;
     }
 
-  };
+    try {
+      const result = await mutate({ email, password });
+      console.log('Login result:', result);
 
+      if (result.access && result.refresh) {
+        // Store tokens using TokenManager if needed
+        TokenManager.setTokens(result.access, result.refresh);
+
+        // Create user data from response or email
+        const userData = {
+          email: email,
+          firstName: result.firstName || email.split('@')[0], // Use server data if available
+          isAuthenticated: true,
+          // Add any other user data from the response
+          ...result.user // If the API returns user object
+        };
+
+        // Use the context's login function instead of manual storage
+        const loginSuccess = login(userData, {
+          access: result.access,
+          refresh: result.refresh
+        });
+
+        if (loginSuccess) {
+          setSuccess(result.message || "Login successful!");
+
+          setTimeout(() => {
+            navigate('/dashboard');
+          }, 2000);
+        } else {
+          setLocalError('Failed to store login data');
+        }
+
+      } else {
+        setLocalError('Invalid response from server: missing tokens');
+      }
+
+    } catch (err) {
+      console.error('Login error:', err);
+      let errorMsg = 'Login failed';
+
+      if (err.response?.data) {
+        const errorData = err.response.data;
+
+        if (errorData.detail) {
+          errorMsg = errorData.detail;
+        } else if (errorData.non_field_errors) {
+          errorMsg = Array.isArray(errorData.non_field_errors)
+            ? errorData.non_field_errors[0]
+            : errorData.non_field_errors;
+        } else if (errorData.email) {
+          errorMsg = Array.isArray(errorData.email)
+            ? errorData.email[0]
+            : errorData.email;
+        } else if (errorData.password) {
+          errorMsg = Array.isArray(errorData.password)
+            ? errorData.password[0]
+            : errorData.password;
+        } else if (errorData.message) {
+          errorMsg = errorData.message;
+        }
+      } else if (err.message) {
+        errorMsg = err.message;
+      }
+
+      setLocalError(errorMsg);
+    }
+  };
 
   const h1 = (
     <>
@@ -75,7 +119,6 @@ export default function Login() {
     <div className='relative pt-10'>
       <RegNavbar />
       <div className='grid md:grid-cols-2'>
-        {/* Left heading */}
         <div><SignUpTitle h1={h1} /></div>
 
         <form
@@ -95,9 +138,11 @@ export default function Login() {
               labelText='Email'
               inputProps={{
                 type: 'email',
-                placeholder: '',
+                placeholder: 'Enter your email',
                 value: email,
                 onChange: (e) => setEmail(e.target.value),
+                disabled: loading,
+                required: true
               }}
             />
 
@@ -108,17 +153,17 @@ export default function Login() {
               labelText='Password'
               inputProps={{
                 type: 'password',
-                placeholder: '',
+                placeholder: 'Enter your password',
                 value: password,
                 onChange: (e) => setPassword(e.target.value),
+                disabled: loading,
+                required: true
               }}
             />
 
-            {/* Error messages */}
             {localError && <p className='text-red-500 text-sm mt-2'>{localError}</p>}
             {error && <p className='text-red-500 text-sm mt-2'>{error}</p>}
             {success && <p className='text-green-600 text-sm mt-2'>{success}</p>}
-
 
             <div className='text-right mt-2 mb-4'>
               <a href='#' className='text-[var(--secondary-color)] text-sm'>Forgot Password?</a>
@@ -127,9 +172,10 @@ export default function Login() {
             <Button
               type='submit'
               buttonVariant='primary'
-              label={loading ? 'Logging in...' : 'Login'}
-              image={<ArrowUp />}
+              label={loading ? <Loading /> : 'Login'}
+              image={!loading && <ArrowUp />}
               className='mt-5 w-full md:mb-4'
+              disabled={loading}
             />
           </div>
         </form>

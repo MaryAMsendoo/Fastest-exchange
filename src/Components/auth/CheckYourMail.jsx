@@ -6,37 +6,40 @@ import RegNavbar from '../organisms/RegNavbar';
 import RegFooter from '../organisms/RegFooter';
 import Button from '../atoms/Button';
 import usePost from '../../hooks/usePost';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 
 
 export default function CheckYourMail() {
 
     const [message, setMessage] = React.useState('');
-    const [err, setErr] = useState('');
-    const navigate = useNavigate('');
+  const [err, setErr] = useState('');
+  const navigate = useNavigate();
+  
+  // Get email from location state first, then fallback to localStorage
+  const location = useLocation();
+  const emailFromState = location.state?.email;
+  const emailFromStorage = localStorage.getItem('signup_email');
+  const email = emailFromState || emailFromStorage;
 
-    const { mutate } = usePost("/auth/resend-mail");
+  const { mutate } = usePost("/auth/resend-mail");
 
-    const handleResendMail = async () => {
-        const email = localStorage.getItem('signup_email');
+  const handleResendMail = async () => {
+    if (!email) {
+      setErr("Email not found. Please sign up again.");
+      setTimeout(() => navigate('/signup'), 3000);
+      return;
+    }
 
-        if (!email) {
-            setErr("Email not found.");
-            setTimeout(() => navigate('/'), 3000);
-            return; // Prevent going forward if email is missing
-        }
-
-        try {
-            const response = await mutate({ email });
-            setMessage("Resend mail successful");
-            setErr('');
-        } catch (error) {
-            console.error("Error resending mail:", error);
-            setErr("Failed to resend mail. Please try again later.");
-            setMessage('');
-            navigate('/');
-        }
-    };
+    try {
+      const response = await mutate({ email });
+      setMessage("Verification email sent successfully!");
+      setErr('');
+    } catch (error) {
+      console.error("Error resending mail:", error);
+      setErr("Failed to resend mail. Please try again later.");
+      setMessage('');
+    }
+  };
 
     const h1 = <><span>Fastest <br /> Exchange</span> <br /> <span className='text-[var(--secondary-color)]'>for</span>you</>
     return (

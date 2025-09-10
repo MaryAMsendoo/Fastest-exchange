@@ -1,3 +1,4 @@
+// src/components/SignUpForm.js
 import React, { useState } from 'react';
 import FormRow from '../molecules/FormRow';
 import Button from '../atoms/Button';
@@ -6,12 +7,13 @@ import usePost from '../../hooks/usePost';
 import arrowrotate from '../../assets/arrowrotate.png';
 import Loading from '../atoms/Loading';
 
+// src/components/SignUpForm.js
 export default function SignUpForm() {
   const [email, setEmail] = useState('');
   const [localError, setLocalError] = useState('');
   const navigate = useNavigate();
 
-  const { mutate, loading, error } = usePost('/auth/signup'); // no auth required
+  const { mutate, loading, error } = usePost('/auth/signup');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -30,16 +32,12 @@ export default function SignUpForm() {
 
     try {
       const result = await mutate({ email });
-      console.log('Email check success:', result);
-      
-      // Optionally save email for next step
-      localStorage.setItem('signup_email', email);
+      console.log('Verification email sent:', result);
 
-      // Go to confirm email screen
-      navigate('/confirm-email');
+      localStorage.setItem('signup_email', email);
+      navigate('/confirm-email', { state: { email } });
     } catch (err) {
-      console.error('Email check failed:', err.message || err);
-      // `error` from usePost already handles message display
+      console.error('Email verification failed:', err.message);
     }
   };
 
@@ -53,12 +51,9 @@ export default function SignUpForm() {
           <h2 className='text-[var(--primary-color)] font-[700] text-[1.6rem]'>
             Sign <span className='text-[var(--secondary-color)]'>Up</span>
           </h2>
-          <button
-            type='button'
-            className='font-[500] text-[#515151] text-[.9rem] cursor-pointer'
-          >
-            Enter your Email
-          </button>
+          <p className='font-[500] text-[#515151] text-[.9rem]'>
+            Enter your email to get started
+          </p>
         </div>
 
         <FormRow
@@ -71,22 +66,21 @@ export default function SignUpForm() {
           labelVariant='default'
           formVariant='floating'
           required
+          disabled={loading}
         />
 
-        {/* Local validation error */}
         {localError && <p className='text-red-500 text-sm'>{localError}</p>}
-
-        {/* API/server error */}
         {error && <p className='text-red-500 text-sm'>{error}</p>}
       </div>
 
       <div className='w-full mt-5 max-w-md'>
         <Button
           label={loading ? <Loading /> : 'Continue with Email'}
-          image={<img src={arrowrotate} alt='Next' />}
+          image={!loading && <img src={arrowrotate} alt='Next' />}
           buttonVariant='primary'
           type='submit'
           className='w-full'
+          disabled={loading}
         />
       </div>
     </form>
