@@ -1,30 +1,38 @@
-import { useEffect, useState } from 'react';
+// src/hooks/useGet.js
+import { useEffect, useState, useCallback } from 'react';
 import api from '../services/api';
 
-const useGet = (url, dependencies = []) => {
+const useGet = (url, dependencies = [], options = {}) => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  useEffect(() => {
-    let isMounted = true;
-    const fetchData = async () => {
-      setLoading(true);
-      try {
-        const res = await api.get(url);
-        if (isMounted) setData(res.data);
-      } catch (err) {
-        const message = err.response?.data?.message || 'Failed to fetch';
-        if (isMounted) setError(message);
-      } finally {
-        if (isMounted) setLoading(false);
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await api.get(url, options);
+      setData(res.data);
+    } catch (err) {
+      const message = err.response?.data?.message || 
+                     err.response?.data?.detail || 
+                     'Failed to fetch data';
+      setError(message);
+      
+      // Only show toast for non-401 errors (your interceptor handles 401)
+      if (err.response?.status !== 401 && !options.suppressErrorToast) {
+        console.error('API Error:', err.response?.data || err.message);
       }
-    };
-    fetchData();
-    return () => { isMounted = false; };
-  }, dependencies);
+    } finally {
+      setLoading(false);
+    }
+  }, [url, JSON.stringify(options)]); // Stringify options for dependency comparison
 
-  return { data, loading, error };
+  useEffect(() => {
+    fetchData();
+  }, [fetchData, ...dependencies]);
+
+  return { data, loading, error, refetch: fetchData };
 };
 
 export default useGet;
