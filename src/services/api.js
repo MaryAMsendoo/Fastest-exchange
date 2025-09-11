@@ -4,7 +4,7 @@ import { refreshToken } from './endPoints';
 
 // Create Axios instance with base URL and timeout
 const api = axios.create({
-  baseURL: 'http://192.168.68.68:8000/api',
+  baseURL: 'http://192.168.68.73:8000/api',
   timeout: 10000,
 });
 
@@ -22,7 +22,6 @@ const processQueue = (error, token = null) => {
   failedQueue = [];
 };
 
-// SINGLE SOURCE OF TRUTH FOR TOKEN STORAGE
 export const TokenManager = {
   getAccessToken: () => {
     return localStorage.getItem('authToken');

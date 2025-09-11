@@ -1,4 +1,4 @@
-// src/services/exchangeRateService.js
+// src/services/exchangeRateService.js 
 import api from './api';
 
 export const exchangeRateService = {
@@ -13,4 +13,33 @@ export const exchangeRateService = {
   getCurrentRate: (params) => api.get('/api/exchange-rates/get/', { params }),
   convertCurrency: (params) => api.get('/api/exchange-rates/convert/', { params }),
   getCurrencyPairs: () => api.get('/api/exchange-rates/pairs/'),
+  
+  // New utility methods
+  formatAmount: (amount, currency) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: currency,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(amount);
+  },
+  
+  getSupportedCurrencies: async () => {
+    try {
+      const response = await api.get('/api/exchange-rates/pairs/');
+      const pairs = response.data;
+      
+      // Extract unique currencies from pairs
+      const currencies = new Set();
+      pairs.forEach(pair => {
+        currencies.add(pair.currency_from);
+        currencies.add(pair.currency_to);
+      });
+      
+      return Array.from(currencies);
+    } catch (error) {
+      console.error('Error fetching supported currencies:', error);
+      return ['USD', 'UGX', 'NGN']; // Fallback currencies
+    }
+  }
 };

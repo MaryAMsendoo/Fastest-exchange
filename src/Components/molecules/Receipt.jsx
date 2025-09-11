@@ -2,26 +2,23 @@ import React from 'react';
 import Label from '../atoms/Label';
 import { SendIcon } from 'lucide-react';
 import Button from '../atoms/Button';
-import { useDeliveryContext } from '../auth/DeliveryContext';
+import { useSwap } from '../../Components/context/SwapContext'; 
 import { useNavigate } from 'react-router-dom';
 
 export default function Receipt({ value1, value2, value3, value4, label1, label2, label3, label4='Narration', }) {
-  const { formData } = useDeliveryContext();
+  const { conversion, beneficiaryDetails } = useSwap(); // Using SwapContext instead
   const navigate = useNavigate();
+  
   const handleEdit = () => {
     navigate(-1);
   }
 
-  // Extract nested values safely with fallback
-  const amountSending = formData.swap?.amountSending || 'N/A';
-  const amountReceiving = formData.swap?.amountReceiving || 'N/A';
-  const sendingCurrency = formData.swap?.sendingCurrency || '';
-  const receivingCurrency = formData.swap?.receivingCurrency || '';
+  // Extract values from SwapContext with fallbacks
+  const amountSending = conversion?.amountSent || 'N/A';
+  const amountReceiving = conversion?.amountReceived || 'N/A';
+  const sendingCurrency = conversion?.currencyFrom || '';
+  const receivingCurrency = conversion?.currencyTo || '';
 
-  // const agent = formData.bank?.bank || 'N/A';
-  // const receiverName = formData.bank?.accountName || 'N/A';
-  // const receiverNumber = formData.bank?.accountNumber || 'N/A';
-  // const narration = formData.bank?.narration || 'N/A';
 
   return (
     <div className='bg-gray-100 p-4 mt-2 relative md:-top-30'>

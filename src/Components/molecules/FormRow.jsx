@@ -11,6 +11,7 @@ export default function FormRow({
   id,
   type = 'text',
   value,
+  name,
   onChange,
   placeholder = '',
   inputVariant = 'default',
@@ -35,6 +36,7 @@ export default function FormRow({
       <Input
         id={id}
         type={type}
+        name={name}
         value={value}
         onChange={onChange}
         placeholder={isFloating ? ' ' : placeholder}

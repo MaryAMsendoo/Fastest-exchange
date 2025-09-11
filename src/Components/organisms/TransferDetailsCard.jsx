@@ -1,17 +1,19 @@
-import React, { useState } from 'react';
+// src/components/TransferDetailsCard.js (updated)
+import React, { useState, useEffect } from 'react';
 import Button from '../atoms/Button';
 import ArrowUp from '../atoms/ArrowUp';
 import usdFlag from "../../assets/USD.png";
 import ugxFlag from "../../assets/uga.png";
 import nigerianFlag from "../../assets/NG.png";
 import swapSymbol from "../../assets/swapsymbol.png";
-import { useDeliveryContext } from '../auth/DeliveryContext';
+import { useSwap } from '../context/SwapContext';
 
 const countries = {
   USD: { flag: <img src={usdFlag} alt="US" />, name: 'United States', symbol: 'USD' },
   UGX: { flag: <img src={ugxFlag} alt='UGX' />, name: 'Uganda', symbol: 'UGX' },
   NG: { flag: <img src={nigerianFlag} alt='NG' />, name: 'Nigeria', symbol: 'NG' },
 };
+
 
 function CurrencySelector({ currency, onCurrencyChange, disabled = false }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -68,29 +70,24 @@ function CurrencySelector({ currency, onCurrencyChange, disabled = false }) {
 }
 
 export default function TransferDetailsCard({
-  initialSendAmount = 1,
-  initialSendCurrency = 'USD',
-  initialReceiveCurrency = 'UGX',
-  exchangeRate = 0.00027,
-  fees = 0.5,
   onContinue = () => { },
   className = ''
 }) {
-  const [sendAmount, setSendAmount] = useState(initialSendAmount);
-  const [sendCurrency, setSendCurrency] = useState(initialSendCurrency);
-  const [receiveCurrency, setReceiveCurrency] = useState(initialReceiveCurrency);
+  const { conversion, calculateConversion, setLoading, loading } = useSwap();
+  const [sendAmount, setSendAmount] = useState(conversion.amountSent || 1);
+  const [sendCurrency, setSendCurrency] = useState(conversion.currencyFrom || 'USD');
+  const [receiveCurrency, setReceiveCurrency] = useState(conversion.currencyTo || 'UGX');
 
-  // Get saveFormData from context
-  const { saveFormData } = useDeliveryContext();
+  useEffect(() => {
+    // Recalculate when currencies or amount changes
+    if (sendAmount > 0) {
+      const timeoutId = setTimeout(() => {
+        calculateConversion(sendAmount, sendCurrency, receiveCurrency);
+      }, 500);
 
-  const calculateReceiveAmount = () => {
-    if (!sendAmount || isNaN(sendAmount)) return 0;
-    if (sendCurrency === 'USD' && receiveCurrency === 'UGX') {
-      return (sendAmount / exchangeRate).toFixed(2);
+      return () => clearTimeout(timeoutId);
     }
-    // Default: multiply by mock rate
-    return (sendAmount * 1336.13).toFixed(2);
-  };
+  }, [sendAmount, sendCurrency, receiveCurrency, calculateConversion]);
 
   const formatAmount = (value) =>
     new Intl.NumberFormat('en-US', {
@@ -98,20 +95,7 @@ export default function TransferDetailsCard({
       maximumFractionDigits: 2,
     }).format(value);
 
-  const receiveAmount = calculateReceiveAmount();
-
-  // Custom handler to save data and continue
   const handleContinue = () => {
-    const formValues = {
-      amountSending: sendAmount.toString(),
-      amountReceiving: receiveAmount.toString(),
-      sendingCurrency: sendCurrency,
-      receivingCurrency: receiveCurrency,
-    };
-
-    console.log('Values:', formValues);
-    // Save form data using context method
-    saveFormData("swap", formValues);
     onContinue();
   };
 
@@ -122,14 +106,19 @@ export default function TransferDetailsCard({
         <div className="text-sm text-gray-600 mb-3">You are Sending</div>
         <div className="flex items-center gap-2 mb-4 flex-wrap">
           <input
-            type="text"
+            type="number"
             value={sendAmount}
             onChange={(e) => setSendAmount(parseFloat(e.target.value) || 0)}
             className="text-3xl font-[500] text-gray-900 bg-transparent border-none outline-none flex-1 min-w-[0]"
             min="0"
             step="0.01"
+            disabled={loading}
           />
-          <CurrencySelector currency={sendCurrency} onCurrencyChange={setSendCurrency} />
+          <CurrencySelector
+            currency={sendCurrency}
+            onCurrencyChange={setSendCurrency}
+            disabled={loading}
+          />
         </div>
       </div>
 
@@ -139,10 +128,12 @@ export default function TransferDetailsCard({
           <div className="w-6 h-7 rounded-full flex items-center justify-center">
             <img src={swapSymbol} alt="swap" />
           </div>
-          <div className="text-sm text-gray-600">
-            <div>Fees: {fees} {sendCurrency}</div>
-            <div>Rate: 1 {sendCurrency} = {(1 / exchangeRate).toFixed(2)} {receiveCurrency}</div>
-          </div>
+          {conversion.rate && (
+            <div className="text-sm text-gray-600">
+              <div>Fees: {conversion.fees} {sendCurrency}</div>
+              <div>Rate: 1 {sendCurrency} = {conversion.rate} {receiveCurrency}</div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -151,14 +142,22 @@ export default function TransferDetailsCard({
         <div className="text-sm text-gray-600 mb-2">Beneficiary will Receive</div>
         <div className="flex items-center justify-between">
           <div className="text-2xl font-[500] text-gray-900">
-            {formatAmount(receiveAmount)}
+            {loading ? 'Calculating...' : formatAmount(conversion.amountReceived || 0)}
           </div>
-          <CurrencySelector currency={receiveCurrency} onCurrencyChange={setReceiveCurrency} />
+          <CurrencySelector
+            currency={receiveCurrency}
+            onCurrencyChange={setReceiveCurrency}
+            disabled={loading}
+          />
         </div>
       </div>
 
-      {/* Updated Button to use handleContinue */}
-      <Button onClick={handleContinue} label='Continue' image={<ArrowUp />} />
+      <Button
+        onClick={handleContinue}
+        label={loading ? 'Calculating...' : 'Continue'}
+        image={<ArrowUp />}
+        disabled={loading || !conversion.amountReceived}
+      />
     </div>
   );
 }

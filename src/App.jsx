@@ -6,6 +6,7 @@ import DashboardRouting from "./routing/DashboardRouting";
 import AuthRoutes from "./Components/auth/AuthRoutes";
 import { UserProvider } from "./Components/auth/UserContext";
 import { DeliveryProvider } from "./Components/auth/DeliveryContext";
+import { SwapProvider } from "./Components/context/SwapContext";
 
 // Toast import 
 import { ToastContainer } from 'react-toastify';
@@ -16,6 +17,7 @@ export default function App() {
     <div>
       {/* Global toast container for notifications */}
        <ToastContainer position="top-right" autoClose={3000} />
+       <SwapProvider>
       <UserProvider>
         <DeliveryProvider>
            <BrowserRouter>
@@ -29,6 +31,7 @@ export default function App() {
           </BrowserRouter>
         </DeliveryProvider>
       </UserProvider>
+      </SwapProvider>
     </div>
   );
 }

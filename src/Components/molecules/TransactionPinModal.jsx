@@ -1,71 +1,160 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Button from '../atoms/Button';
 import ArrowUp from '../atoms/ArrowUp';
 import Pin from './Pin';
 import { useUser } from '../auth/UserContext';
 
-export default function TransactionPinModal({ title, message, onContinue, onCancel }) {
-  const [pinInput, setPinInput] = useState('');
-  const { user } = useUser(); // Removed setUser since we don't need it here
-  const [msg, setMsg] = useState('');
+export default function TransactionPinModal({ 
+    title, 
+    message, 
+    onContinue, 
+    onCancel,
+    maxAttempts = 3,
+    loading = false
+}) {
+    const [pinInput, setPinInput] = useState('');
+    const [errorMessage, setErrorMessage] = useState('');
+    const [attempts, setAttempts] = useState(0);
+    const [isLocked, setIsLocked] = useState(false);
+    const [lockTime, setLockTime] = useState(0);
+    const pinRef = useRef(null);
 
-  const isPinComplete = pinInput.length === 4;
+    const { user } = useUser();
+    const isPinComplete = pinInput.length === 4;
 
-  // Use context to access the saved PIN
-  const handleContinue = () => {
-    if (!user?.pin) {
-      setMsg('No PIN found. Please create a PIN first.');
-      setPinInput("");
-      return;
-    }
+    // Focus pin input on mount
+    useEffect(() => {
+        if (pinRef.current) {
+            pinRef.current.focus();
+        }
+    }, []);
 
-    if (pinInput !== user.pin) {
-      setMsg('Incorrect PIN. Please try again.');
-      setPinInput(""); // clear input
-      return;
-    }
+    // Handle lock timer
+    useEffect(() => {
+        let timer;
+        if (isLocked && lockTime > 0) {
+            timer = setInterval(() => {
+                setLockTime(prev => prev - 1);
+            }, 1000);
+        } else if (lockTime === 0 && isLocked) {
+            setIsLocked(false);
+            setAttempts(0);
+            setErrorMessage('');
+        }
 
-    if (pinInput === user.pin) {
-      onContinue(); // correct PIN — proceed
-      // Don't call setUser here - no need to update user context
-    }
-  }
+        return () => clearInterval(timer);
+    }, [isLocked, lockTime]);
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#00000080] bg-opacity-50 px-4">
-      <div className="bg-white md:w-full w-md md:max-w-md p-6 rounded-2xl shadow-2xl space-y-6">
-        <div className="text-xl md:text-2xl font-bold leading-[1.5] text-[#002455]">
-          <h1>{title}</h1>
-          <p className="text-gray-600 font-[400] text-[.9rem]">{message}</p>
+    const handleContinue = () => {
+        if (isLocked) {
+            setErrorMessage(`Please wait ${lockTime} seconds before trying again`);
+            return;
+        }
+
+        if (!user?.pin) {
+            setErrorMessage('No PIN found. Please create a PIN first.');
+            setPinInput("");
+            return;
+        }
+
+        if (pinInput !== user.pin) {
+            const newAttempts = attempts + 1;
+            setAttempts(newAttempts);
+            
+            if (newAttempts >= maxAttempts) {
+                setIsLocked(true);
+                setLockTime(30); // 30 seconds lock
+                setErrorMessage('Too many failed attempts. Please wait 30 seconds.');
+            } else {
+                setErrorMessage(`Incorrect PIN. ${maxAttempts - newAttempts} attempts remaining.`);
+            }
+            
+            setPinInput("");
+            return;
+        }
+
+        // Correct PIN
+        onContinue(pinInput);
+    };
+
+    const handleCancel = () => {
+        setPinInput("");
+        setErrorMessage("");
+        setAttempts(0);
+        onCancel();
+    };
+
+    const formatTime = (seconds) => {
+        return `${seconds} second${seconds !== 1 ? 's' : ''}`;
+    };
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 px-4 backdrop-blur-sm">
+            <div className="bg-white w-full max-w-md p-6 rounded-2xl shadow-2xl space-y-6">
+                {/* Header */}
+                <div className="text-center">
+                    <h1 className="text-xl font-bold text-[#002455] mb-2">
+                        {title}
+                    </h1>
+                    <p className="text-gray-600 text-sm">
+                        {message}
+                    </p>
+                </div>
+                
+                {/* PIN Input */}
+                <div className='flex justify-center items-center'>
+                    <Pin
+                        ref={pinRef}
+                        length={4}
+                        secure={true}
+                        value={pinInput}
+                        onChange={setPinInput}
+                        disabled={isLocked || loading}
+                        autoFocus={true}
+                    />
+                </div>
+
+                {/* Error Message */}
+                {errorMessage && (
+                    <div className='text-center'>
+                        <p className='text-sm text-red-600 font-medium px-4 py-2 bg-red-50 rounded-lg'>
+                            {errorMessage}
+                            {isLocked && ` (${formatTime(lockTime)})`}
+                        </p>
+                    </div>
+                )}
+
+                {/* Attempts Counter */}
+                {attempts > 0 && !isLocked && (
+                    <p className='text-xs text-gray-500 text-center'>
+                        Attempts: {attempts}/{maxAttempts}
+                    </p>
+                )}
+
+                {/* Action Buttons */}
+                <div className='flex gap-3'>
+                    <Button 
+                        label={loading ? 'Verifying...' : 'Continue'} 
+                        image={!loading && <ArrowUp />}
+                        onClick={handleContinue}
+                        disabled={!isPinComplete || isLocked || loading}
+                        loading={loading}
+                        className="flex-1"
+                    />
+                    <Button 
+                        label='Cancel' 
+                        variant="secondary"
+                        onClick={handleCancel}
+                        disabled={loading}
+                        className="flex-1"
+                    />
+                </div>
+
+                {/* Security Notice */}
+                <div className='text-xs text-gray-500 text-center pt-2 border-t border-gray-100'>
+                    <p>Your PIN is never stored on our servers</p>
+                </div>
+            </div>
         </div>
-        
-        <div className='flex justify-center items-center'>
-          <Pin
-            length={4}
-            secure={true}
-            value={pinInput}
-            onChange={setPinInput}
-          />
-        </div>
-
-        {msg && (
-          <p className='text-sm text-red-600 font-[400]'>{msg}</p>
-        )}
-
-        <div className='flex gap-2'>
-          <Button 
-            label='Continue' 
-            image={<ArrowUp />} 
-            onClick={handleContinue}
-            disabled={!isPinComplete} // Disable button if PIN is not complete
-          />
-          <Button 
-            label='Cancel' 
-            style={{ backgroundColor: "red" }} 
-            onClick={onCancel} 
-          />
-        </div>
-      </div>
-    </div>
-  );
+    );
 }
