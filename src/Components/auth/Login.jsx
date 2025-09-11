@@ -42,38 +42,23 @@ export default function Login() {
       const result = await mutate({ email, password });
       console.log('Login result:', result);
 
+    
       if (result.access && result.refresh) {
-        // Store tokens using TokenManager if needed
-        TokenManager.setTokens(result.access, result.refresh);
-
-        // Create user data from response or email
+   
         const userData = {
           email: email,
-          firstName: result.firstName || email.split('@')[0], // Use server data if available
-          isAuthenticated: true,
-          // Add any other user data from the response
-          ...result.user // If the API returns user object
+          firstName: result.user?.first_name || email.split('@')[0],
+          ...result.user
         };
 
-        // Use the context's login function instead of manual storage
-        const loginSuccess = login(userData, {
-          access: result.access,
-          refresh: result.refresh
-        });
+        login(userData, { access: result.access, refresh: result.refresh });
 
-        if (loginSuccess) {
-          setSuccess(result.message || "Login successful!");
-
-          setTimeout(() => {
-            navigate('/dashboard');
-          }, 2000);
-        } else {
-          setLocalError('Failed to store login data');
-        }
-
+        setSuccess(result.message || "Login successful!");
+        setTimeout(() => navigate('/dashboard'), 2000);
       } else {
-        setLocalError('Invalid response from server: missing tokens');
+        setLocalError('Failed to store login data');
       }
+
 
     } catch (err) {
       console.error('Login error:', err);

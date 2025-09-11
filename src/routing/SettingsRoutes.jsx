@@ -12,6 +12,7 @@ import ResetPassword from '../pages/ResetPassword'
 import CreateNewPassword from '../pages/CreateNewPassword'
 import About from '../pages/About'
 import EditProfile from '../pages/EditProfile'
+import KYCStatus from '../Components/organisms/KYCStatus'
 
 export default function SettingsRoutes() {
   return (
@@ -27,6 +28,7 @@ export default function SettingsRoutes() {
         <Route path='security/ID' element={<IdVerification />} />
         <Route path="security/ID/Document-Type" element={<DocumentType />} />
         <Route path="security/ID/Document-Type/voter-id" element={<EnterIdNumber />} />
+<Route path='security/ID/status' element={<KYCStatus />} />
         
         {/* Reset pin - Separate routes */}
         <Route path='security/reset-pin' element={<ResetPin />} />

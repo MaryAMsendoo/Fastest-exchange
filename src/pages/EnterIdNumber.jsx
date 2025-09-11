@@ -2,60 +2,86 @@ import React, { useState } from 'react';
 import FormRow from '../Components/molecules/FormRow';
 import Button from '../Components/atoms/Button';
 import ArrowUp from '../Components/atoms/ArrowUp';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import Modal from '../Components/atoms/Modal';
-import mockUser from '../Components/MockUser';
+import { useCreateKYC } from '../hooks/useKYC';
+import { KYC_DOC_TYPES } from '../services/KYCService';
 
 export default function EnterIdNumber() {
-    const [voterId, setVoterId] = useState('');
+    const [searchParams] = useSearchParams();
+    const countryCode = searchParams.get('countryCode');
+    const apiDocType = searchParams.get('apiDocType');
+    
+    const [idNumber, setIdNumber] = useState('');
     const [message, setMessage] = useState('');
     const [showModal, setShowModal] = useState(false);
     const navigate = useNavigate();
+    
+    const { mutate: createKYC, loading } = useCreateKYC();
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
 
-        if (voterId.trim() === '') {
-            setMessage("Voter Id field must not be empty");
-            setVoterId('');
-
-            setTimeout(() => {
-                setMessage('');
-            }, 2000);
-            return; // Stop if field is empty
+        if (!idNumber.trim()) {
+            setMessage("ID Number field must not be empty");
+            setTimeout(() => setMessage(''), 2000);
+            return;
         }
 
-        // Store the ID in mockUser
-        mockUser.voterId = voterId;
+        try {
+            const kycData = {
+                doc_type: apiDocType,
+                doc_number: idNumber,
+                country: countryCode,
+            };
 
-        // Show modal
-        setMessage('');
-        setShowModal(true);
-        setVoterId('');
+            await createKYC(kycData);
+            
+            setShowModal(true);
+            setIdNumber('');
+            
+        } catch (error) {
+            setMessage(error.message || 'Failed to submit KYC');
+            setTimeout(() => setMessage(''), 3000);
+        }
     };
 
-    // Function to handle navigation
     const handleContinue = () => navigate('/dashboard/settings');
+
+    const getDocumentLabel = () => {
+        return KYC_DOC_TYPES[apiDocType] || 'ID Number';
+    };
 
     return (
         <div className='py-[2%] px-4'>
             <h1 className='text-[#002455] md:text-[1.5rem] text-[1.3rem] font-[700]'>ID Verification</h1>
-            <p className='text-[1rem] text-[var(--primary-color)] font-[500] mb-4'>Enter ID Number</p>
+            <p className='text-[1rem] text-[var(--primary-color)] font-[500] mb-4'>Enter {getDocumentLabel()}</p>
+            
             <div className='w-sm'>
                 <FormRow
-                    value={voterId}
-                    onChange={(e) => setVoterId(e.target.value)}
-                    labelText='ID Number'
+                    value={idNumber}
+                    onChange={(e) => setIdNumber(e.target.value)}
+                    labelText={getDocumentLabel()}
                     labelVariant='default'
                     formVariant='standard'
-                    type='number'
-                    placeholder='e.g 1130159054'
+                    type='text'
+                    placeholder='Enter your ID number'
+                    disabled={loading}
                 />
-                <p className='text-red-600 text-sm'>{message}</p>
+                <p className='text-red-600 text-sm min-h-[20px]'>{message}</p>
             </div>
+            
             <div className='md:w-[30%] w-[40%]'>
-                <Button onClick={handleSubmit} className='w-full mt-6 ' image={<ArrowUp />} />
+                <Button 
+                    onClick={handleSubmit} 
+                    className='w-full mt-6' 
+                    image={<ArrowUp />}
+                    disabled={loading || !idNumber.trim()}
+                >
+                    {loading ? 'Submitting...' : 'Submit'}
+                </Button>
             </div>
+            
             {showModal && (
                 <Modal
                     onContinue={handleContinue}
