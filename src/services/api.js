@@ -1,11 +1,12 @@
-import axios from 'axios';
-import { toast } from 'react-toastify';
-import { refreshToken } from './endPoints';
+import axios from "axios";
+import { toast } from "react-toastify";
+import { refreshToken } from "./endPoints";
 
-// Create Axios instance with base URL and timeout
+// Create Axios instance with base URL, timeout, and cookie support
 const api = axios.create({
-  baseURL: 'http://192.168.68.73:8000/api',
+  baseURL: "http://192.168.68.68:8000/api",
   timeout: 10000,
+  withCredentials: true, // ensures cookies are sent with requests
 });
 
 let isRefreshing = false;
@@ -22,54 +23,60 @@ const processQueue = (error, token = null) => {
   failedQueue = [];
 };
 
+// New Token Manager (Memory Storage Only) 
 export const TokenManager = {
+  accessToken: null, // stored only in memory, not localStorage
+
   getAccessToken: () => {
-    return localStorage.getItem('authToken');
+    return TokenManager.accessToken;
   },
-  
-  getRefreshToken: () => {
-    return localStorage.getItem('refreshToken');
+
+  setAccessToken: (accessToken) => {
+    TokenManager.accessToken = accessToken;
   },
-  
-  setTokens: (accessToken, refreshToken) => {
-    if (accessToken) {
-      localStorage.setItem('authToken', accessToken);
-    }
-    if (refreshToken) {
-      localStorage.setItem('refreshToken', refreshToken);
-    }
-  },
-  
+
   clear: () => {
-    localStorage.removeItem('authToken');
-    localStorage.removeItem('refreshToken');
+    TokenManager.accessToken = null;
   },
-  
-  loadFromStorage: () => {
-    // Tokens are automatically loaded from localStorage when accessed
-    return {
-      accessToken: localStorage.getItem('authToken'),
-      refreshToken: localStorage.getItem('refreshToken')
-    };
+};
+
+// In your api.js file, add this helper function and update the interceptor
+
+// Helper function to check if token is expired
+const isTokenExpired = (token) => {
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    return payload.exp * 1000 < Date.now();
+  } catch {
+    return true;
   }
 };
 
-// Request interceptor
+// Update the request interceptor
 api.interceptors.request.use(
   (config) => {
     const token = TokenManager.getAccessToken();
+    
+    // Check if token exists and is not expired
+    if (token && isTokenExpired(token)) {
+      TokenManager.clear();
+      // Redirect to login if token is expired
+      window.location.href = "/login";
+      return Promise.reject(new Error("Token expired"));
+    }
+    
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
   },
   (error) => {
-    toast.error('Request failed to start.');
+    toast.error("Request failed to start.");
     return Promise.reject(error);
   }
 );
 
-// Response interceptor
+// Response Interceptor 
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
@@ -90,54 +97,45 @@ api.interceptors.response.use(
       }
 
       isRefreshing = true;
-      const refreshTokenValue = TokenManager.getRefreshToken();
-
-      if (!refreshTokenValue) {
-        TokenManager.clear();
-        toast.error('No refresh token available. Please log in again.');
-        window.location.href = '/login';
-        return Promise.reject(error);
-      }
 
       try {
-        const res = await refreshToken(refreshTokenValue);
+        // refreshToken() should call backend, backend sets new cookies
+        const res = await refreshToken();
+
         const newAccess = res.data.access;
-        const newRefresh = res.data.refresh || refreshTokenValue;
-        
-        TokenManager.setTokens(newAccess, newRefresh);
+        TokenManager.setAccessToken(newAccess);
+
         api.defaults.headers.Authorization = `Bearer ${newAccess}`;
         processQueue(null, newAccess);
-        
+
         return api(originalRequest);
       } catch (err) {
         processQueue(err, null);
         TokenManager.clear();
-        toast.error('Session expired. Please log in again.');
-        window.location.href = '/login';
+        toast.error("Session expired. Please log in again.");
+        window.location.href = "/login";
         return Promise.reject(err);
       } finally {
         isRefreshing = false;
       }
     }
 
-    // Handle other errors but skip 400 errors
     const status = error.response?.status;
-    
     if (status === 400) {
       return Promise.reject(error);
     }
 
-    const message = error.response?.data?.message || 'Something went wrong';
+    const message = error.response?.data?.message || "Something went wrong";
 
     switch (status) {
       case 403:
-        toast.error('Access denied. You are not authorized.');
+        toast.error("Access denied. You are not authorized.");
         break;
       case 404:
-        toast.error('Requested resource not found.');
+        toast.error("Requested resource not found.");
         break;
       case 500:
-        toast.error('Server error. Please try again later.');
+        toast.error("Server error. Please try again later.");
         break;
       default:
         if (status && status >= 400 && status !== 400) {

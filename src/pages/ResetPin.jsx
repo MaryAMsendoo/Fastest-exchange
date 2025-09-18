@@ -36,7 +36,7 @@ export default function ResetPin() {
     // Clear and redirect immediately
     setPinInput('');
     setMessage('');
-    navigate('password'); // This will go to /security/reset-pin/password
+    navigate('password'); 
   };
 
   return (

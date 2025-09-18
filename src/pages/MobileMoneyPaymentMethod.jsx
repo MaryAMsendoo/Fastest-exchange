@@ -1,69 +1,95 @@
-import React, { useState } from 'react'
-import Receipt from '../Components/molecules/Receipt'
-import Label from '../Components/atoms/Label'
-import { useNavigate } from 'react-router-dom';
-import { useRef } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
+import Label from '../Components/atoms/Label';
+import { Copy } from 'lucide-react';
 import Button from '../Components/atoms/Button';
 import ArrowUp from '../Components/atoms/ArrowUp';
 import disabledArrow from "../assets/disabledarrow.png";
+import Receipt from '../Components/molecules/Receipt';
 import TransactionPinModal from '../Components/molecules/TransactionPinModal';
 import TransactionStatusModal from '../Components/molecules/TransactionStatusModal';
-import { useDeliveryContext } from '../Components/auth/DeliveryContext';
+import { useNavigate } from 'react-router-dom';
+import { useSwap } from '../Components/context/SwapContext';
+import { toast } from 'react-toastify';
 
 export default function MobileMoneyPaymentMethod() {
+  const {
+    conversion,
+    mobileMoneyDetails,
+    setPaymentProof,
+    createSwap,
+    loading,
+    validateSwapData
+  } = useSwap();
+
+  const [copiedField, setCopiedField] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
   const [message, setMessage] = useState('PDF/JPG | Max 5MB');
-  const [showMal, setShowModal] = useState(false);
+  const [showModal, setShowModal] = useState(false);
   const [showTransactionStatus, setShowTransactionStatus] = useState(false);
-  const navigage = useNavigate();
-  const { formData } = useDeliveryContext();
-
-  // Ref to trigger the hidden file input
+  const [isValidating, setIsValidating] = useState(true);
+  const navigate = useNavigate();
   const fileInputRef = useRef(null);
 
-  // Function to copy text to clipboard
+  // Check if user has completed previous steps
+  useEffect(() => {
+    const checkValidation = () => {
+      setIsValidating(true);
+      
+      if (!validateSwapData()) {
+        toast.error("Please complete the mobile money details first");
+        navigate('/dashboard/swap/delivery-method/mobile-money', { 
+          replace: true
+        });
+        return;
+      }
+      
+      setIsValidating(false);
+    };
+
+    checkValidation();
+  }, [validateSwapData, navigate]);
+
+  // Show loading while validating
+  if (isValidating) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
+          <p className="text-gray-600">Checking your details...</p>
+        </div>
+      </div>
+    );
+  }
+
   const handleCopy = (fieldKey, text) => {
     navigator.clipboard.writeText(text)
       .then(() => {
-        setCopiedField(fieldKey); // Mark field as copied
-        setTimeout(() => {
-          setCopiedField(''); // Reset after 1 second
-        }, 1000);
-      })
-      .catch(err => {
-        console.error('Failed to copy: ', err);
+        setCopiedField(fieldKey);
+        setTimeout(() => setCopiedField(''), 1000);
       });
   };
 
-  // Function to handle file selection
   const handleFileChange = (e) => {
-    const file = e.target.files[0]; // Get selected file
-
+    const file = e.target.files[0];
     if (file) {
-      // Allow only PDF and image files
       const allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
       if (!allowedTypes.includes(file.type)) {
         setMessage('Only PDF and JPG/PNG files are allowed');
         return;
       }
 
-      // Limit file size to 5MB
       if (file.size > 5 * 1024 * 1024) {
         setMessage('File size must be less than 5MB');
         return;
       }
 
-      // Save valid file in state
       setSelectedFile(file);
       setMessage('Uploaded successfully');
-      console.log('Selected file:', file);
+      setPaymentProof(file);
     }
   };
 
-  // Function to open hidden file input
-  const triggerFileSelect = () => {
-    fileInputRef.current.click();
-  };
+  const triggerFileSelect = () => fileInputRef.current.click();
 
   const handleContinue = () => {
     if (selectedFile) {
@@ -71,22 +97,21 @@ export default function MobileMoneyPaymentMethod() {
     }
   }
 
-  const handlePinEntered = (pin) => {
-    console.log('Entered PIN:', pin);
-    setShowModal(false);
-    setShowTransactionStatus(true); // Show transaction status modal
+  const handlePinEntered = async (pin) => {
+    try {
+      await createSwap(pin);
+      setShowModal(false);
+      setShowTransactionStatus(true);
+    } catch (error) {
+      // Error handled in createSwap
+    }
   };
 
   const handleTransactionStatusClose = () => {
     setShowTransactionStatus(false);
-    navigage('/dashboard'); // Redirect to dashboard
+    navigate('/dashboard/transactions');
   }
 
-  const network = formData.mobile?.network || ''
-  const name = formData.mobile?.name || ''
-  const number = formData.mobile?.number || ''
-  const narration = formData.mobile?.narration || ''
-  const receivingCurrency = formData.swap?.receivingCurrency || '';
   return (
     <div>
       <div className='grid grid-cols-12 gap-4'>
@@ -115,19 +140,17 @@ export default function MobileMoneyPaymentMethod() {
 
             {/* Upload and Continue Buttons Section */}
             <div className='flex gap-4 md:flex-row flex-col'>
-
-              {/* Upload Proof of Payment Button */}
               <div className='w-[300px]'>
                 <Button
                   label={selectedFile ? 'File Selected' : 'Upload Proof of Payment'}
                   style={{ fontSize: "13px" }}
                   image={<ArrowUp />}
-                  onClick={triggerFileSelect} // When clicked, open file selector
+                  onClick={triggerFileSelect}
+                  disabled={loading}
                 />
-                {/* File instructions */}
-                <p className={`${selectedFile ? 'text-green-500' : 'text-gray-700 text-sm font-[00] mt-1'}`}>{message}</p>
-
-                {/* Hidden File Input */}
+                <p className={`${selectedFile ? 'text-green-500' : 'text-gray-700 text-sm font-[00] mt-1'}`}>
+                  {message}
+                </p>
                 <input
                   type="file"
                   ref={fileInputRef}
@@ -137,44 +160,51 @@ export default function MobileMoneyPaymentMethod() {
                 />
               </div>
 
-              {/* Disabled Continue Button */}
               <div className='w-[300px] md:w-[200px]'>
                 <Button
-                  label='Continue'
-                  buttonVariant={selectedFile ? 'primary' : 'disabled'}
-                  image={selectedFile ? <ArrowUp /> : <img src={disabledArrow} />}
-                  onClick={selectedFile ? handleContinue : null} />
+                  label={loading ? 'Processing...' : 'Continue'}
+                  buttonVariant={selectedFile && !loading ? 'primary' : 'disabled'}
+                  image={selectedFile && !loading ? <ArrowUp /> : <img src={disabledArrow} alt="disabled" />}
+                  onClick={handleContinue}
+                  disabled={!selectedFile || loading}
+                />
               </div>
             </div>
           </div>
-
-
         </div>
-
 
         {/* receipt section */}
         <div className='lg:col-span-4 col-span-12'>
           <Receipt
-            value1={name}
-            value2={number}
-            value3={network}
-            value4={narration}
-            label1={`Receiver ${receivingCurrency} MOMO Name`}
-            label2={`Receiver ${receivingCurrency} MOMO Number`}
-            label3={`Receiver ${receivingCurrency} MOMO Network`}
+            value1={mobileMoneyDetails?.name}
+            value2={mobileMoneyDetails?.number}
+            value3={mobileMoneyDetails?.network}
+            value4={mobileMoneyDetails?.narration}
+            label1={`Receiver ${conversion?.currencyTo || ''} MOMO Name`}
+            label2={`Receiver ${conversion?.currencyTo || ''} MOMO Number`}
+            label3={`Receiver ${conversion?.currencyTo || ''} MOMO Network`}
           />
         </div>
       </div>
 
-      {showMal && <TransactionPinModal
-        onContinue={handlePinEntered}
-        onCancel={() => setShowModal(false)}
-        title='Enter Pin'
-        message='Enter your trasaction pin to validate the transaction' />}
+      {showModal && (
+        <TransactionPinModal
+          onContinue={handlePinEntered}
+          onCancel={() => setShowModal(false)}
+          title='Enter Pin'
+          message='Enter your transaction pin to validate the transaction'
+          loading={loading}
+        />
+      )}
 
       <div>
-        {showTransactionStatus && <TransactionStatusModal currentStep={1} onClose={handleTransactionStatusClose} />}
+        {showTransactionStatus && (
+          <TransactionStatusModal 
+            currentStep={1} 
+            onClose={handleTransactionStatusClose} 
+          />
+        )}
       </div>
     </div>
-  )
+  );
 }

@@ -1,16 +1,17 @@
-/** @format */
 import React, { useState, useEffect, useRef } from "react";
 import { useLocation, Link } from "react-router-dom";
 import { User, Share2, CheckCircle } from "lucide-react";
-import { useUser } from "./Components/auth/UserContext"; 
+import { useUser } from "./Components/auth/UserContext"; // Fixed import path
 
 const Header = () => {
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const profileRef = useRef(null);
   const location = useLocation();
-  const { user, isAuthenticated } = useUser();
+  const { user, isAuthenticated, logout } = useUser();
   const [currentTime, setCurrentTime] = useState(new Date().toLocaleTimeString());
 
+  useEffect(() => { console.log("User data in Header:", user); }, [user]);
+  
   const toggleProfileMenu = () => setShowProfileMenu((prev) => !prev);
 
   useEffect(() => {
@@ -23,10 +24,7 @@ const Header = () => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const pathSegments = location.pathname.split("/").filter(Boolean);
-  const showBreadcrumb = location.pathname !== "/swap";
-
-  // Update current time
+  // Update current time every second
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentTime(new Date().toLocaleTimeString());
@@ -34,40 +32,48 @@ const Header = () => {
     return () => clearInterval(interval);
   }, []);
 
-  // SAFE user data access with fallbacks
+  // Display name based on the API response structure
   const getUserDisplayName = () => {
     if (!user) return "Guest";
     
-    // Check multiple possible property names
-    const firstName = user.firstName || user.first_name || "";
-    const lastName = user.lastName || user.last_name || "";
-    
-    if (firstName) {
-      return lastName ? `${firstName} ${lastName}` : firstName;
+    // Check if user has complete_signup data with first_name (at root level)
+    if (user.complete_signup && user.complete_signup.first_name) {
+      return `${user.complete_signup.first_name} ${user.complete_signup.last_name || ''}`.trim();
     }
     
-    // Fallback to email if no name
-    const email = user.email || "";
-    if (email) {
-      return email.split('@')[0]; // Return username part of email
+    // Check if user object has first_name directly
+    if (user.first_name) {
+      return `${user.first_name} ${user.last_name || ''}`.trim();
     }
     
-    return "User";
+    // Check if user has firstName (normalized version)
+    if (user.firstName) {
+      return `${user.firstName} ${user.lastName || ''}`.trim();
+    }
+    
+    // Fallback to email
+    if (user.email) return user.email.split("@")[0];
+    
+    return "Guest";
   };
 
-  // Check if user is verified - check multiple possible properties
-  const isUserVerified = user?.isVerified || user?.isKycVerified || user?.verified || false;
+  // Check if profile is complete based on API structure
+  const isProfileComplete = () => {
+    return user && user.complete_signup && Object.keys(user.complete_signup).length > 0;
+  };
 
-  // Safe property checks with fallbacks
-  const userEmail = user?.email || "";
-  const userFirstName = user?.firstName || user?.first_name || "";
-  const userLastName = user?.lastName || user?.last_name || "";
-  
-  // Completion status checks (with safe fallbacks)
-  const isProfileComplete = user?.isProfileComplete || user?.profileComplete || false;
-  const isPasswordSet = user?.isPasswordSet || user?.passwordSet || false;
-  const isPinSet = user?.isPinSet || user?.pinSet || false;
-  const isAdmin = user?.isAdmin || user?.admin || false;
+  // Check if user has email verified
+  const isEmailVerified = () => {
+    return user && user.email; // Simple check
+  };
+
+  // Check if user has signed up
+  const hasSignedUp = () => {
+    return user && user.signup && user.signup.exists;
+  };
+
+  const pathSegments = location.pathname.split("/").filter(Boolean);
+  const showBreadcrumb = location.pathname !== "/swap";
 
   return (
     <header className="bg-white shadow fixed top-0 left-4 right-0 pl-14 md:pl-80 pr-3 pt-3 pb-2 ">
@@ -110,11 +116,15 @@ const Header = () => {
 
         {/* Right Side - Only show if user is authenticated */}
         {isAuthenticated && (
-          <div className="flex items-center space-x-4 pr-8 self-start md:self-auto mt-2 md:mt-0" ref={profileRef}>
+          <div
+            className="flex items-center space-x-4 pr-8 self-start md:self-auto mt-2 md:mt-0"
+            ref={profileRef}
+          >
             <div className="relative">
               <div
                 onClick={toggleProfileMenu}
-                className={`cursor-pointer bg-[#E6E9EE] rounded-full h-8 w-8 flex items-center justify-center transition ring-offset-2 ${showProfileMenu ? 'ring-2 ring-blue-500' : ''}`}
+                className={`cursor-pointer bg-[#E6E9EE] rounded-full h-8 w-8 flex items-center justify-center transition ring-offset-2 ${showProfileMenu ? "ring-2 ring-blue-500" : ""
+                  }`}
               >
                 <User className="h-5 w-5 text-gray-700" />
               </div>
@@ -131,41 +141,45 @@ const Header = () => {
                         <p className="text-sm font-medium text-gray-900 truncate">
                           {getUserDisplayName()}
                         </p>
-                        {userEmail && (
-                          <p className="text-xs text-gray-500 truncate">{userEmail}</p>
+                        {user.email && (
+                          <p className="text-xs text-gray-500 truncate">
+                            {user.email}
+                          </p>
                         )}
                       </div>
-                      {isUserVerified && (
+                      {isEmailVerified() && (
                         <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
                       )}
                     </div>
                   </div>
-                  
+
                   {/* Profile Completion Status */}
                   <div className="px-4 py-2 border-b border-gray-100">
-                    <div className="text-xs text-gray-600 mb-2">Account Status:</div>
+                    <div className="text-xs text-gray-600 mb-2">
+                      Account Status:
+                    </div>
                     <div className="space-y-1">
-                      {isProfileComplete && (
+                      {isProfileComplete() && (
                         <div className="flex items-center text-green-600">
                           <CheckCircle className="w-3 h-3 mr-2" />
                           <span className="text-xs">Profile Complete</span>
                         </div>
                       )}
-                      {isPasswordSet && (
+                      {hasSignedUp() && (
                         <div className="flex items-center text-green-600">
                           <CheckCircle className="w-3 h-3 mr-2" />
-                          <span className="text-xs">Password Set</span>
+                          <span className="text-xs">Account Created</span>
                         </div>
                       )}
-                      {isPinSet && (
+                      {isEmailVerified() && (
                         <div className="flex items-center text-green-600">
                           <CheckCircle className="w-3 h-3 mr-2" />
-                          <span className="text-xs">PIN Set</span>
+                          <span className="text-xs">Email Verified</span>
                         </div>
                       )}
                     </div>
                   </div>
-                  
+
                   {/* Navigation Links */}
                   <div className="py-1">
                     <Link
@@ -176,7 +190,7 @@ const Header = () => {
                       <User className="w-4 h-4 mr-3" />
                       Profile Settings
                     </Link>
-                    
+
                     <Link
                       to="/dashboard/referrals"
                       className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
@@ -185,17 +199,27 @@ const Header = () => {
                       <Share2 className="w-4 h-4 mr-3" />
                       Referrals
                     </Link>
-                    
-                    {isAdmin && (
+
+                    {/* Admin check - adjust based on your actual admin detection logic */}
+                    {(user.isAdmin || (user.complete_signup && user.complete_signup.is_staff)) && (
                       <Link
                         to="/admin"
                         className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
                         onClick={() => setShowProfileMenu(false)}
                       >
-                        <span className="w-4 h-4 mr-3">⚙️</span>
                         Admin Panel
                       </Link>
                     )}
+
+                    <button
+                      onClick={() => {
+                        setShowProfileMenu(false);
+                        logout();
+                      }}
+                      className="w-full text-left flex items-center px-4 py-2 text-sm text-red-600 hover:bg-gray-50"
+                    >
+                      Logout
+                    </button>
                   </div>
                 </div>
               )}

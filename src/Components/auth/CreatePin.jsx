@@ -10,6 +10,7 @@ import { useUser } from './UserContext';
 import usePost from '../../hooks/usePost';
 import Loading from '../atoms/Loading';
 
+
 function CreatePin() {
   const [step, setStep] = useState('create');
   const [pin, setPin] = useState('');
@@ -19,7 +20,7 @@ function CreatePin() {
   const [pinKey, setPinKey] = useState(0);
   const [isTokenValid, setIsTokenValid] = useState(true);
   const navigate = useNavigate();
-  const { updateUser } = useUser();
+  const { user, setUser } = useUser();
 
   const location = useLocation();
   const queryParams = new URLSearchParams(location.search);
@@ -32,12 +33,12 @@ function CreatePin() {
     if (!token) {
       setError('Invalid or missing verification. Please check your verification link.');
       setIsTokenValid(false);
-      
+
       // Redirect to signup after 3 seconds if token is missing
       const timer = setTimeout(() => {
         navigate('/');
       }, 3000);
-      
+
       return () => clearTimeout(timer);
     } else {
       setIsTokenValid(true);
@@ -100,9 +101,11 @@ function CreatePin() {
 
         const response = await mutate(payload);
 
-        updateUser({
+        setUser({
+          ...user,
           isPinSet: true,
-          ...response.user
+          pin: pin,
+          id: response.user?.id,
         });
 
         setSuccess("PIN successfully created!");

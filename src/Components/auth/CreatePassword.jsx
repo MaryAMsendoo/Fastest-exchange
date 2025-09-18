@@ -18,7 +18,7 @@ export default function CreatePassword() {
     const [successMessage, setSuccessMessage] = useState("");
     const [isTokenValid, setIsTokenValid] = useState(true);
     const navigate = useNavigate();
-    const { updateUser } = useUser();
+    const { setUser } = useUser();
     const location = useLocation();
 
     const queryParams = new URLSearchParams(location.search);
@@ -106,7 +106,7 @@ export default function CreatePassword() {
             }
 
             // Update user context
-            updateUser({
+            setUser({
                 email: email,
                 isPasswordSet: true,
                 ...response.user

@@ -1,163 +1,123 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
-import { TokenManager } from '../../services/api';
+import React, { createContext, useState, useContext } from "react";
+import api from "../../services/api";
 
-// Create the context
 const UserContext = createContext();
 
-// Helper to safely parse JSON from localStorage
-const getStoredUser = () => {
-  try {
-    const raw = localStorage.getItem('user');
-    if (!raw || raw === 'undefined' || raw === 'null') return null;
-    return JSON.parse(raw);
-  } catch (err) {
-    console.error('Failed to parse user from localStorage:', err);
-    return null;
-  }
+export const UserProvider = ({ children }) => {
+  const [user, setUser] = useState(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+ const normalizeUser = (rawUser) => {
+  if (!rawUser) return null;
+
+  return {
+    id: rawUser.id || 0,
+    email: rawUser.email || "",
+    firstName: rawUser.firstName || rawUser.first_name || "",
+    lastName: rawUser.lastName || rawUser.last_name || "",
+    isVerified: rawUser.isVerified || rawUser.isKycVerified || rawUser.verified || false,
+    isProfileComplete: rawUser.isProfileComplete || rawUser.profileComplete || false,
+    isPasswordSet: rawUser.isPasswordSet || rawUser.passwordSet || false,
+    isPinSet: rawUser.isPinSet || rawUser.pinSet || false,
+    isAdmin: rawUser.isAdmin || rawUser.admin || false,
+  };
 };
 
-// Create a provider component
-export const UserProvider = ({ children }) => {
-  const [user, setUser] = useState(getStoredUser);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-
-  // Initialize from TokenManager on mount
-  useEffect(() => {
-    TokenManager.loadFromStorage();
-    const accessToken = TokenManager.getAccessToken();
-    setIsAuthenticated(!!accessToken);
-  }, []);
-
-  // Login function - now uses TokenManager
-  const login = (userData, authTokens = null) => {
+  const fetchUser = async (email) => {
+  setLoading(true);
+  try {
+    console.log("Fetching user with email:", email);
+    
+    // parameter formats that the backend might expect
+    let res;
     try {
-      if (userData) {
-        setUser(userData);
-        localStorage.setItem('user', JSON.stringify(userData));
-      }
-      
-      if (authTokens) {
-        const { access, refresh } = authTokens;
-        TokenManager.setTokens(access, refresh);
-      }
-      
-      setIsAuthenticated(true);
-      return true;
+      // email parameter
+      res = await api.get("/get-user/", { params: { email } });
     } catch (err) {
-      console.error('Login failed:', err);
-      return false;
+      console.log("First attempt failed, trying with different parameter name");
+      res = await api.get("/get-user/", { params: { user_email: email } });
     }
-  };
-
-  // Logout function - clears everything
-  const logout = () => {
+    
+    console.log("User fetch response:", res.data);
+    
+    // Handle the actual response structure from your backend
+    if (res.data?.user) {
+      const normalizedUser = normalizeUser(res.data.user);
+      setUser(normalizedUser);
+      setIsAuthenticated(true);
+      return normalizedUser;
+    } else if (res.data?.email) {
+      const minimalUser = {
+        id: res.data.id || 0, // Use actual ID if available
+        email: res.data.email,
+        firstName: res.data.first_name || "",
+        lastName: res.data.last_name || "",
+        isVerified: res.data.verified || false,
+      };
+      
+      const normalizedUser = normalizeUser(minimalUser);
+      setUser(normalizedUser);
+      setIsAuthenticated(true);
+      return normalizedUser;
+    } else {
+      console.warn("User fetch successful but no user data found:", res.data);
+      setUser(null);
+      setIsAuthenticated(false);
+      return null;
+    }
+  } catch (err) {
+    console.error("Error fetching user:", err);
     setUser(null);
     setIsAuthenticated(false);
     
-    // Clear all stored data using TokenManager
-    TokenManager.clear();
-    
-    // Clear user data
-    localStorage.removeItem('user');
-    localStorage.removeItem('signup_email');
-    localStorage.removeItem('signupData');
-  };
-
-  // Update user data
-  const updateUser = (updatedUserData) => {
-    try {
-      const newUserData = { ...user, ...updatedUserData };
-      setUser(newUserData);
-      localStorage.setItem('user', JSON.stringify(newUserData));
-      return newUserData;
-    } catch (err) {
-      console.error('Failed to update user data:', err);
-      return null;
+    // Provide more specific error message
+    if (err.response?.status === 404) {
+      throw new Error("User not found with this email");
+    } else if (err.response?.status === 401) {
+      throw new Error("Authentication failed. Please login again.");
+    } else {
+      throw new Error("Failed to fetch user data. Please try again.");
     }
+  } finally {
+    setLoading(false);
+  }
+};
+
+  const login = (userData) => {
+    const normalizedUser = normalizeUser(userData);
+    setUser(normalizedUser);
+    setIsAuthenticated(true);
   };
 
-  // Update tokens
-  const updateTokens = (newTokens) => {
+  const logout = async () => {
     try {
-      const { access, refresh } = newTokens;
-      TokenManager.setTokens(access, refresh);
-      return true;
+      await api.post("/auth/logout");
     } catch (err) {
-      console.error('Failed to update tokens:', err);
-      return false;
+      console.warn("Logout request failed");
+    } finally {
+      setUser(null);
+      setIsAuthenticated(false);
     }
-  };
-
-  // Get current tokens from TokenManager
-  const getTokens = () => {
-    return {
-      accessToken: TokenManager.getAccessToken(),
-      refreshToken: TokenManager.getRefreshToken()
-    };
-  };
-
-  // Check if user has completed specific steps
-  const hasCompletedStep = (step) => {
-    if (!user) return false;
-    
-    const stepChecks = {
-      password: user.isPasswordSet,
-      profile: user.isProfileComplete,
-      pin: user.isPinSet,
-      kyc: user.isKycVerified,
-      complete: user.isSetupComplete
-    };
-    
-    return stepChecks[step] || false;
-  };
-
-  // Get authentication headers for API calls
-  const getAuthHeaders = () => {
-    const accessToken = TokenManager.getAccessToken();
-    if (!accessToken) return {};
-    
-    return {
-      Authorization: `Bearer ${accessToken}`,
-    };
   };
 
   const value = {
-    // State
     user,
     isAuthenticated,
-    
-    // Actions
+    loading,
     login,
     logout,
-    updateUser,
-    updateTokens,
-    
-    // Helpers
-    hasCompletedStep,
-    getAuthHeaders,
-    getTokens,
-    
-    // Direct setters (use with caution)
-    setUser: (userData) => {
-      setUser(userData);
-      if (userData) {
-        localStorage.setItem('user', JSON.stringify(userData));
-      } else {
-        localStorage.removeItem('user');
-      }
-    }
+    fetchUser,
+    setUser,
   };
 
   return (
-    <UserContext.Provider value={value}>
-      {children}
-    </UserContext.Provider>
+    <UserContext.Provider value={value}>{children}</UserContext.Provider>
   );
 };
 
-// Hook to use the context
 export const useUser = () => {
   const context = useContext(UserContext);
-  if (!context) throw new Error('useUser must be used within a UserProvider');
+  if (!context) throw new Error("useUser must be used within a UserProvider");
   return context;
 };

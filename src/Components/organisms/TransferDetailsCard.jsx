@@ -14,7 +14,6 @@ const countries = {
   NG: { flag: <img src={nigerianFlag} alt='NG' />, name: 'Nigeria', symbol: 'NG' },
 };
 
-
 function CurrencySelector({ currency, onCurrencyChange, disabled = false }) {
   const [isOpen, setIsOpen] = useState(false);
   const currentCountry = countries[currency];
@@ -73,7 +72,7 @@ export default function TransferDetailsCard({
   onContinue = () => { },
   className = ''
 }) {
-  const { conversion, calculateConversion, setLoading, loading } = useSwap();
+  const { conversion, calculateConversion, loading } = useSwap();
   const [sendAmount, setSendAmount] = useState(conversion.amountSent || 1);
   const [sendCurrency, setSendCurrency] = useState(conversion.currencyFrom || 'USD');
   const [receiveCurrency, setReceiveCurrency] = useState(conversion.currencyTo || 'UGX');
@@ -108,16 +107,14 @@ export default function TransferDetailsCard({
           <input
             type="number"
             value={sendAmount}
-            onChange={(e) => setSendAmount(parseFloat(e.target.value) || 0)}
+            onChange={(e) => setSendAmount(parseFloat(e.target.value) || '')}
             className="text-3xl font-[500] text-gray-900 bg-transparent border-none outline-none flex-1 min-w-[0]"
             min="0"
             step="0.01"
-            disabled={loading}
           />
           <CurrencySelector
             currency={sendCurrency}
             onCurrencyChange={setSendCurrency}
-            disabled={loading}
           />
         </div>
       </div>
@@ -147,16 +144,15 @@ export default function TransferDetailsCard({
           <CurrencySelector
             currency={receiveCurrency}
             onCurrencyChange={setReceiveCurrency}
-            disabled={loading}
           />
         </div>
       </div>
 
       <Button
         onClick={handleContinue}
-        label={loading ? 'Calculating...' : 'Continue'}
+        label="Continue"
         image={<ArrowUp />}
-        disabled={loading || !conversion.amountReceived}
+        disabled={!conversion.amountReceived || conversion.amountReceived <= 0}
       />
     </div>
   );

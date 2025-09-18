@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { Banknote, Landmark, LogOut } from 'lucide-react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 
-
 export default function DeliveryLayout() {
   const [showDeliveryMethods, setShowDeliveryMethods] = useState(true);
   const { pathname } = useLocation();
@@ -29,9 +28,14 @@ export default function DeliveryLayout() {
       heading = "Payment Method";
       message = "What is your preferred payment method?";
       break;
-      case '/dashboard/swap/delivery-method/mobile-money/payment-method':
+    case '/dashboard/swap/delivery-method/mobile-money/payment-method':
       heading = "Payment Method";
       message = "How would you like to send?";
+      break;
+    case '/dashboard/swap/delivery-method/cash/payment-method':
+      heading = "Payment Method";
+      message = "How would you like to send?";
+      break;
     default:
       break;
   }
@@ -42,6 +46,9 @@ export default function DeliveryLayout() {
       '/dashboard/swap/delivery-method/bank-transfer',
       '/dashboard/swap/delivery-method/mobile-money',
       '/dashboard/swap/delivery-method/cash',
+      '/dashboard/swap/delivery-method/bank-transfer/payment-method',
+      '/dashboard/swap/delivery-method/mobile-money/payment-method',
+      '/dashboard/swap/delivery-method/cash/payment-method',
     ];
 
     if (hideRoutes.includes(pathname)) {

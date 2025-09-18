@@ -47,7 +47,7 @@ export default function CompleteSignup() {
 
   const [errors, setErrors] = useState({});
   const [selectedCountry, setSelectedCountry] = useState('Nigeria');
-  const { updateUser } = useUser();
+  const { setUser } = useUser();
   const [successMessage, setSuccessMessage] = useState('');
   const [isTokenValid, setIsTokenValid] = useState(true);
   const { mutate, loading, error } = usePost('/auth/complete-signup');
@@ -57,12 +57,12 @@ export default function CompleteSignup() {
     if (!token) {
       setErrors({ general: 'Invalid or missing verification. Please check your verification link.' });
       setIsTokenValid(false);
-      
+
       // Redirect to signup after 3 seconds if token is missing
       const timer = setTimeout(() => {
         navigate('/');
       }, 3000);
-      
+
       return () => clearTimeout(timer);
     } else {
       setIsTokenValid(true);
@@ -105,7 +105,7 @@ export default function CompleteSignup() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     if (!isTokenValid) {
       setErrors({ general: 'Invalid verification token. Please request a new verification link.' });
       return;
@@ -161,16 +161,24 @@ export default function CompleteSignup() {
 
       setSuccessMessage("Signup completed successfully!");
 
-      const userData = {
-        ...formData,
-        isProfileComplete: true,
-        email: formData.email,
-        firstName: formData.firstName,
-        lastName: formData.lastName,
-        ...response.user
-      };
+      // console.log('API Response:', response);
+      // console.log('Response user:', response.user);
 
-      updateUser(userData);
+      // After successful API call:
+      const userData = {
+    email: response.user?.email || formData.email,
+    firstName: response.user?.first_name || response.user?.firstName || formData.firstName,
+    lastName: response.user?.last_name || response.user?.lastName || formData.lastName,
+    isProfileComplete: true,
+    isPasswordSet: true,
+    // Include all user data from API response
+    ...response.user
+  };
+
+      setUser(userData);
+
+      // Store the complete form data separately
+      localStorage.setItem('user', JSON.stringify(userData));
       localStorage.setItem('signupData', JSON.stringify(formData));
 
       setTimeout(() => {

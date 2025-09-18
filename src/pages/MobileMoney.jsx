@@ -1,16 +1,16 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react';
 import FormRow from '../Components/molecules/FormRow';
 import mtnIcon from "../assets/mtnIcon.png";
 import airtelIcon from "../assets/airtelIcon.png";
 import Button from "../Components/atoms/Button";
 import ArrowUp from '../Components/atoms/ArrowUp';
 import disabledArrow from "../assets/disabledarrow.png";
-import { useDeliveryContext } from '../Components/auth/DeliveryContext';
 import { useNavigate } from 'react-router-dom';
+import { useSwap } from '../Components/context/SwapContext'; 
 
 const MobileMoney = () => {
   const [selectedNetwork, setSelectedNetwork] = useState('mtn');
-  const { formData: contextData, saveFormData } = useDeliveryContext(); // Fixed: same pattern as BankTransfer
+  const { setMobileMoneyDetails, setDeliveryMethod } = useSwap(); // Using SwapContext
   const [formData, setFormData] = useState({
     network: "mtn",
     number: "",
@@ -19,14 +19,10 @@ const MobileMoney = () => {
   });
   const navigate = useNavigate();
 
-  // Load saved data from context when component mounts (same pattern as BankTransfer)
   useEffect(() => {
-    if (contextData.mobile) {
-      setFormData(contextData.mobile);
-      // Set the selected network based on saved data
-      setSelectedNetwork(contextData.mobile.network || 'mtn');
-    }
-  }, [contextData.mobile]);
+    // Set delivery method when component mounts
+    setDeliveryMethod('mobile_money');
+  }, [setDeliveryMethod]);
 
   // Update formData.network when selectedNetwork changes
   useEffect(() => {
@@ -38,13 +34,12 @@ const MobileMoney = () => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    // Save to context with the current network selection
+    // Save to SwapContext
     const mobileData = {
       ...formData,
       network: selectedNetwork
     };
-    saveFormData('mobile', mobileData);
-    console.log('Form submitted:', mobileData);
+    setMobileMoneyDetails(mobileData);
     navigate('payment-method');
   }
 
@@ -60,7 +55,6 @@ const MobileMoney = () => {
     setSelectedNetwork(network);
   }
 
-  // Check if all required fields are filled (same pattern as BankTransfer)
   const isFormValid = formData.network && formData.number && formData.name;
 
   return (
@@ -108,7 +102,7 @@ const MobileMoney = () => {
             <FormRow
               name="number"
               value={formData.number}
-              onChange={(e) => handleChange({ target: { name: 'number', value: e.target.value } })}
+              onChange={handleChange}
               type='number'
               labelText='Mobile Money Number'
               formVariant='standard'
@@ -121,7 +115,7 @@ const MobileMoney = () => {
             <FormRow
               name="name"
               value={formData.name}
-              onChange={(e) => handleChange({ target: { name: 'name', value: e.target.value } })}
+              onChange={handleChange}
               type='text'
               labelText='Mobile Money Name'
               formVariant='standard'
@@ -134,7 +128,7 @@ const MobileMoney = () => {
             <FormRow
               name="narration"
               value={formData.narration}
-              onChange={(e) => handleChange({ target: { name: 'narration', value: e.target.value } })}
+              onChange={handleChange}
               type='text'
               labelText='Narration'
               formVariant='standard'
@@ -154,7 +148,7 @@ const MobileMoney = () => {
         </form>
       </div>
     </div>
-  )
+  );
 }
 
-export default MobileMoney
+export default MobileMoney;

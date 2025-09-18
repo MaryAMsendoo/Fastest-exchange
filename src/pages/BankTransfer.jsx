@@ -1,4 +1,3 @@
-// src/components/BankTransfer.js (updated)
 import React, { useEffect, useState } from 'react';
 import FormRow from '../Components/molecules/FormRow';
 import Button from '../Components/atoms/Button';
@@ -20,7 +19,7 @@ export default function BankTransfer() {
   useEffect(() => {
     // Set delivery method when component mounts
     setDeliveryMethod('bank_transfer');
-  }, [setDeliveryMethod]);
+  }, []); // Remove setDeliveryMethod from dependencies
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -65,7 +64,7 @@ export default function BankTransfer() {
           placeholder="e.g. 123456678999"
           required
         />
-        
+
         <FormRow
           name="accountName"
           value={formData.accountName}
@@ -76,7 +75,7 @@ export default function BankTransfer() {
           placeholder="e.g. John Doe"
           required
         />
-        
+
         <FormRow
           name="narration"
           value={formData.narration}
@@ -86,7 +85,7 @@ export default function BankTransfer() {
           formVariant='standard'
           placeholder="e.g. Housing Allowance"
         />
-        
+
         <div className='md:w-[180px] w-[200px]'>
           <Button
             label='Continue'
