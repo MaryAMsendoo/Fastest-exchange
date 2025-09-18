@@ -1,4 +1,4 @@
-// Create a new component AppInitializer.js
+// Updated AppInitializer.js
 import { useEffect, useState } from 'react';
 import { useUser } from '../auth/UserContext';
 import { TokenManager } from "../../services/api";
@@ -17,12 +17,30 @@ const AppInitializer = ({ children }) => {
           // Try to get email from token payload
           try {
             const payload = JSON.parse(atob(token.split('.')[1]));
+            
+            // Check if token is expired
+            const isExpired = payload.exp * 1000 < Date.now();
+            if (isExpired) {
+              console.log("Token expired, clearing token");
+              TokenManager.removeToken(); // Now this method exists!
+              setInitialized(true);
+              return;
+            }
+            
             const email = payload.email;
             if (email) {
-              await fetchUser(email);
+              try {
+                await fetchUser(email);
+              } catch (fetchError) {
+                console.error("Failed to fetch user data:", fetchError);
+                // Don't clear token here - let the user try to use the app
+                // The API interceptor will handle token issues
+              }
             }
-          } catch (error) {
-            console.error("Failed to parse token:", error);
+          } catch (parseError) {
+            console.error("Failed to parse token:", parseError);
+            // If token is malformed, remove it
+            TokenManager.removeToken();
           }
         }
       } catch (error) {

@@ -38,28 +38,37 @@ export default function Login() {
     }
 
     try {
-      // Step 1: login
+      // login
       const result = await mutate({ email, password });
       console.log("Login result:", result);
 
       if (result.access) {
+        // Store the access token first
         TokenManager.setAccessToken(result.access);
 
-        // Step 2: fetch user using email (as confirmed by backend team)
-        const userData = await fetchUser(email);
-        console.log("Fetched user data:", userData);
+        try {
+          // fetch user using email
+          const userData = await fetchUser(email);
+          console.log("Fetched user data:", userData);
 
-        if (userData) {
-          login(userData);
-          setPassword("");
-          setSuccess(result.message || "Login successful!");
+          if (userData) {
+            login(userData);
+            setPassword("");
+            setSuccess(result.message || "Login successful!");
 
-          setTimeout(() => {
-            setSuccess("");
-            navigate("/dashboard");
-          }, 2000);
-        } else {
-          setLocalError("User not found or account not fully set up.");
+            setTimeout(() => {
+              setSuccess("");
+              navigate("/dashboard");
+            }, 2000);
+          } else {
+            // If fetchUser returns null/undefined but doesn't throw
+            setLocalError("Unable to retrieve user data. Please try again.");
+            TokenManager.removeToken(); // Clear the token since user fetch failed
+          }
+        } catch (fetchError) {
+          console.error("Failed to fetch user data:", fetchError);
+          setLocalError("Unable to retrieve user data. Please try again.");
+          TokenManager.removeToken(); // Clear the token since user fetch failed
         }
       } else {
         setLocalError("Login failed: missing access token.");

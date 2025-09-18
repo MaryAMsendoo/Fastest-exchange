@@ -23,9 +23,9 @@ const processQueue = (error, token = null) => {
   failedQueue = [];
 };
 
-// New Token Manager (Memory Storage Only) 
+// Token Manager (Memory Storage Only) 
 export const TokenManager = {
-  accessToken: null, // stored only in memory, not localStorage
+  accessToken: null, // stored only in memory
 
   getAccessToken: () => {
     return TokenManager.accessToken;
@@ -35,15 +35,19 @@ export const TokenManager = {
     TokenManager.accessToken = accessToken;
   },
 
+  // Added removeToken method and kept clear for backward compatibility
+  removeToken: () => {
+    TokenManager.accessToken = null;
+  },
+
   clear: () => {
     TokenManager.accessToken = null;
   },
 };
 
-// In your api.js file, add this helper function and update the interceptor
-
 // Helper function to check if token is expired
 const isTokenExpired = (token) => {
+  if (!token) return true;
   try {
     const payload = JSON.parse(atob(token.split('.')[1]));
     return payload.exp * 1000 < Date.now();
@@ -52,20 +56,13 @@ const isTokenExpired = (token) => {
   }
 };
 
-// Update the request interceptor
+// request interceptor
 api.interceptors.request.use(
   (config) => {
     const token = TokenManager.getAccessToken();
     
-    // Check if token exists and is not expired
-    if (token && isTokenExpired(token)) {
-      TokenManager.clear();
-      // Redirect to login if token is expired
-      window.location.href = "/login";
-      return Promise.reject(new Error("Token expired"));
-    }
-    
     if (token) {
+      // Only add token if it exists - let the response interceptor handle expiration
       config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
@@ -99,7 +96,7 @@ api.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        // refreshToken() should call backend, backend sets new cookies
+        // refreshToken should handle sending cookies
         const res = await refreshToken();
 
         const newAccess = res.data.access;
