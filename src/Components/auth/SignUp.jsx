@@ -14,7 +14,7 @@ export default function SignUp() {
                 <SignUpTitle h1={h1} />
 
                 {/* the right side of the screen */}
-                <div className='flex w-full items-center px-[5%] justify-center'>
+                <div className='flex w-full items-center justify-center'>
                     <SignUpForm />
                 </div>
             </div>

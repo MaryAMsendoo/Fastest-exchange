@@ -44,9 +44,9 @@ export default function SignUpForm() {
   return (
     <form
       onSubmit={handleSubmit}
-      className='flex flex-col justify-center h-[80vh] items-center'
+      className='flex flex-col justify-center  items-center'
     >
-      <div className='flex gap-3 flex-col w-full max-w-md'>
+      <div className='flex gap-3 flex-col w-full'>
         <div className='text-center flex flex-col gap-2'>
           <h2 className='text-[var(--primary-color)] font-[700] text-[1.6rem]'>
             Sign <span className='text-[var(--secondary-color)]'>Up</span>
@@ -56,7 +56,8 @@ export default function SignUpForm() {
           </p>
         </div>
 
-        <FormRow
+       <div className='w-full'>
+         <FormRow
           labelText='Email'
           id='email'
           type='email'
@@ -68,12 +69,13 @@ export default function SignUpForm() {
           required
           disabled={loading}
         />
+       </div>
 
         {localError && <p className='text-red-500 text-sm'>{localError}</p>}
         {error && <p className='text-red-500 text-sm'>{error}</p>}
       </div>
 
-      <div className='w-full mt-5 max-w-md'>
+      <div className='w-full mt-5'>
         <Button
           label={loading ? <Loading /> : 'Continue with Email'}
           image={!loading && <img src={arrowrotate} alt='Next' />}
