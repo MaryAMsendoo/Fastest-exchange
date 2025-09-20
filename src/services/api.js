@@ -7,6 +7,7 @@ const api = axios.create({
   baseURL: "http://192.168.68.57:8000/api",
   timeout: 10000,
   withCredentials: true, // ensures cookies are sent with requests
+   maxRedirects: 0,
 });
 
 let isRefreshing = false;
