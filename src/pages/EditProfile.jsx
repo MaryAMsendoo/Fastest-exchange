@@ -34,21 +34,28 @@ export default function EditProfile() {
 
     useEffect(() => {
         if (user) {
+            console.log("Full user data:", user); // Debug log
+            
+            // Check if user data is in complete_signup nested structure
+            const profileData = user.complete_signup || user;
+            
             const userData = {
-                lastName: user.last_name || user.lastName || '',
-                firstName: user.first_name || user.firstName || '',
-                email: user.email || '',
-                phone: user.phone_number || user.phone || '',
-                country: user.country || '',
-                city: user.town_city || user.city || '',
-                idNumber: user.identification_number || user.idNumber || '',
-                postalCode: user.postal_code || user.postalCode || '',
+                lastName: profileData.last_name || profileData.lastName || '',
+                firstName: profileData.first_name || profileData.firstName || '',
+                email: user.email || profileData.email || '', // Email might be at root level
+                phone: profileData.phone_number || profileData.phone || '',
+                country: profileData.country || '',
+                city: profileData.town_city || profileData.city || '',
+                idNumber: profileData.identification_number || profileData.idNumber || '',
+                postalCode: profileData.postal_code || profileData.postalCode || '',
             };
+            
+            console.log("Processed userData:", userData); // Debug log
             
             setFormData(userData);
             
             // Set country with fallback to first country in list
-            const countryValue = user.country || countries[0]?.name || '';
+            const countryValue = userData.country || countries[0]?.name || '';
             setSelectedCountry(countryValue);
             
             // Ensure formData country is synchronized
@@ -63,11 +70,6 @@ export default function EditProfile() {
         // Clear field-specific errors when user starts typing
         if (errors[field]) {
             setErrors(prev => ({ ...prev, [field]: '' }));
-        }
-        // Clear API errors when user makes changes
-        if (apiError) {
-            // Note: Can't clear apiError directly as it's managed by usePut hook
-            // But validation errors will be cleared on next submit
         }
     };
 
@@ -130,25 +132,35 @@ export default function EditProfile() {
             // Call API using usePut hook
             const response = await updateProfile(apiPayload);
 
-            // Create updated user object with both API and frontend field names for consistency
+            // Create updated user object
             const updatedUser = {
                 ...user,
-                // API response fields (snake_case)
-                ...response,
-                // Frontend consistency fields (camelCase)
-                firstName: response.first_name || formData.firstName,
-                lastName: response.last_name || formData.lastName,
-                phone: response.phone_number || formData.phone,
-                city: response.town_city || formData.city,
-                idNumber: response.identification_number || formData.idNumber,
-                postalCode: response.postal_code || formData.postalCode,
+                // Update the nested complete_signup structure if it exists
+                ...(user.complete_signup && {
+                    complete_signup: {
+                        ...user.complete_signup,
+                        first_name: response.first_name || formData.firstName,
+                        last_name: response.last_name || formData.lastName,
+                        phone_number: response.phone_number || formData.phone,
+                        country: response.country || formData.country,
+                        town_city: response.town_city || formData.city,
+                        identification_number: response.identification_number || formData.idNumber,
+                        postal_code: response.postal_code || formData.postalCode,
+                    }
+                }),
+                // Also update root level fields for consistency
+                email: response.email || formData.email,
+                first_name: response.first_name || formData.firstName,
+                last_name: response.last_name || formData.lastName,
+                phone_number: response.phone_number || formData.phone,
+                country: response.country || formData.country,
+                town_city: response.town_city || formData.city,
+                identification_number: response.identification_number || formData.idNumber,
+                postal_code: response.postal_code || formData.postalCode,
             };
 
             // Update context with the new data
             setUser(updatedUser);
-
-            // Update localStorage
-            localStorage.setItem('user', JSON.stringify(updatedUser));
 
             console.log('Profile updated successfully:', response);
             
