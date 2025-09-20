@@ -27,7 +27,10 @@ export default function SettingsRoutes() {
         <Route path='security' element={<Security />} />
         <Route path='security/ID' element={<IdVerification />} />
         <Route path="security/ID/Document-Type" element={<DocumentType />} />
-        <Route path="security/ID/Document-Type/voter-id" element={<EnterIdNumber />} />
+        
+        {/* Dynamic route for all document types */}
+        <Route path="security/ID/Document-Type/:docType" element={<EnterIdNumber />} />
+        
         <Route path='security/ID/status' element={<KYCStatus />} />
 
         {/* Reset pin - Separate routes */}
@@ -38,10 +41,8 @@ export default function SettingsRoutes() {
         <Route path='security/password-reset' element={<ResetPassword />} />
         <Route path='security/password-reset/create-new-password' element={<CreateNewPassword />} />
 
-
         {/* About routes */}
         <Route path='about' element={<About />} />
-
 
         {/* Add more routes as needed */}
       </Routes>

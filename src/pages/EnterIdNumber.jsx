@@ -2,28 +2,56 @@ import React, { useState } from 'react';
 import FormRow from '../Components/molecules/FormRow';
 import Button from '../Components/atoms/Button';
 import ArrowUp from '../Components/atoms/ArrowUp';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import Modal from '../Components/atoms/Modal';
-import { useCreateKYC } from '../hooks/useKYC';
+import { useVerifyKYC } from '../hooks/useKYC';
 import { KYC_DOC_TYPES, validateIdNumber } from '../services/KYCService';
+import { useUser } from '../Components/auth/UserContext';
 
 export default function EnterIdNumber() {
+    const params = useParams();
     const [searchParams] = useSearchParams();
-    const countryCode = searchParams.get('countryCode');
-    const apiDocType = searchParams.get('apiDocType');
+    
+    // Get from query parameters first (if coming from updated DocumentType)
+    let countryCode = searchParams.get('country');
+    let apiDocType = searchParams.get('apiDocType');
+    
+    // Get from path params - use the docType parameter
+    const docTypeFromPath = params.docType;
+    
+    console.log('Doc type from path params:', docTypeFromPath);
+    console.log('All params:', params);
+    
+    // If no query params, get from path params
+    if (!apiDocType && docTypeFromPath) {
+        // Map URL doc types to API types
+        const docTypeMapping = {
+            'voter-id': 'PVC',
+            'national-id': 'NIN',
+            'drivers-license': 'DL',
+            'passport': 'PASSPORT'
+        };
+        
+        apiDocType = docTypeMapping[docTypeFromPath] || 'PVC';
+    }
+    
+    // Default country if not provided
+    if (!countryCode) {
+        countryCode = 'NG'; // Default to Nigeria
+    }
     
     const [idNumber, setIdNumber] = useState('');
     const [error, setError] = useState('');
     const [showModal, setShowModal] = useState(false);
     const navigate = useNavigate();
     
-    const { mutate: createKYC, loading, error: apiError } = useCreateKYC();
+    const { user, setUser } = useUser();
+    const { mutate: verifyKYC, loading, error: apiError } = useVerifyKYC();
 
     const handleInputChange = (e) => {
         const value = e.target.value;
         setIdNumber(value);
         
-        // Clear error when user starts typing
         if (error) {
             setError('');
         }
@@ -31,6 +59,12 @@ export default function EnterIdNumber() {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+       
+        // Check if required params are missing
+        if (!countryCode || !apiDocType) {
+            setError('Missing required information. Please go back and select your document type and country.');
+            return;
+        }
 
         // Client-side validation
         const validationError = validateIdNumber(apiDocType, idNumber, countryCode);
@@ -46,17 +80,37 @@ export default function EnterIdNumber() {
                 country: countryCode,
             };
 
-            const result = await createKYC(kycData);
+            console.log('Sending to /api/kyc/verify/ with payload:', kycData);
+
+            const result = await verifyKYC(kycData);
             
-            // Log for debugging
-            console.log('KYC created successfully:', result);
+            console.log('KYC verification result:', result);
+            
+            // Update user context with KYC information
+            if (result && user) {
+                setUser(prev => ({
+                    ...prev,
+                    kyc: {
+                        ...prev.kyc,
+                        id: result.id,
+                        status: result.status || 'pending',
+                        doc_type: result.doc_type,
+                        doc_number: result.doc_number,
+                        country: result.country,
+                        submitted_at: result.created_at || result.submitted_at || new Date().toISOString(),
+                        verification_id: result.verification_id,
+                    },
+                    hasSubmittedKYC: true,
+                    kycStatus: result.status || 'pending'
+                }));
+            }
             
             setShowModal(true);
             setIdNumber('');
             
         } catch (error) {
-            console.error('KYC submission error:', error);
-            setError(error.message || 'Failed to submit KYC. Please try again.');
+            
+            setError(error.message || 'Failed to verify KYC. Please try again.');
         }
     };
 
@@ -84,7 +138,6 @@ export default function EnterIdNumber() {
         }
     };
 
-    // Show error message (either validation or API error)
     const displayError = error || apiError;
 
     return (
@@ -122,7 +175,7 @@ export default function EnterIdNumber() {
                         className='w-full mt-6' 
                         image={<ArrowUp />}
                         disabled={loading || !idNumber.trim()}
-                        text={loading ? 'Submitting...' : 'Submit'}
+                        text={loading ? 'Verifying...' : 'Verify'}
                     />
                 </div>
             </form>
@@ -130,8 +183,8 @@ export default function EnterIdNumber() {
             {showModal && (
                 <Modal
                     onContinue={handleContinue}
-                    title='Submitted Successfully'
-                    message='We will notify you once review is complete'
+                    title='Verification Submitted'
+                    message='We will notify you once verification is complete'
                 />
             )}
         </div>

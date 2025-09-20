@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import api from '../services/api';
 
 const usePost = (url) => {
@@ -8,7 +8,7 @@ const usePost = (url) => {
   const isMounted = useRef(true);
 
   // Cleanup on unmount
-  useState(() => {
+  useEffect(() => {
     return () => {
       isMounted.current = false;
     };
@@ -35,54 +35,18 @@ const usePost = (url) => {
 
       return res.data;
     } catch (err) {
-      let errorMessage = 'Request failed';
-      
-      // Extract error message from 400 responses
-      if (err.response?.status === 400 && err.response?.data) {
-        const responseData = err.response.data;
-        
-        if (responseData.error) {
-          errorMessage = responseData.error;
-        } 
-        else if (responseData.email) {
-          errorMessage = Array.isArray(responseData.email) 
-            ? responseData.email[0] 
-            : responseData.email;
-        } else if (responseData.detail) {
-          errorMessage = responseData.detail;
-        } else if (responseData.message) {
-          errorMessage = responseData.message;
-        } else if (typeof responseData === 'string') {
-          errorMessage = responseData;
-        } else if (responseData.non_field_errors) {
-          errorMessage = Array.isArray(responseData.non_field_errors)
-            ? responseData.non_field_errors[0]
-            : responseData.non_field_errors;
-        } else {
-          if (typeof responseData === 'object' && responseData !== null) {
-            const firstKey = Object.keys(responseData)[0];
-            const firstValue = responseData[firstKey];
-            errorMessage = Array.isArray(firstValue) 
-              ? firstValue[0] 
-              : String(firstValue);
-          } else {
-            errorMessage = JSON.stringify(responseData);
-          }
-        }
-      } else if (err.response?.status === 404) {
-        errorMessage = 'Endpoint not found. Please check the URL.';
-      } else if (err.message) {
-        errorMessage = err.message;
-      }
+      // api handles error
+      const errorMessage = err.response?.data?.detail || 
+                          err.response?.data?.message || 
+                          err.message || 
+                          'Request failed';
 
       if (isMounted.current) {
         setError(errorMessage);
       }
 
-      // Re-throw the error with the extracted message
-      const enhancedError = new Error(errorMessage);
-      enhancedError.response = err.response;
-      throw enhancedError;
+      // Re-throw the original error so components can handle it if needed
+      throw err;
     } finally {
       if (isMounted.current) {
         setLoading(false);

@@ -6,27 +6,39 @@ export default function DocumentType() {
     const [searchParams] = useSearchParams();
     const country = searchParams.get('country');
 
-    // Define document types for each country
+    // Define document types for each country with API mapping
     const documentTypes = {
         nigeria: [
-            { type: "Voter ID", value: 'voter-id' },
-            { type: 'International Passport', value: 'passport' },
-            { type: "National ID", value: 'national-id' },
+            { type: "Voter ID", value: 'voter-id', apiType: 'PVC' },
+            { type: 'International Passport', value: 'passport', apiType: 'PASSPORT' },
+            { type: "National ID", value: 'national-id', apiType: 'NIN' },
         ],
         uganda: [
-            { type: 'National ID', value: 'national-id' },
-            { type: "Driver's License", value: 'drivers-license' },
-            { type: 'Passport', value: 'passport' }
+            { type: 'National ID', value: 'national-id', apiType: 'NIN' },
+            { type: "Driver's License", value: 'drivers-license', apiType: 'DL' },
+            { type: 'Passport', value: 'passport', apiType: 'PASSPORT' }
         ],
         cameroon: [
-            { type: 'National Identity Card', value: 'national-id' },
-            { type: 'Passport', value: 'passport' },
-            { type: "Driver's License", value: 'drivers-license' }
+            { type: 'National Identity Card', value: 'national-id', apiType: 'NIN' },
+            { type: 'Passport', value: 'passport', apiType: 'PASSPORT' },
+            { type: "Driver's License", value: 'drivers-license', apiType: 'DL' }
         ]
     };
 
     const currentDocuments = documentTypes[country] || [];
     const countryName = country ? country.charAt(0).toUpperCase() + country.slice(1) : 'Unknown';
+
+    // Get country code for API
+    const getCountryCode = (countryName) => {
+        const mapping = {
+            'nigeria': 'NG',
+            'uganda': 'UG',
+            'cameroon': 'CM'
+        };
+        return mapping[countryName] || 'NG';
+    };
+
+    const countryCode = getCountryCode(country);
 
     return (
         <div className='py-[2%] px-4'>
@@ -37,7 +49,7 @@ export default function DocumentType() {
                 {currentDocuments.map((doc, index) => (
                     <NavLink 
                         key={index}
-                        to='voter-id'
+                        to={`${doc.value}?country=${countryCode}&apiDocType=${doc.apiType}`}
                         className='block'
                     >
                         <div className='py-5 border-b border-[#EFEFEF] flex justify-between cursor-pointer hover:bg-[#f9f9f9]'>

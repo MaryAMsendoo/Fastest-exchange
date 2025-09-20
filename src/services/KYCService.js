@@ -1,5 +1,4 @@
 
-// ===== KYCService.js =====
 // Just constants - no API calls for now
 export const KYC_DOC_TYPES = {
   NIN: 'National ID Number',
