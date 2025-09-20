@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useLocation, Link } from "react-router-dom";
 import { User, Share2, CheckCircle } from "lucide-react";
-import { useUser } from "./Components/auth/UserContext"; // Fixed import path
+import { useUser } from "./Components/auth/UserContext"; 
 
 const Header = () => {
   const [showProfileMenu, setShowProfileMenu] = useState(false);
@@ -38,7 +38,7 @@ const Header = () => {
     
     // Check if user has complete_signup data with first_name (at root level)
     if (user.complete_signup && user.complete_signup.first_name) {
-      return `${user.complete_signup.first_name} ${user.complete_signup.last_name || ''}`.trim();
+      return `${user.complete_signup.first_name}`.trim();
     }
     
     // Check if user object has first_name directly
