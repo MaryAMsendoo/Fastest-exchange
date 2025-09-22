@@ -1,4 +1,4 @@
-// src/components/TransferDetailsCard.js (updated)
+// src/components/TransferDetailsCard.js (updated with currency filtering)
 import React, { useState, useEffect } from 'react';
 import Button from '../atoms/Button';
 import ArrowUp from '../atoms/ArrowUp';
@@ -14,9 +14,19 @@ const countries = {
   NG: { flag: <img src={nigerianFlag} alt='NG' />, name: 'Nigeria', symbol: 'NG' },
 };
 
-function CurrencySelector({ currency, onCurrencyChange, disabled = false }) {
+function CurrencySelector({ 
+  currency, 
+  onCurrencyChange, 
+  disabled = false, 
+  excludeCurrency = null // New prop to exclude a specific currency
+}) {
   const [isOpen, setIsOpen] = useState(false);
   const currentCountry = countries[currency];
+
+  // Filter out the excluded currency from available options
+  const availableCurrencies = Object.entries(countries).filter(
+    ([code]) => code !== excludeCurrency
+  );
 
   const handleCurrencySelect = (currencyCode) => {
     onCurrencyChange(currencyCode);
@@ -25,7 +35,7 @@ function CurrencySelector({ currency, onCurrencyChange, disabled = false }) {
 
   if (disabled) {
     return (
-      <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-lg px-3 py-2">
+      <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-lg px-6 p4-2">
         <span className="text-lg">{currentCountry?.flag}</span>
         <span className="text-sm font-medium text-gray-700">{currency}</span>
       </div>
@@ -36,7 +46,7 @@ function CurrencySelector({ currency, onCurrencyChange, disabled = false }) {
     <div className="relative">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1"
+        className="flex items-center gap-2 bg-white border border-gray-200 rounded-lg px-6 py-4 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1"
       >
         <span className="text-lg">{currentCountry?.flag}</span>
         <span>{currency}</span>
@@ -52,7 +62,7 @@ function CurrencySelector({ currency, onCurrencyChange, disabled = false }) {
 
       {isOpen && (
         <div className="absolute right-0 top-full mt-2 w-48 bg-white border border-gray-200 rounded-md shadow-lg z-10">
-          {Object.entries(countries).map(([code, country]) => (
+          {availableCurrencies.map(([code, country]) => (
             <button
               key={code}
               onClick={() => handleCurrencySelect(code)}
@@ -76,6 +86,42 @@ export default function TransferDetailsCard({
   const [sendAmount, setSendAmount] = useState(conversion.amountSent || 1);
   const [sendCurrency, setSendCurrency] = useState(conversion.currencyFrom || 'USD');
   const [receiveCurrency, setReceiveCurrency] = useState(conversion.currencyTo || 'UGX');
+
+  // Handle currency swap
+  const handleSwapCurrencies = () => {
+    const tempSendCurrency = sendCurrency;
+    const tempReceiveCurrency = receiveCurrency;
+    
+    setSendCurrency(tempReceiveCurrency);
+    setReceiveCurrency(tempSendCurrency);
+  };
+
+  // Handle currency changes with validation
+  const handleSendCurrencyChange = (newCurrency) => {
+    setSendCurrency(newCurrency);
+    
+    // If the receive currency is the same as the new send currency,
+    // automatically switch it to a different one
+    if (receiveCurrency === newCurrency) {
+      const availableOptions = Object.keys(countries).filter(code => code !== newCurrency);
+      if (availableOptions.length > 0) {
+        setReceiveCurrency(availableOptions[0]);
+      }
+    }
+  };
+
+  const handleReceiveCurrencyChange = (newCurrency) => {
+    setReceiveCurrency(newCurrency);
+    
+    // If the send currency is the same as the new receive currency,
+    // automatically switch it to a different one
+    if (sendCurrency === newCurrency) {
+      const availableOptions = Object.keys(countries).filter(code => code !== newCurrency);
+      if (availableOptions.length > 0) {
+        setSendCurrency(availableOptions[0]);
+      }
+    }
+  };
 
   useEffect(() => {
     // Recalculate when currencies or amount changes
@@ -114,7 +160,8 @@ export default function TransferDetailsCard({
           />
           <CurrencySelector
             currency={sendCurrency}
-            onCurrencyChange={setSendCurrency}
+            onCurrencyChange={handleSendCurrencyChange}
+            excludeCurrency={receiveCurrency} // Exclude the receiving currency
           />
         </div>
       </div>
@@ -122,9 +169,13 @@ export default function TransferDetailsCard({
       {/* Exchange Rate Info */}
       <div className="flex items-center mb-6">
         <div className="flex items-center gap-4">
-          <div className="w-9 h-19 rounded-full flex items-center justify-center">
-            <img src={swapSymbol} alt="swap" />
-          </div>
+          <button
+            onClick={handleSwapCurrencies}
+            className="w-20 h-20 flex items-center justify-center hover:rounded-full cursor-pointer hover:bg-gray-100 transition-colors duration-200"
+            title="Swap currencies"
+          >
+            <img src={swapSymbol} alt="swap" className="w-10 h-32" />
+          </button>
           {conversion.rate && (
             <div className="text-sm text-gray-600">
               {/* <div>Fees: {conversion.fees} {sendCurrency}</div> */}
@@ -143,7 +194,8 @@ export default function TransferDetailsCard({
           </div>
           <CurrencySelector
             currency={receiveCurrency}
-            onCurrencyChange={setReceiveCurrency}
+            onCurrencyChange={handleReceiveCurrencyChange}
+            excludeCurrency={sendCurrency} // Exclude the sending currency
           />
         </div>
       </div>
