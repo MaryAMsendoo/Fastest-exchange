@@ -1,7 +1,7 @@
 /** @format */
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Settings, Menu, User2, X } from "lucide-react";
+import { Settings, Menu, User2, X, LogOut, LogOutIcon } from "lucide-react";
 import fastestlogo from './assets/fastestnav.png';
 import swapicon from "./assets/ri_swap-line.png";
 import exchangeicon from './assets/bitcoin-icons_exchange-filled.png';
@@ -121,6 +121,7 @@ const Sidebar = () => {
                 <Settings className="h-5 w-5 text-[#2AD5FF]" />
               </div>
             </div>
+
             <div
               onClick={() => handleNavigation("/dashboard/logout")}
               className={`w-full h-16 flex flex-col items-center justify-center cursor-pointer ${
@@ -128,7 +129,7 @@ const Sidebar = () => {
               }`}
             >
               <div className="w-8 h-8 flex items-center justify-center">
-                <User2 className="h-5 w-5 text-red-600" />
+                <LogOut className="h-5 w-5 text-red-600" />
               </div>
             </div>
           </div>

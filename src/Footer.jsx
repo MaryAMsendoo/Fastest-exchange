@@ -3,7 +3,7 @@ import React from "react";
 
 const Footer = () => {
   return (
-    <footer className="bg-white text-[.7rem] text-gray-500 py-4 border-gray-200 border-t md:pl-10">
+    <footer className="bg-white text-[.8rem] text-gray-500 py-4 border-gray-200 border-t md:pl-10">
       <div className="container mx-auto px-4">
         <div className="flex gap-8 md:justify-between items-center">
           <p>

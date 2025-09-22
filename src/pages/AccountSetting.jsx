@@ -17,13 +17,13 @@ export default function AccountSetting() {
       {/* Section 1 - Personal Information */}
       <div className='py-2 px-6 pt-4 text-[#555D68] border border-[#DAE0FD] rounded-b'>
         <div className='flex justify-between'>
-          <p className='text-[.8rem] font-[500]'>Personal Information</p>
+          <p className='text-[1rem] font-[500]'>Personal Information</p>
           <NavLink to="edit-profile">
             <EditButton />
           </NavLink>
         </div>
 
-        <div className='flex flex-col md:flex-row gap-6 md:gap-20 md:text-[.8rem] text-[.7rem] mt-3'>
+        <div className='flex flex-col md:flex-row gap-6 md:gap-20 md:text-[.9rem] text-[.8rem] mt-3'>
           <div className='flex flex-col gap-4'>
             <div className='flex flex-col gap-y-1'>
               <p>First Name</p>
@@ -54,7 +54,7 @@ export default function AccountSetting() {
           <p className='text-[.8rem] font-[500]'>Address</p>
         </div>
 
-        <div className='flex flex-col md:flex-row gap-6 md:gap-20 md:text-[.8rem] text-[.7rem] mt-3'>
+        <div className='flex flex-col md:flex-row gap-6 md:gap-20 md:text-[.9rem] text-[.8rem] mt-3'>
           <div className='flex flex-col gap-4'>
             <div className='flex flex-col gap-y-1'>
               <p>Country</p>

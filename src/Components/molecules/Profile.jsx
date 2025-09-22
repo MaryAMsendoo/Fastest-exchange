@@ -50,7 +50,7 @@ export default function Profile() {
           <img src={avater} alt="profile" />
         </div>
         <div className="md:pt-3 pt-1 text-[#555D68]">
-          <p className="text-[.8rem] font-[500] flex gap-x-1">
+          <p className="text-[1rem] font-[500] flex gap-x-1">
             <span>{displayName}</span>
             {user && (
               <span>
@@ -62,7 +62,7 @@ export default function Profile() {
               </span>
             )}
           </p>
-          <p className="text-[.7rem]">
+          <p className="text-[.8rem]">
             {displayCity}, {displayCountry}
           </p>
         </div>

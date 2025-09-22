@@ -17,8 +17,8 @@ export default function Settings() {
           <img src={avater} alt="Account Settings" />
         </div>
         <div>
-          <NavLink to="account" className="text-[1rem] font-[500]">Account Settings</NavLink>
-          <p className='text-[.8rem] text-gray-500 pt-2'>Login verification, KYC, password, view submitted information</p>
+          <NavLink to="account" className="text-[1.3rem] font-[500]">Account Settings</NavLink>
+          <p className='text-[.9rem] text-gray-500 pt-2'>Login verification, KYC, password, view submitted information</p>
         </div>
       </div>
 
@@ -27,8 +27,8 @@ export default function Settings() {
           <img src={caution} alt="Security Settings" />
         </div>
         <div>
-          <NavLink to="security" className="text-[1rem] font-[500]">Security Settings</NavLink>
-          <p className='text-[.8rem] text-gray-500 pt-2'>Account name, account email, account address and phone number</p>
+          <NavLink to="security" className="text-[1.3rem] font-[500]">Security Settings</NavLink>
+          <p className='text-[.9rem] text-gray-500 pt-2'>Account name, account email, account address and phone number</p>
         </div>
       </div>
 
@@ -37,8 +37,8 @@ export default function Settings() {
           <img src={padluck} alt="About Fastest" />
         </div>
         <div>
-          <NavLink to="about" className="text-[1rem] font-[500]">About Fastest</NavLink>
-          <p className='text-[.8rem] text-gray-500 pt-2'>Find out more information about Fastest</p>
+          <NavLink to="about" className="text-[1.3rem] font-[500]">About Fastest</NavLink>
+          <p className='text-[.9rem] text-gray-500 pt-2'>Find out more information about Fastest</p>
         </div>
       </div>
     </div>

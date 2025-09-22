@@ -45,7 +45,7 @@ export default function DocumentType() {
             <h1 className='text-[#002455] md:text-[1.5rem] text-[1.3rem] font-[700]'>ID Verification - {countryName}</h1>
             <p className='text-[1rem] text-[var(--primary-color)] font-[500] mb-4'>Select Document Type</p>
 
-            <div className='text-[.7rem] font-[500] text-gray-700'>
+            <div className='text-[.1rem] font-[500] text-gray-700'>
                 {currentDocuments.map((doc, index) => (
                     <NavLink 
                         key={index}
@@ -53,7 +53,7 @@ export default function DocumentType() {
                         className='block'
                     >
                         <div className='py-5 border-b border-[#EFEFEF] flex justify-between cursor-pointer hover:bg-[#f9f9f9]'>
-                            <span className='text-[.656rem] font-[600]'>{doc.type}</span>
+                            <span className='text-[.9rem] font-[600]'>{doc.type}</span>
                             <div className='pt-2'>
                                 <img src={optionSign} alt="option" />
                             </div>

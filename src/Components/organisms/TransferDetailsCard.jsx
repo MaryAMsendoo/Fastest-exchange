@@ -14,10 +14,10 @@ const countries = {
   NG: { flag: <img src={nigerianFlag} alt='NG' />, name: 'Nigeria', symbol: 'NG' },
 };
 
-function CurrencySelector({ 
-  currency, 
-  onCurrencyChange, 
-  disabled = false, 
+function CurrencySelector({
+  currency,
+  onCurrencyChange,
+  disabled = false,
   excludeCurrency = null // New prop to exclude a specific currency
 }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -91,7 +91,7 @@ export default function TransferDetailsCard({
   const handleSwapCurrencies = () => {
     const tempSendCurrency = sendCurrency;
     const tempReceiveCurrency = receiveCurrency;
-    
+
     setSendCurrency(tempReceiveCurrency);
     setReceiveCurrency(tempSendCurrency);
   };
@@ -99,7 +99,7 @@ export default function TransferDetailsCard({
   // Handle currency changes with validation
   const handleSendCurrencyChange = (newCurrency) => {
     setSendCurrency(newCurrency);
-    
+
     // If the receive currency is the same as the new send currency,
     // automatically switch it to a different one
     if (receiveCurrency === newCurrency) {
@@ -112,7 +112,7 @@ export default function TransferDetailsCard({
 
   const handleReceiveCurrencyChange = (newCurrency) => {
     setReceiveCurrency(newCurrency);
-    
+
     // If the send currency is the same as the new receive currency,
     // automatically switch it to a different one
     if (sendCurrency === newCurrency) {

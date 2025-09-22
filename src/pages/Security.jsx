@@ -13,9 +13,9 @@ export default function Security() {
             </div>
 
             {/* settings */}
-            <div className='text-[.8rem] px-4 md:px-1 text-gray-600 font-[600]'>
+            <div className='text-[.9rem] px-4 md:px-1 text-gray-600 font-[600]'>
 
-                <NavLink to='email-verification'
+                <NavLink to=''
                     className='py-5 relative border-b border-[#EFEFEF] flex justify-between cursor-pointer'
                 >
                     <p>Email Verification</p>

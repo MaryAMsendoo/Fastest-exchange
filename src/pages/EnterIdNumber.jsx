@@ -80,8 +80,6 @@ export default function EnterIdNumber() {
                 country: countryCode,
             };
 
-            console.log('Sending to /api/kyc/verify/ with payload:', kycData);
-
             const result = await verifyKYC(kycData);
             
             console.log('KYC verification result:', result);
