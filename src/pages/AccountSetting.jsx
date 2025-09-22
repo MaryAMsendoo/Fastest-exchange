@@ -27,7 +27,7 @@ export default function AccountSetting() {
           <div className='flex flex-col gap-4'>
             <div className='flex flex-col gap-y-1'>
               <p>First Name</p>
-              <p className='font-[500]'>{user.complete_signup.first_name}</p>
+              <p className='font-[500]'>{user?.complete_signup?.first_name}</p>
             </div>
             <div className='flex flex-col gap-y-1'>
               <p>Email Address</p>
@@ -38,11 +38,11 @@ export default function AccountSetting() {
           <div className='flex flex-col gap-4'>
             <div className='flex flex-col gap-y-1'>
               <p>Last Name</p>
-              <p className='font-[500]'>{user.complete_signup.last_name}</p>
+              <p className='font-[500]'>{user?.complete_signup?.last_name}</p>
             </div>
             <div className='flex flex-col gap-y-1'>
               <p>Phone</p>
-              <p className='font-[500]'>{user.complete_signup.phone_number}</p>
+              <p className='font-[500]'>{user?.complete_signup?.phone_number}</p>
             </div>
           </div>
         </div>
@@ -58,18 +58,18 @@ export default function AccountSetting() {
           <div className='flex flex-col gap-4'>
             <div className='flex flex-col gap-y-1'>
               <p>Country</p>
-              <p className='font-[500]'>{user.complete_signup.country}</p>
+              <p className='font-[500]'>{user?.complete_signup?.country}</p>
             </div>
             <div className='flex flex-col gap-y-1'>
               <p>Postal Code</p>
-              <p className='font-[500]'>{user.complete_signup.postal_code}</p>
+              <p className='font-[500]'>{user?.complete_signup?.postal_code}</p>
             </div>
           </div>
 
           <div className='flex flex-col gap-4'>
             <div className='flex flex-col gap-y-1'>
               <p>City/State</p>
-              <p className='font-[500]'>{user.complete_signup.town_city}</p>
+              <p className='font-[500]'>{user?.complete_signup?.town_city}</p>
             </div>
             <div className='flex flex-col gap-y-1'>
               <p>Tax ID</p>

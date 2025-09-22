@@ -11,7 +11,7 @@ export default function Swap() {
     navigate("delivery-method");
   };
 
-  // Protect route: redirect to login if not authenticated
+  // redirect to login if not authenticated
   useEffect(() => {
     if (!loading && !isAuthenticated) {
       navigate("/login", { replace: true });
