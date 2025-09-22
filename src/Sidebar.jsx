@@ -16,19 +16,19 @@ const Sidebar = () => {
 
   const menuItems = [
     {
-      icon: <img src={swapicon} alt="swap-icon" />,
+      icon: <img src={swapicon} alt="swap-icon" className="w-7 h-7" />,
       label: "Swap",
       path: "/dashboard/swap",
       textColor: "text-pink-500",
     },
     {
-      icon: <img src={exchangeicon} alt="exchange-icon" />,
+      icon: <img src={exchangeicon} alt="exchange-icon" className="h-10"/>,
       label: "Exchange Rates",
       path: "/dashboard/exchange-rates",
       textColor: "text-blue-500",
     },
     {
-      icon: <img src={transactionicon} alt="transaction-icon" />,
+      icon: <img src={transactionicon} alt="transaction-icon" className="w-full h-10"/>,
       label: "Transactions",
       path: "/dashboard/transactions",
       textColor: "text-blue-500",
@@ -118,7 +118,7 @@ const Sidebar = () => {
               }`}
             >
               <div className="w-8 h-8 flex items-center justify-center">
-                <Settings className="h-5 w-5 text-[#2AD5FF]" />
+                <Settings className="h-7 w-7 text-[#2AD5FF]" />
               </div>
             </div>
 
@@ -129,7 +129,7 @@ const Sidebar = () => {
               }`}
             >
               <div className="w-8 h-8 flex items-center justify-center">
-                <LogOut className="h-5 w-5 text-red-600" />
+                <LogOut className="h-7 w-7 text-red-600" />
               </div>
             </div>
           </div>
