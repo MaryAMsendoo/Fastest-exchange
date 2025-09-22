@@ -152,7 +152,7 @@ const Sidebar = () => {
                   className={`font-bold ${
                     isActive(item.path)
                       ? "text-pink-500"
-                      : "text-gray-700 font-medium text-sm"
+                      : "text-gray-700 font-[3,0] text-[.9rem]"
                   }`}
                 >
                   {item.label}
@@ -171,7 +171,7 @@ const Sidebar = () => {
                 className={`font-bold ${
                   isActive("/dashboard/settings")
                     ? "text-pink-500"
-                    : "text-gray-700 font-medium text-sm"
+                    : "text-gray-700 text-sm"
                 }`}
               >
                 Settings
@@ -187,7 +187,7 @@ const Sidebar = () => {
                 className={`font-bold cursor-pointer ${
                   isActive("/dashboard/logout")
                     ? "text-pink-500"
-                    : "text-gray-700 font-medium text-sm"
+                    : "text-gray-700 text-sm"
                 }`}
               >
                 Logout

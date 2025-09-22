@@ -99,7 +99,7 @@ export default function TransferDetailsCard({
   };
 
   return (
-    <div className={`bg-white overflow-x-hidden rounded-lg py-6 md:mx-0 max-w-md mx-auto ${className}`}>
+    <div className={`bg-white overflow-x-hidden rounded-lg py-6 md:mr-20 max-w-full mx-auto ${className}`}>
       {/* You are Sending */}
       <div className="mb-6 bg-gray-100 rounded-lg p-4">
         <div className="text-sm text-gray-600 mb-3">You are Sending</div>
@@ -122,12 +122,12 @@ export default function TransferDetailsCard({
       {/* Exchange Rate Info */}
       <div className="flex items-center mb-6">
         <div className="flex items-center gap-4">
-          <div className="w-6 h-7 rounded-full flex items-center justify-center">
+          <div className="w-9 h-19 rounded-full flex items-center justify-center">
             <img src={swapSymbol} alt="swap" />
           </div>
           {conversion.rate && (
             <div className="text-sm text-gray-600">
-              <div>Fees: {conversion.fees} {sendCurrency}</div>
+              {/* <div>Fees: {conversion.fees} {sendCurrency}</div> */}
               <div>Rate: 1 {sendCurrency} = {conversion.rate} {receiveCurrency}</div>
             </div>
           )}
@@ -148,12 +148,14 @@ export default function TransferDetailsCard({
         </div>
       </div>
 
-      <Button
-        onClick={handleContinue}
-        label="Continue"
-        image={<ArrowUp />}
-        disabled={!conversion.amountReceived || conversion.amountReceived <= 0}
-      />
+      <div className='md:w-md'>
+        <Button
+          onClick={handleContinue}
+          label="Continue"
+          image={<ArrowUp />}
+          disabled={!conversion.amountReceived || conversion.amountReceived <= 0}
+        />
+      </div>
     </div>
   );
 }

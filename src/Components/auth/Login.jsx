@@ -125,10 +125,10 @@ export default function Login() {
         >
           <div className="w-full max-w-md">
             <div className="text-center pb-4">
-              <h2 className="text-[var(--primary-color)] text-[1.6rem] font-[700]">
+              <h2 className="text-[var(--primary-color)] text-[2rem] font-[700]">
                 Login
               </h2>
-              <p className="text-gray-500 text-[.9rem]">
+              <p className="text-gray-500 text-[1rem]">
                 Login with Google or enter your details
               </p>
             </div>
@@ -173,7 +173,7 @@ export default function Login() {
             <div className="text-right mt-2 mb-4">
               <NavLink
                 to="/forgot-password"
-                className="text-[var(--secondary-color)] text-sm"
+                className="text-[var(--secondary-color)] text-[1rem]"
               >
                 Forgot Password?
               </NavLink>
@@ -187,6 +187,7 @@ export default function Login() {
               className="mt-5 w-full md:mb-4"
               disabled={loading}
             />
+            <p className='text-[1rem]'>Don't have account? <NavLink to='/' className='text-[var(--secondary-color)]'>Sign Up</NavLink> </p>
           </div>
         </form>
       </div>

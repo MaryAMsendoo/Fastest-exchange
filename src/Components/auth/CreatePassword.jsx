@@ -182,11 +182,11 @@ export default function CreatePassword() {
                                 Create <br />
                                 <span className='text-[var(--secondary-color)]'>Password</span>
                             </h3>
-                            <p className='leading-[1.3] pt-2 font-[500] text-[.75rem] text-[#515151]'>
+                            <p className='leading-[1.3] pt-2 font-[500] text-[1rem] text-[#515151]'>
                                 We've sent you an email with a link to complete your account set-up!
                             </p>
                             {token && email && isTokenValid && (
-                                <p className='text-[.6rem] text-green-600 mt-2'>
+                                <p className='text-[.8rem] text-green-600 mt-2'>
                                     Email Verified ✓
                                 </p>
                             )}

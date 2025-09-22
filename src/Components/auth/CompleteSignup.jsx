@@ -210,8 +210,8 @@ export default function CompleteSignup() {
       <RegNavbar />
       <div style={{ backgroundImage: `url(${bglogo})` }} className="bg-cover bg-center bg-no-repeat leading-[1.5]">
         <div className="max-h-[10%] px-[8%] py-[2%]">
-          <h1 className='text-[2rem] text-[#002455] font-[700]'>Complete your <span className='text-[#D71E7E]'>Sign-Up</span></h1>
-          <p className='text-[.9rem] text-[#555D68] font-[400]'>Enter your personal details to complete your Sign-up process</p>
+          <h1 className='text-[2.2rem] text-[#002455] font-[700]'>Complete your <span className='text-[#D71E7E]'>Sign-Up</span></h1>
+          <p className='text-[1rem] text-[#555D68] font-[400]'>Enter your personal details to complete your Sign-up process</p>
           {!isTokenValid && (
             <p className='text-red-600 text-sm mt-2'>Invalid verification token. Please check your email for a valid link.</p>
           )}
@@ -424,10 +424,10 @@ export default function CompleteSignup() {
 
             {/* Caution Box */}
             <div className='flex flex-row items-center gap-x-3 py-2 px-4 bg-[#E6E9EE] my-4 w-[75%]'>
-              <div className='md:w-[13px] w-[20px]'>
+              <div className='md:w-[20px] w-[50px]'>
                 <img src={caution} alt="Caution" className='w-[100%]' />
               </div>
-              <p className='text-[.8rem] text-[var(--primary-color)]'>
+              <p className='md:text-[.9rem] text-[.8rem] text-[var(--primary-color)]'>
                 Do make sure your name matches the name on your government issued account or your transfers might be delayed.
               </p>
             </div>
@@ -450,7 +450,9 @@ export default function CompleteSignup() {
           </div>
         </div>
       </form>
-      <RegFooter />
+      <div className='bg-white mt-8'>
+              <RegFooter />
+      </div>
     </div>
   );
 }

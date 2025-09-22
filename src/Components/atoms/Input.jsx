@@ -14,7 +14,7 @@ export default function Input({
   ...rest
 }) {
   // Base input styles common to all variants
-  const baseStyle = 'w-full text-gray-800 py-3 px-2 text-sm focus:outline-none placeholder:text-[.8rem]';
+  const baseStyle = 'w-full text-gray-800 py-3 px-2 text-[1rem] focus:outline-none placeholder:text-[.9rem]';
 
   // Variant styles for different input appearances
   const inputVariants = {

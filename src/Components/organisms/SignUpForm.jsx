@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import FormRow from '../molecules/FormRow';
 import Button from '../atoms/Button';
-import { useNavigate } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import usePost from '../../hooks/usePost';
 import arrowrotate from '../../assets/arrowrotate.png';
 import Loading from '../atoms/Loading';
@@ -44,38 +44,38 @@ export default function SignUpForm() {
   return (
     <form
       onSubmit={handleSubmit}
-      className='flex flex-col justify-center  items-center'
+      className='flex flex-col justify-center w-full px-[10%] h-[80vh]  items-center'
     >
       <div className='flex gap-3 flex-col w-full'>
         <div className='text-center flex flex-col gap-2'>
-          <h2 className='text-[var(--primary-color)] font-[700] text-[1.6rem]'>
+          <h2 className='text-[var(--primary-color)] font-[700] text-[1.5rem] md:text-[2.2rem]'>
             Sign <span className='text-[var(--secondary-color)]'>Up</span>
           </h2>
-          <p className='font-[500] text-[#515151] text-[.9rem]'>
+          <p className='font-[500] text-[#515151] text-[1rem]'>
             Enter your email to get started
           </p>
         </div>
 
-       <div className='w-full'>
-         <FormRow
-          labelText='Email'
-          id='email'
-          type='email'
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          inputVariant='underline'
-          labelVariant='default'
-          formVariant='floating'
-          required
-          disabled={loading}
-        />
-       </div>
+        <div className='w-full'>
+          <FormRow
+            labelText='Email'
+            id='email'
+            type='email'
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            inputVariant='underline'
+            labelVariant='default'
+            formVariant='floating'
+            required
+            disabled={loading}
+          />
+        </div>
 
         {localError && <p className='text-red-500 text-sm'>{localError}</p>}
         {error && <p className='text-red-500 text-sm'>{error}</p>}
       </div>
 
-      <div className='w-full mt-5'>
+      <div className='w-full mt-6 flex flex-col gap-3'>
         <Button
           label={loading ? <Loading /> : 'Continue with Email'}
           image={!loading && <img src={arrowrotate} alt='Next' />}
@@ -84,6 +84,9 @@ export default function SignUpForm() {
           className='w-full'
           disabled={loading}
         />
+
+        <p className='text-[1rem]'>Already have account? <NavLink to='/login' className='text-[var(--secondary-color)]'>Login</NavLink> </p>
+
       </div>
     </form>
   );

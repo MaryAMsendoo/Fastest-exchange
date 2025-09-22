@@ -9,8 +9,6 @@ const Header = () => {
   const location = useLocation();
   const { user, isAuthenticated, logout } = useUser();
   const [currentTime, setCurrentTime] = useState(new Date().toLocaleTimeString());
-
-  useEffect(() => { console.log("User data in Header:", user); }, [user]);
   
   const toggleProfileMenu = () => setShowProfileMenu((prev) => !prev);
 
@@ -76,14 +74,14 @@ const Header = () => {
   const showBreadcrumb = location.pathname !== "/swap";
 
   return (
-    <header className="bg-white shadow fixed top-0 left-4 right-0 pl-14 md:pl-80 pr-3 pt-3 pb-2 ">
+    <header className="bg-white shadow fixed top-0 left-4 right-0 pl-14 md:pl-80 pr-3 pt-3 mb-4 ">
       <div className="flex flex-row justify-between md:items-start gap-2">
         {/* Left Side */}
         <div className="flex flex-col">
-          <span className="font-semibold text-base text-gray-900">
+          <span className="font-semibold text-[1.5rem] text-gray-900">
             Hi {getUserDisplayName()}
           </span>
-          <span className="text-xs text-gray-500">{currentTime}</span>
+          <span className="text-sm text-gray-500">{currentTime}</span>
 
           {/* Breadcrumb */}
           {showBreadcrumb && (
@@ -96,10 +94,10 @@ const Header = () => {
                 const isLast = idx === pathSegments.length - 1;
 
                 return (
-                  <span key={path} className="flex items-center space-x-2">
+                  <span key={path} className="flex font-[500] text-[1rem] items-center space-x-2">
                     {idx > 0 && <span className="text-gray-400">{">"}</span>}
                     {isLast ? (
-                      <span className="text-[#002455] font-medium">
+                      <span className="text-[#002455]">
                         {label}
                       </span>
                     ) : (
@@ -184,7 +182,7 @@ const Header = () => {
                   <div className="py-1">
                     <Link
                       to="/dashboard/profile"
-                      className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                      className="flex items-center px-4 py-2 text-[1rem] text-gray-700 hover:bg-gray-50"
                       onClick={() => setShowProfileMenu(false)}
                     >
                       <User className="w-4 h-4 mr-3" />
@@ -193,7 +191,7 @@ const Header = () => {
 
                     <Link
                       to="dashboard/swap/refferals"
-                      className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                      className="flex items-center px-4 py-2 text-[1rem] text-gray-700 hover:bg-gray-50"
                       onClick={() => setShowProfileMenu(false)}
                     >
                       <Share2 className="w-4 h-4 mr-3" />
@@ -204,7 +202,7 @@ const Header = () => {
                     {(user.isAdmin || (user.complete_signup && user.complete_signup.is_staff)) && (
                       <Link
                         to="/admin"
-                        className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                        className="flex items-center px-4 py-2 text-[1rem] text-gray-700 hover:bg-gray-50"
                         onClick={() => setShowProfileMenu(false)}
                       >
                         Admin Panel
@@ -216,7 +214,7 @@ const Header = () => {
                         setShowProfileMenu(false);
                         logout();
                       }}
-                      className="w-full text-left flex items-center px-4 py-2 text-sm text-red-600 hover:bg-gray-50"
+                      className="w-full text-left flex items-center px-4 py-2 text-[1rem] text-red-600 hover:bg-gray-50"
                     >
                       Logout
                     </button>

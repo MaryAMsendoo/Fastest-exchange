@@ -144,7 +144,7 @@ function CreatePin() {
 
   const h1 = (
     <>
-      <span>Send money <br /> instantly, and securely and hassle-free <br /> with</span>{' '}
+      <span>Send money instantly, and securely and hassle-free with</span>{' '}
       <span className='text-[var(--secondary-color)]'>Fastest</span>
     </>
   );
@@ -166,7 +166,7 @@ function CreatePin() {
                 <>Confirm <span className="text-[var(--secondary-color)]">PIN</span></>
               )}
             </h1>
-            <p className="text-[#555D68] font-[400] text-[.8rem]">
+            <p className="text-[#555D68] font-[400] text-[1rem]">
               Enter a secure 4-digit code to always access the app
             </p>
             {/* {!isTokenValid && (

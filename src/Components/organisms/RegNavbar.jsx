@@ -8,8 +8,8 @@ export default function RegNavbar() {
 
   return (
     <nav className="bg-white shadow fixed top-0 left-0 right-0 z-50">
-      <div className='flex justify-between items-center md:px-12 px-6 py-3 shadow'>
-        <div className='w-[100px]'>
+      <div className='flex justify-between items-center md:px-12 px-6 py-2 shadow'>
+        <div className='w-md'>
           <img src={fastestLogo} alt="Fastest logo w-full" />
         </div>
 
