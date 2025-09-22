@@ -29,12 +29,16 @@ export default function Profile() {
 
   // Helper: Display city
   const getUserCity = () => {
-    if (user.complete_signup?.town_city) return user.complete_signup.town_city || 'Unknown City';
+    if (!user) return "Unknown City"; // Add null check for user
+    if (user.complete_signup?.town_city) return user.complete_signup.town_city;
+    return "Unknown City";
   };
 
   // Helper: Display country
   const getUserCountry = () => {
-    if (user.complete_signup?.country) return user.complete_signup.country || 'Unknown Country';
+    if (!user) return "Unknown Country"; // Add null check for user
+    if (user.complete_signup?.country) return user.complete_signup.country;
+    return "Unknown Country";
   };
 
   const displayName = getUserDisplayName();
