@@ -30,7 +30,7 @@ export const validateIdNumber = (docType, idNumber, countryCode) => {
       if (countryCode === 'NG' && !/^\d{11}$/.test(idNumber)) {
         return 'Nigerian NIN must be 11 digits';
       }
-      if (countryCode === 'UG' && !/^\d{14}$/.test(idNumber)) {
+      if (countryCode === 'UG' && !/^\d{9}$/.test(idNumber)) {
         return 'Ugandan NIN must be 14 digits';
       }
       break;

@@ -16,24 +16,31 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [success, setSuccess] = useState("");
   const [localError, setLocalError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false); // Local loading state
   const navigate = useNavigate();
 
   const { login, fetchUser } = useUser();
-  const { mutate, loading } = usePost("/auth/login");
+  const { mutate, loading: hookLoading } = usePost("/auth/login");
+
+  // Combined loading state
+  const loading = isSubmitting || hookLoading;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLocalError("");
     setSuccess("");
+    setIsSubmitting(true);
 
     if (!email || !password) {
       setLocalError("Email and password are required");
+      setIsSubmitting(false);
       return;
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
       setLocalError("Please enter a valid email address");
+      setIsSubmitting(false);
       return;
     }
 
@@ -98,6 +105,8 @@ export default function Login() {
       }
 
       setLocalError(errorMsg);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -114,6 +123,10 @@ export default function Login() {
   return (
     <div className="relative pt-10">
       <RegNavbar />
+      
+      {/* Show Loading component when submitting */}
+      {loading && <Loading />}
+      
       <div className="grid md:grid-cols-2">
         <div>
           <SignUpTitle h1={h1} />
@@ -182,12 +195,15 @@ export default function Login() {
             <Button
               type="submit"
               buttonVariant="primary"
-              label={loading ? <Loading /> : "Login"}
+              label={loading ? "Logging in..." : "Login"}
               image={!loading && <ArrowUp />}
               className="mt-5 w-full md:mb-4"
               disabled={loading}
             />
-            <p className='text-[1rem]'>Don't have account? <NavLink to='/' className='text-[var(--secondary-color)]'>Sign Up</NavLink> </p>
+            
+            <p className='text-[1rem]'>
+              Don't have account? <NavLink to='/' className='text-[var(--secondary-color)]'>Sign Up</NavLink>
+            </p>
           </div>
         </form>
       </div>

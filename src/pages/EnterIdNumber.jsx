@@ -7,7 +7,7 @@ import Modal from '../Components/atoms/Modal';
 import { useVerifyKYC } from '../hooks/useKYC';
 import { KYC_DOC_TYPES, validateIdNumber } from '../services/KYCService';
 import { useUser } from '../Components/auth/UserContext';
-import { TokenManager } from '../services/api';
+import Loading from '../Components/atoms/Loading'; // Import your Loading component
 
 export default function EnterIdNumber() {
     const params = useParams();
@@ -43,17 +43,22 @@ export default function EnterIdNumber() {
     const [formData, setFormData] = useState({
         idNumber: '',
         givenName: '',
+        surname: '', // New field for Uganda
         documentId: '',
         dateOfBirth: '',
-        state: '' // Add state field for PVC verification
+        state: '' // For Nigeria PVC only
     });
 
     const [error, setError] = useState('');
     const [showModal, setShowModal] = useState(false);
-    const [loading, setLoading] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false); // Local loading state
     const navigate = useNavigate();
 
     const { user, setUser } = useUser();
+    const { mutate: verifyKYC, loading: hookLoading, error: apiError } = useVerifyKYC();
+
+    // Combined loading state
+    const loading = isSubmitting || hookLoading;
 
     // Nigerian states for PVC verification
     const nigerianStates = [
@@ -85,17 +90,21 @@ export default function EnterIdNumber() {
             if (validationError) {
                 return validationError;
             }
-            
+
             // Additional validation for PVC - state is required
             if (apiDocType === 'PVC' && !formData.state.trim()) {
                 return 'State is required for PVC verification';
             }
         } else if (countryCode === 'UG') {
+            // Uganda requires all fields
             if (!formData.givenName.trim()) {
                 return 'Given name is required';
             }
+            if (!formData.surname.trim()) {
+                return 'Surname is required';
+            }
             if (!formData.idNumber.trim()) {
-                return 'ID Number is required';
+                return 'NIN is required';
             }
             if (!formData.documentId.trim()) {
                 return 'Document ID is required';
@@ -131,76 +140,49 @@ export default function EnterIdNumber() {
             return;
         }
 
-        setLoading(true);
+        setIsSubmitting(true);
         setError('');
 
         try {
-            const kycData = {
-                doc_type: apiDocType,
-                country: countryCode,
-                voters_id: formData.idNumber.trim(),
-            };
+            let kycData = {};
 
-            // Add Uganda-specific fields
-            if (countryCode === 'UG') {
-                kycData.given_name = formData.givenName.trim();
-                kycData.document_id = formData.documentId.trim();
-                kycData.date_of_birth = formData.dateOfBirth;
+            if (countryCode === 'NG') {
+                // Nigeria payload structure
+                kycData = {
+                    doc_type: apiDocType,
+                    country: countryCode,
+                    nin_number: formData.idNumber.trim(),
+                };
+
+                // Add state field for PVC verification
+                if (apiDocType === 'PVC' && formData.state.trim()) {
+                    kycData.state = formData.state.trim();
+                }
+
+                // For backward compatibility, also include voters_id for PVC
+                if (apiDocType === 'PVC') {
+                    kycData.voters_id = formData.idNumber.trim();
+                }
+
+            } else if (countryCode === 'UG') {
+                // Uganda payload structure
+                kycData = {
+                    doc_type: apiDocType,
+                    given_name: formData.givenName.trim(),
+                    surname: formData.surname.trim(),
+                    document_id: formData.documentId.trim(),
+                    country: countryCode,
+                    nin_number: formData.idNumber.trim(),
+                    date_of_birth: formData.dateOfBirth
+                };
             }
-
-            // Add state field for PVC verification
-            if (apiDocType === 'PVC' && formData.state.trim()) {
-                kycData.state = formData.state.trim();
-            }
-
-            // Include doc_number for backward compatibility
-            kycData.doc_number = formData.idNumber.trim();
 
             console.log('=== SENDING KYC DATA ===');
-            console.log('Payload:', kycData);
-            
-            const response = await fetch('http://192.168.68.55:8000/api/kyc/verify', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${TokenManager.getAccessToken()}`
-                },
-                body: JSON.stringify(kycData),
-                credentials: 'include'
-            });
+            console.log('Country:', countryCode);
+            console.log('Document Type:', apiDocType);
+            console.log('Payload:', JSON.stringify(kycData, null, 2));
 
-            console.log('=== RESPONSE RECEIVED ===');
-            console.log('Status:', response.status);
-
-            const responseText = await response.text();
-            console.log('Response text:', responseText);
-
-            let result;
-            try {
-                result = JSON.parse(responseText);
-                console.log('Parsed JSON result:', result);
-            } catch (parseError) {
-                console.error('Failed to parse JSON:', parseError);
-                throw new Error(`Invalid JSON response: ${responseText}`);
-            }
-
-            if (!response.ok) {
-                console.error('Server error details:', result);
-                let errorMessage = `Server error (${response.status}): `;
-                
-                if (result) {
-                    if (result.detail) {
-                        errorMessage += result.detail;
-                    } else if (result.message) {
-                        errorMessage += result.message;
-                    } else if (typeof result === 'object') {
-                        errorMessage += JSON.stringify(result);
-                    } else {
-                        errorMessage += 'Unknown error';
-                    }
-                }
-                throw new Error(errorMessage);
-            }
+            const result = await verifyKYC(kycData);
 
             console.log('KYC verification successful:', result);
 
@@ -213,10 +195,15 @@ export default function EnterIdNumber() {
                         id: result.id,
                         status: result.status || 'pending',
                         doc_type: result.doc_type,
-                        doc_number: result.doc_number || result.voters_id,
+                        doc_number: result.doc_number || result.nin_number || result.voters_id,
+                        nin_number: result.nin_number,
                         voters_id: result.voters_id,
                         country: result.country,
-                        state: result.state, // Store state if provided
+                        state: result.state,
+                        given_name: result.given_name,
+                        surname: result.surname,
+                        document_id: result.document_id,
+                        date_of_birth: result.date_of_birth,
                         submitted_at: result.created_at || result.submitted_at || new Date().toISOString(),
                         verification_id: result.verification_id,
                     },
@@ -229,6 +216,7 @@ export default function EnterIdNumber() {
             setFormData({
                 idNumber: '',
                 givenName: '',
+                surname: '',
                 documentId: '',
                 dateOfBirth: '',
                 state: ''
@@ -236,9 +224,15 @@ export default function EnterIdNumber() {
 
         } catch (error) {
             console.error('KYC verification failed:', error);
-            setError(error.message || 'Failed to verify KYC. Please try again.');
+            console.error('Error response:', error.response?.data);
+            
+            if (error.message.includes('timeout')) {
+                setError('Verification is taking longer than expected. Please try again.');
+            } else {
+                setError(error.response?.data?.detail || error.response?.data?.message || 'Verification failed. Please check your information.');
+            }
         } finally {
-            setLoading(false);
+            setIsSubmitting(false);
         }
     };
 
@@ -253,23 +247,14 @@ export default function EnterIdNumber() {
 
     const getPlaceholderText = (field) => {
         if (field === 'idNumber') {
-            switch (apiDocType) {
-                case 'NIN':
-                    return countryCode === 'NG' ? 'Enter 11-digit NIN' : 'Enter your NIN';
-                case 'PASSPORT':
-                    return 'Enter passport number';
-                case 'DL':
-                    return 'Enter driving license number';
-                case 'PVC':
-                    return 'Enter voters card number';
-                default:
-                    return 'Enter your ID number';
-            }
+            return countryCode === 'NG' ? 'Enter your NIN' : 'Enter your NIN';
         }
 
         switch (field) {
             case 'givenName':
                 return 'Enter your given name';
+            case 'surname':
+                return 'Enter your surname';
             case 'documentId':
                 return 'Enter document ID';
             case 'dateOfBirth':
@@ -289,6 +274,7 @@ export default function EnterIdNumber() {
             return formData.idNumber.trim();
         } else if (countryCode === 'UG') {
             return formData.givenName.trim() &&
+                formData.surname.trim() &&
                 formData.idNumber.trim() &&
                 formData.documentId.trim() &&
                 formData.dateOfBirth;
@@ -296,7 +282,7 @@ export default function EnterIdNumber() {
         return false;
     };
 
-    const displayError = error;
+    const displayError = error || apiError;
 
     if (missingParams) {
         return (
@@ -322,6 +308,9 @@ export default function EnterIdNumber() {
                 {countryCode === 'UG' ? 'Enter your verification details' : `Enter ${getDocumentLabel()}`}
             </p>
 
+            {/* Show Loading component when submitting */}
+            {loading && <Loading />}
+
             <form onSubmit={handleSubmit}>
                 <div className='w-sm space-y-4'>
                     {/* Uganda-specific fields */}
@@ -336,6 +325,20 @@ export default function EnterIdNumber() {
                                     disabled: loading
                                 }}
                                 labelText="Given Name"
+                                labelVariant='default'
+                                formVariant='standard'
+                                inputVariant='default'
+                            />
+
+                            <FormRow
+                                inputProps={{
+                                    type: 'text',
+                                    value: formData.surname,
+                                    onChange: handleInputChange('surname'),
+                                    placeholder: getPlaceholderText('surname'),
+                                    disabled: loading
+                                }}
+                                labelText="Surname"
                                 labelVariant='default'
                                 formVariant='standard'
                                 inputVariant='default'
@@ -402,7 +405,7 @@ export default function EnterIdNumber() {
                             placeholder: getPlaceholderText('idNumber'),
                             disabled: loading
                         }}
-                        labelText={countryCode === 'UG' ? 'ID Number' : getDocumentLabel()}
+                        labelText={countryCode === 'UG' ? 'NIN' : getDocumentLabel()}
                         labelVariant='default'
                         formVariant='standard'
                         inputVariant='default'

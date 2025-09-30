@@ -4,7 +4,7 @@ import { refreshToken } from "./endPoints";
 
 // Create Axios instance with base URL, timeout, and cookie support
 const api = axios.create({
-  baseURL: "http://192.168.68.55:8000/api",
+  baseURL: "http://192.168.68.71:8000/api",
   timeout: 10000,
   withCredentials: true, // ensures cookies are sent with requests
    maxRedirects: 0,
