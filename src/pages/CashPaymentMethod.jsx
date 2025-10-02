@@ -6,7 +6,7 @@ import Button from "../Components/atoms/Button";
 import ArrowUp from "../Components/atoms/ArrowUp";
 import TransactionPinModal from "../Components/molecules/TransactionPinModal";
 import TransactionStatusModal from "../Components/molecules/TransactionStatusModal";
-import { useSwap } from "../Components/context/SwapContext";
+import { useSwap } from "../context/SwapContext";
 import { toast } from 'react-toastify';
 
 export default function CashPaymentMethod() {

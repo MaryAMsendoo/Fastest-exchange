@@ -1,10 +1,31 @@
+// src/components/DeliveryLayout.js
 import React, { useState, useEffect } from 'react';
 import { Banknote, Landmark, LogOut } from 'lucide-react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useSwap } from '../context/SwapContext';
 
 export default function DeliveryLayout() {
   const [showDeliveryMethods, setShowDeliveryMethods] = useState(true);
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { setDeliveryMethod, conversion } = useSwap();
+
+  // ADD THESE FORMATTING FUNCTIONS
+  const formatAmount = (value) => {
+    if (!value || value <= 0) return '0.00';
+    return new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(value);
+  };
+
+  const formatRate = (rate) => {
+    if (!rate || rate <= 0) return '0.00';
+    return new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 6,
+    }).format(rate);
+  };
 
   // Default heading and message
   let heading = "Delivery Method";
@@ -40,7 +61,17 @@ export default function DeliveryLayout() {
       break;
   }
 
-  // Update delivery method visibility based on current pathname
+  const handleDeliveryMethodSelect = (method) => {
+    setDeliveryMethod(method);
+  };
+
+   // ✅ ADD THIS DEBUG
+  useEffect(() => {
+    console.log('DeliveryLayout - Conversion data:', conversion);
+    console.log('DeliveryLayout - amountReceived:', conversion.amountReceived);
+    console.log('DeliveryLayout - rate:', conversion.rate);
+  }, [conversion]);
+
   useEffect(() => {
     const hideRoutes = [
       '/dashboard/swap/delivery-method/bank-transfer',
@@ -60,14 +91,17 @@ export default function DeliveryLayout() {
 
   return (
     <div className='md:pt-5 pt-10 px-[2.5%]'>
-      {showDeliveryMethods && (
+           {showDeliveryMethods && (
         <div>
           <h2 className='text-[var(--primary-color)] text-[1.5rem] font-[700]'>{heading}</h2>
           <p className='text-gray-600 text-[.9rem]'>{message}</p>
 
           {/* Delivery method selection */}
           <div className='md:w-[70%] grid md:grid-cols-3 grid-cols-1 gap-6 text-[.9rem] text-[var(--primary-color)] font-[600] mt-3'>
-            <NavLink to='bank-transfer'>
+            <NavLink 
+              to='bank-transfer'
+              onClick={() => handleDeliveryMethodSelect('bank-transfer')}
+            >
               {({ isActive }) => (
                 <div className={`flex gap-2 p-2 rounded cursor-pointer border-2 transition-colors ${isActive
                     ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
@@ -81,7 +115,10 @@ export default function DeliveryLayout() {
               )}
             </NavLink>
 
-            <NavLink to='mobile-money'>
+            <NavLink 
+              to='mobile-money'
+              onClick={() => handleDeliveryMethodSelect('mobile-money')}
+            >
               {({ isActive }) => (
                 <div className={`flex gap-2 p-2 rounded cursor-pointer border-2 transition-colors ${isActive
                     ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
@@ -95,7 +132,10 @@ export default function DeliveryLayout() {
               )}
             </NavLink>
 
-            <NavLink to='cash'>
+            <NavLink 
+              to='cash'
+              onClick={() => handleDeliveryMethodSelect('cash')}
+            >
               {({ isActive }) => (
                 <div className={`flex gap-2 p-2 rounded cursor-pointer border-2 transition-colors ${isActive
                     ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
@@ -112,7 +152,6 @@ export default function DeliveryLayout() {
         </div>
       )}
 
-      {/* Render nested routes */}
       <Outlet />
     </div>
   );

@@ -8,7 +8,7 @@ import Receipt from '../Components/molecules/Receipt';
 import TransactionPinModal from '../Components/molecules/TransactionPinModal';
 import TransactionStatusModal from '../Components/molecules/TransactionStatusModal';
 import { useNavigate } from 'react-router-dom';
-import { useSwap } from '../Components/context/SwapContext';
+import { useSwap } from '../context/SwapContext'; 
 import { toast } from 'react-toastify';
 
 export default function MobileMoneyPaymentMethod() {

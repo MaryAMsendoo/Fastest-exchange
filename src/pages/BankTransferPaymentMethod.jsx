@@ -9,15 +9,15 @@ import Receipt from '../Components/molecules/Receipt';
 import TransactionPinModal from '../Components/molecules/TransactionPinModal';
 import TransactionStatusModal from '../Components/molecules/TransactionStatusModal';
 import { useNavigate } from 'react-router-dom';
-import { useSwap } from '../Components/context/SwapContext';
+import { useSwap } from '../context/SwapContext';
 import { toast } from 'react-toastify';
+import usePost from '../hooks/usePost';
 
 export default function BankTransferPaymentMethod() {
   const {
     conversion,
-    beneficiaryDetails,
-    setPaymentProof,
-    createSwap,
+    updateConversion,
+    setPaymentMethod,
     loading
   } = useSwap();
 
@@ -26,19 +26,25 @@ export default function BankTransferPaymentMethod() {
   const [message, setMessage] = useState('PDF/JPG | Max 5MB');
   const [showModal, setShowModal] = useState(false);
   const [showTransactionStatus, setShowTransactionStatus] = useState(false);
-  const [isValidating, setIsValidating] = useState(true); // Add loading state for validation
+  const [isValidating, setIsValidating] = useState(true);
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
 
-  // Validation function - add this inside the component
+  // Use the usePost hook for PIN verification (NEW ENDPOINT NEEDED)
+  const { mutate: verifyPin, loading: pinVerificationLoading } = usePost('/auth/verify-pin');
+  
+  // Use the existing swap endpoint
+  const { mutate: createSwap, loading: swapCreationLoading } = usePost('/swap');
+
+  // Validation function
   const validateSwapData = () => {
     return (
       conversion?.amountSent > 0 &&
       conversion?.currencyFrom &&
       conversion?.currencyTo &&
-      beneficiaryDetails?.bank &&
-      beneficiaryDetails?.accountNumber &&
-      beneficiaryDetails?.accountName
+      conversion?.deliveryDetails?.bank &&
+      conversion?.deliveryDetails?.accountNumber &&
+      conversion?.deliveryDetails?.accountName
     );
   };
 
@@ -59,19 +65,12 @@ export default function BankTransferPaymentMethod() {
     };
 
     checkValidation();
-  }, [navigate]);
+  }, [navigate, conversion]);
 
-  // Show loading while validating
-  if (isValidating) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
-          <p className="text-gray-600">Checking your swap details...</p>
-        </div>
-      </div>
-    );
-  }
+  // Set payment method when component mounts
+  useEffect(() => {
+    setPaymentMethod('bank-transfer');
+  }, [setPaymentMethod]);
 
   const handleCopy = (fieldKey, text) => {
     navigator.clipboard.writeText(text)
@@ -97,7 +96,12 @@ export default function BankTransferPaymentMethod() {
 
       setSelectedFile(file);
       setMessage('Uploaded successfully');
-      setPaymentProof(file);
+      
+      // Save payment proof to context
+      updateConversion({
+        paymentProof: file,
+        paymentProofName: file.name
+      });
     }
   };
 
@@ -111,11 +115,55 @@ export default function BankTransferPaymentMethod() {
 
   const handlePinEntered = async (pin) => {
     try {
-      await createSwap(pin);
+      // Step 1: Verify the PIN first (using the new endpoint)
+      await verifyPin({
+        pin: pin,
+        transactionType: 'swap',
+        amount: conversion.amountSent,
+        currencyFrom: conversion.currencyFrom,
+        currencyTo: conversion.currencyTo
+      });
+
+      // Step 2: If PIN verification succeeds, create the swap using existing endpoint
+      const swapData = {
+        amountSent: conversion.amountSent,
+        currencyFrom: conversion.currencyFrom,
+        currencyTo: conversion.currencyTo,
+        rate: conversion.rate,
+        amountToReceive: conversion.amountToReceive,
+        deliveryDetails: conversion.deliveryDetails,
+        paymentMethod: 'bank-transfer',
+        paymentProof: conversion.paymentProof, // File handling might need FormData
+        transactionPin: pin // Include the verified PIN
+      };
+
+      // Use the existing swap endpoint
+      const swapResult = await createSwap(swapData);
+      
+      console.log('Swap created successfully:', swapResult);
+      
+      // Show success status
       setShowModal(false);
       setShowTransactionStatus(true);
+      
+      toast.success('Swap transaction completed successfully!');
+      
     } catch (error) {
-      // Error is already handled in createSwap
+      console.error('Transaction failed:', error);
+      
+      // Handle specific error cases
+      if (error.response?.status === 401) {
+        toast.error('Invalid PIN. Please try again.');
+      } else if (error.response?.status === 400) {
+        const errorMessage = error.response?.data?.message || 'Invalid request';
+        toast.error(errorMessage);
+      } else if (error.response?.status === 429) {
+        toast.error('Too many failed attempts. Please try again later.');
+      } else {
+        toast.error('Transaction failed. Please try again.');
+      }
+      
+      throw error;
     }
   };
 
@@ -124,9 +172,25 @@ export default function BankTransferPaymentMethod() {
     navigate('/dashboard/transactions');
   }
 
+  // Combined loading state
+  const isLoading = pinVerificationLoading || swapCreationLoading;
+
+  // Show loading while validating
+  if (isValidating) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
+          <p className="text-gray-600">Checking your swap details...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className='grid grid-cols-12 gap-y-3'>
-      <div className='lg:col-span-8 col-span-12 text-[var(--primary-color)] text-[.9rem] mt-6 mb-9 font-[600] flex gap-y-6 flex-col'>
+      {/* ... (rest of your JSX remains the same) ... */}
+      <div className='lg:col-span-8 col-span-12 text-[var(--primary-color)] text-[.9rem] mt-10 mb-9 font-[600] flex gap-y-6 flex-col'>
         <h5>Account Details</h5>
 
         {/* Bank Field with Copy Button */}
@@ -175,13 +239,13 @@ export default function BankTransferPaymentMethod() {
 
         {/* Upload and Continue Buttons Section */}
         <div className='flex gap-4 md:flex-row flex-col'>
-          <div className='w-[300px]'>
+          <div className='w-[400px]'>
             <Button
               label={selectedFile ? 'File Selected' : 'Upload Proof of Payment'}
               style={{ fontSize: "13px" }}
               image={<ArrowUp />}
               onClick={triggerFileSelect}
-              disabled={loading}
+              disabled={isLoading}
             />
             <p className={`${selectedFile ? 'text-green-500' : 'text-gray-700 text-sm font-[00] mt-1'}`}>
               {message}
@@ -197,26 +261,19 @@ export default function BankTransferPaymentMethod() {
 
           <div className='w-[300px] md:w-[200px]'>
             <Button
-              label={loading ? 'Processing...' : 'Continue'}
-              buttonVariant={selectedFile && !loading ? 'primary' : 'disabled'}
-              image={selectedFile && !loading ? <ArrowUp /> : <img src={disabledArrow} alt="disabled" />}
+              label={isLoading ? 'Processing...' : 'Continue'}
+              buttonVariant={selectedFile && !isLoading ? 'primary' : 'disabled'}
+              image={selectedFile && !isLoading ? <ArrowUp /> : <img src={disabledArrow} alt="disabled" />}
               onClick={handleContinue}
-              disabled={!selectedFile || loading}
+              disabled={!selectedFile || isLoading}
             />
           </div>
         </div>
       </div>
 
+      {/* Receipt Component - Shows transaction summary */}
       <div className='lg:col-span-4 col-span-12'>
-        <Receipt
-          value1={beneficiaryDetails?.accountName}
-          value2={beneficiaryDetails?.accountNumber}
-          value3={beneficiaryDetails?.bank}
-          value4={beneficiaryDetails?.narration}
-          label1={`Receiver ${conversion?.currencyTo || ''} Account Name`}
-          label2={`Receiver ${conversion?.currencyTo || ''} Account Number`}
-          label3={`Receiver ${conversion?.currencyTo || ''} Bank`}
-        />
+        <Receipt />
       </div>
 
       {showModal && (
@@ -225,7 +282,7 @@ export default function BankTransferPaymentMethod() {
           onCancel={() => setShowModal(false)}
           title='Enter Pin'
           message='Enter your transaction pin to validate the transaction'
-          loading={loading}
+          loading={isLoading}
         />
       )}
 

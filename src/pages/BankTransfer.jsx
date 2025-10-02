@@ -1,13 +1,14 @@
+// src/components/BankTransfer.js
 import React, { useEffect, useState } from 'react';
 import FormRow from '../Components/molecules/FormRow';
 import Button from '../Components/atoms/Button';
 import disabledArrow from "../assets/disabledarrow.png";
 import ArrowUp from '../Components/atoms/ArrowUp';
 import { useNavigate } from 'react-router-dom';
-import { useSwap } from '../Components/context/SwapContext';
+import { useSwap } from '../context/SwapContext';
 
 export default function BankTransfer() {
-  const { setBeneficiaryDetails, setDeliveryMethod } = useSwap();
+  const { setDeliveryMethod, updateConversion } = useSwap();
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     bank: '',
@@ -18,8 +19,8 @@ export default function BankTransfer() {
 
   useEffect(() => {
     // Set delivery method when component mounts
-    setDeliveryMethod('bank_transfer');
-  }, []); // Remove setDeliveryMethod from dependencies
+    setDeliveryMethod('bank-transfer');
+  }, [setDeliveryMethod]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -31,7 +32,15 @@ export default function BankTransfer() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    setBeneficiaryDetails(formData);
+    
+    // Save beneficiary details to context
+    updateConversion({
+      deliveryDetails: {
+        ...formData,
+        type: 'bank-transfer'
+      }
+    });
+    
     navigate('payment-method');
   }
 

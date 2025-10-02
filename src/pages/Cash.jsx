@@ -4,7 +4,7 @@ import Button from '../Components/atoms/Button'
 import disabledArrow from "../assets/disabledarrow.png"
 import ArrowUp from '../Components/atoms/ArrowUp';
 import { useNavigate } from 'react-router-dom';
-import { useSwap } from '../Components/context/SwapContext';
+import { useSwap } from '../context/SwapContext';
 
 export default function Cash() {
   const { setCashDetails, setDeliveryMethod } = useSwap();

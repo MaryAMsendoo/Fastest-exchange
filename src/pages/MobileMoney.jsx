@@ -6,7 +6,7 @@ import Button from "../Components/atoms/Button";
 import ArrowUp from '../Components/atoms/ArrowUp';
 import disabledArrow from "../assets/disabledarrow.png";
 import { useNavigate } from 'react-router-dom';
-import { useSwap } from '../Components/context/SwapContext'; 
+import { useSwap } from '../context/SwapContext'; 
 
 const MobileMoney = () => {
   const [selectedNetwork, setSelectedNetwork] = useState('mtn');

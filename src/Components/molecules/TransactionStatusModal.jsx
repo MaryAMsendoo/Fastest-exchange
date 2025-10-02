@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import avatar from "../../assets/avater.png";
 import exchangeSymbol from "../../assets/exchangesymbol.png";
-import { useSwap } from '../../Components/context/SwapContext'; // Use SwapContext instead
+import { useSwap } from '../../context/SwapContext'; // Use SwapContext instead
 
 // Progress Bar Component (extracted for reusability)
 const TransactionProgressBar = ({ currentStep = 1, steps = 3, stepLabels }) => {
