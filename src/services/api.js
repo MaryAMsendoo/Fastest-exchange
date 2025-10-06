@@ -2,9 +2,10 @@ import axios from "axios";
 import { toast } from "react-toastify";
 import { refreshToken } from "./endPoints";
 
+
 // Create Axios instance with base URL, timeout, and cookie support
 const api = axios.create({
-  baseURL: process.env.BASE_URL,
+  baseURL: import.meta.env.VITE_API_BASE_URL,
   timeout: 10000,
   withCredentials: true, // ensures cookies are sent with requests
    maxRedirects: 0,
