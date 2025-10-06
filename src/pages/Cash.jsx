@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import FormRow from '../Components/molecules/FormRow'
 import Button from '../Components/atoms/Button'
 import disabledArrow from "../assets/disabledarrow.png"
@@ -7,7 +7,8 @@ import { useNavigate } from 'react-router-dom';
 import { useSwap } from '../context/SwapContext';
 
 export default function Cash() {
-  const { setCashDetails, setDeliveryMethod } = useSwap();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { setDeliveryMethod, updateConversion, conversion } = useSwap();
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     receiverName: '',
@@ -16,49 +17,75 @@ export default function Cash() {
     additionalInstructions: ''
   });
 
-  // Create specific change handlers for each field
-  const handleReceiverNameChange = (e) => {
-    setFormData(prev => ({ ...prev, receiverName: e.target.value }));
-  };
-
-  const handleReceiverPhoneChange = (e) => {
-    setFormData(prev => ({ ...prev, receiverPhone: e.target.value }));
-  };
-
-  const handlePickupLocationChange = (e) => {
-    setFormData(prev => ({ ...prev, pickupLocation: e.target.value }));
-  };
-
-  const handleAdditionalInstructionsChange = (e) => {
-    setFormData(prev => ({ ...prev, additionalInstructions: e.target.value }));
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    console.log('Submitting form data:', formData);
-    
-    // Set both delivery method and cash details together
+  // Set delivery method when component mounts
+  useEffect(() => {
     setDeliveryMethod('cash');
-    setCashDetails(formData);
+  }, [setDeliveryMethod]);
+
+  // Debug state updates
+  useEffect(() => {
+    console.log('📊 Cash - Current deliveryDetails:', conversion.deliveryDetails);
+  }, [conversion.deliveryDetails]);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData({
+      ...formData,
+      [name]: value
+    });
+  };
+
+  // In Cash.js - Update handleSubmit with additional safety
+const handleSubmit = async (e) => {
+  e.preventDefault();
+  
+  if (isSubmitting) return; // Prevent double submission
+  
+  setIsSubmitting(true);
+  
+  try {
+    console.log('💾 Saving cash pickup details:', formData);
     
-    // Navigate after a short delay to ensure state is updated
-    setTimeout(() => {
-      navigate('payment-method'); // Relative path since we're already in cash route
-    }, 50);
+    // Save to SwapContext using updateConversion
+    updateConversion({
+      deliveryDetails: {
+        ...formData,
+        type: 'cash'
+      }
+    });
+
+    // ✅ Wait for state to update (React state updates are asynchronous)
+    await new Promise(resolve => setTimeout(resolve, 150));
+    
+    // ✅ Additional safety check - verify data was saved
+    if (conversion.deliveryDetails?.receiverName === formData.receiverName) {
+      console.log('✅ State update verified, navigating...');
+      navigate('payment-method');
+    } else {
+      console.log('🔄 State not updated yet, waiting...');
+      // Wait a bit more and try again
+      await new Promise(resolve => setTimeout(resolve, 100));
+      navigate('payment-method');
+    }
+  } catch (error) {
+    console.error('Error submitting form:', error);
+  } finally {
+    setIsSubmitting(false);
   }
+}
 
   // Check if all required fields are filled
   const isFormValid = formData.receiverName && formData.receiverPhone && formData.pickupLocation;
 
   return (
-    <div className='md:pt-2 px-[2.5%] overflow-x-hidden relative'>
+    <div className='md:pt-2 pt-10 px-[2.5%] overflow-x-hidden relative'>
       <div className='flex justify-between'>
         <div>
           <h2 className='text-[var(--primary-color)] text-[1.5rem] font-[700]'>Cash Pickup</h2>
           <p className='text-gray-600 text-[.9rem] '>Input Beneficiary Details</p>
         </div>
         {/* receivers information card */}
-        <div className='bg-pink-50 w-[200px] font-[600] rounded p-2 text-sm absolute right-0 top-0'>
+        <div className='bg-pink-50 w-[200px] font-[600] rounded p-2 mt-5 text-sm absolute right-0 top-0'>
           <p><span className='text-[var(--secondary-color)]'> Receivers will contact our agent to receive cash via: </span> hello@fastest.exchange <span className='text-[var(--secondary-color)]'>or Call:</span> +256780433930</p>
         </div>
       </div>
@@ -111,11 +138,11 @@ export default function Cash() {
 
           <div className='md:w-[180px] w-[200px]'>
             <Button
-              label='Continue'
-              buttonVariant={isFormValid ? 'primary' : 'disabled'}
-              image={!isFormValid ? <img src={disabledArrow} alt="arrow" className='w-4 h-4' /> : <ArrowUp />}
+              label={isSubmitting ? 'Saving...' : 'Continue'}
+              buttonVariant={isFormValid && !isSubmitting ? 'primary' : 'disabled'}
+              image={!isFormValid || isSubmitting ? <img src={disabledArrow} alt="arrow" className='w-4 h-4' /> : <ArrowUp />}
               type="submit"
-              disabled={!isFormValid}
+              disabled={!isFormValid || isSubmitting}
             />
           </div>
         </form>

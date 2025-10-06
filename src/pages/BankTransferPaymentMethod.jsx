@@ -18,7 +18,9 @@ export default function BankTransferPaymentMethod() {
     conversion,
     updateConversion,
     setPaymentMethod,
-    loading
+    createSwap, // ✅ Added createSwap from context
+    loading,
+    validateSwapForSubmission // ✅ Added this missing function
   } = useSwap();
 
   const [copiedField, setCopiedField] = useState('');
@@ -27,34 +29,37 @@ export default function BankTransferPaymentMethod() {
   const [showModal, setShowModal] = useState(false);
   const [showTransactionStatus, setShowTransactionStatus] = useState(false);
   const [isValidating, setIsValidating] = useState(true);
+  const [isUploading, setIsUploading] = useState(false);
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
 
-  // Use the usePost hook for PIN verification (NEW ENDPOINT NEEDED)
-  const { mutate: verifyPin, loading: pinVerificationLoading } = usePost('/auth/verify-pin');
-  
-  // Use the existing swap endpoint
-  const { mutate: createSwap, loading: swapCreationLoading } = usePost('/swap');
-
-  // Validation function
-  const validateSwapData = () => {
-    return (
-      conversion?.amountSent > 0 &&
-      conversion?.currencyFrom &&
-      conversion?.currencyTo &&
-      conversion?.deliveryDetails?.bank &&
-      conversion?.deliveryDetails?.accountNumber &&
-      conversion?.deliveryDetails?.accountName
-    );
-  };
+  // Set payment method when component mounts
+  useEffect(() => {
+    setPaymentMethod('bank-transfer');
+  }, [setPaymentMethod]);
 
   // Check if user has completed previous steps
   useEffect(() => {
     const checkValidation = () => {
       setIsValidating(true);
       
-      if (!validateSwapData()) {
-        toast.error("Please complete the swap details first");
+      console.log('🔍 Bank Transfer Payment Validation Debug:', {
+        deliveryMethod: conversion.deliveryMethod,
+        deliveryDetails: conversion.deliveryDetails,
+        amountSent: conversion.amountSent,
+        rate: conversion.rate
+      });
+      
+      const validation = validateSwapForSubmission();
+      console.log('🔍 Validation result:', validation);
+      
+      if (!validation.isValid) {
+        console.log('❌ Validation errors:', validation.errors);
+        console.log('🔄 Context data lost, redirecting to swap page...');
+        
+        toast.error("Session expired. Please start over from the swap page.");
+        
+        // ✅ Redirect to main swap page
         navigate('/dashboard/swap', { 
           replace: true
         });
@@ -65,12 +70,7 @@ export default function BankTransferPaymentMethod() {
     };
 
     checkValidation();
-  }, [navigate, conversion]);
-
-  // Set payment method when component mounts
-  useEffect(() => {
-    setPaymentMethod('bank-transfer');
-  }, [setPaymentMethod]);
+  }, [navigate, validateSwapForSubmission, conversion]);
 
   const handleCopy = (fieldKey, text) => {
     navigator.clipboard.writeText(text)
@@ -80,90 +80,80 @@ export default function BankTransferPaymentMethod() {
       });
   };
 
-  const handleFileChange = (e) => {
+  const handleFileChange = async (e) => {
     const file = e.target.files[0];
     if (file) {
-      const allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
-      if (!allowedTypes.includes(file.type)) {
-        setMessage('Only PDF and JPG/PNG files are allowed');
-        return;
-      }
-
-      if (file.size > 5 * 1024 * 1024) {
-        setMessage('File size must be less than 5MB');
-        return;
-      }
-
-      setSelectedFile(file);
-      setMessage('Uploaded successfully');
+      setIsUploading(true);
       
-      // Save payment proof to context
-      updateConversion({
-        paymentProof: file,
-        paymentProofName: file.name
-      });
+      try {
+        const allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
+        if (!allowedTypes.includes(file.type)) {
+          setMessage('Only PDF and JPG/PNG files are allowed');
+          setIsUploading(false);
+          return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+          setMessage('File size must be less than 5MB');
+          setIsUploading(false);
+          return;
+        }
+
+        setSelectedFile(file);
+        setMessage('Uploaded successfully');
+        
+        console.log('📁 File selected:', file.name, file.size, file.type);
+        
+        // ✅ Save payment proof to context with a small delay to ensure update
+        updateConversion({
+          paymentProof: file,
+          paymentProofName: file.name
+        });
+
+        // ✅ Wait for context update to complete
+        await new Promise(resolve => setTimeout(resolve, 100));
+        
+        console.log('✅ File saved to context');
+        
+      } catch (error) {
+        console.error('Error uploading file:', error);
+        setMessage('Error uploading file');
+        toast.error('Failed to upload file');
+      } finally {
+        setIsUploading(false);
+      }
     }
   };
 
-  const triggerFileSelect = () => fileInputRef.current.click();
+  const triggerFileSelect = () => {
+    if (!isUploading) {
+      fileInputRef.current.click();
+    }
+  };
 
   const handleContinue = () => {
     if (selectedFile) {
+      console.log('📁 Continuing with file:', selectedFile.name);
       setShowModal(true);
+    } else {
+      toast.error('Please upload a proof of payment first');
     }
   }
 
   const handlePinEntered = async (pin) => {
     try {
-      // Step 1: Verify the PIN first (using the new endpoint)
-      await verifyPin({
-        pin: pin,
-        transactionType: 'swap',
-        amount: conversion.amountSent,
-        currencyFrom: conversion.currencyFrom,
-        currencyTo: conversion.currencyTo
-      });
-
-      // Step 2: If PIN verification succeeds, create the swap using existing endpoint
-      const swapData = {
-        amountSent: conversion.amountSent,
-        currencyFrom: conversion.currencyFrom,
-        currencyTo: conversion.currencyTo,
-        rate: conversion.rate,
-        amountToReceive: conversion.amountToReceive,
-        deliveryDetails: conversion.deliveryDetails,
-        paymentMethod: 'bank-transfer',
-        paymentProof: conversion.paymentProof, // File handling might need FormData
-        transactionPin: pin // Include the verified PIN
-      };
-
-      // Use the existing swap endpoint
-      const swapResult = await createSwap(swapData);
-      
-      console.log('Swap created successfully:', swapResult);
-      
-      // Show success status
-      setShowModal(false);
-      setShowTransactionStatus(true);
-      
-      toast.success('Swap transaction completed successfully!');
-      
-    } catch (error) {
-      console.error('Transaction failed:', error);
-      
-      // Handle specific error cases
-      if (error.response?.status === 401) {
-        toast.error('Invalid PIN. Please try again.');
-      } else if (error.response?.status === 400) {
-        const errorMessage = error.response?.data?.message || 'Invalid request';
-        toast.error(errorMessage);
-      } else if (error.response?.status === 429) {
-        toast.error('Too many failed attempts. Please try again later.');
-      } else {
-        toast.error('Transaction failed. Please try again.');
+      // ✅ Check if file is still available before proceeding
+      if (!conversion.paymentProof && !selectedFile) {
+        toast.error('Payment proof is required');
+        return;
       }
       
-      throw error;
+      // Use the createSwap function from SwapContext instead of usePost
+      await createSwap(pin);
+      setShowModal(false);
+      setShowTransactionStatus(true);
+    } catch (error) {
+      // Error handled in createSwap
     }
   };
 
@@ -173,7 +163,7 @@ export default function BankTransferPaymentMethod() {
   }
 
   // Combined loading state
-  const isLoading = pinVerificationLoading || swapCreationLoading;
+  const isLoading = loading || isUploading;
 
   // Show loading while validating
   if (isValidating) {
@@ -189,8 +179,7 @@ export default function BankTransferPaymentMethod() {
 
   return (
     <div className='grid grid-cols-12 gap-y-3'>
-      {/* ... (rest of your JSX remains the same) ... */}
-      <div className='lg:col-span-8 col-span-12 text-[var(--primary-color)] text-[.9rem] mt-10 mb-9 font-[600] flex gap-y-6 flex-col'>
+      <div className='lg:col-span-8 col-span-12 text-[var(--primary-color)] text-[.9rem] mt-10 mb- font-[600] flex gap-y-1 flex-col'>
         <h5>Account Details</h5>
 
         {/* Bank Field with Copy Button */}
@@ -239,16 +228,16 @@ export default function BankTransferPaymentMethod() {
 
         {/* Upload and Continue Buttons Section */}
         <div className='flex gap-4 md:flex-row flex-col'>
-          <div className='w-[400px]'>
+          <div className='md:w-md w-full'>
             <Button
-              label={selectedFile ? 'File Selected' : 'Upload Proof of Payment'}
+              label={isUploading ? 'Uploading...' : (selectedFile ? 'File Selected' : 'Upload Proof of Payment')}
               style={{ fontSize: "13px" }}
-              image={<ArrowUp />}
+              image={isUploading ? null : <ArrowUp />}
               onClick={triggerFileSelect}
-              disabled={isLoading}
+              disabled={isLoading || isUploading}
             />
-            <p className={`${selectedFile ? 'text-green-500' : 'text-gray-700 text-sm font-[00] mt-1'}`}>
-              {message}
+            <p className={`${selectedFile ? 'text-green-500' : isUploading ? 'text-blue-500' : 'text-gray-700 text-sm font-[00] mt-1'}`}>
+              {isUploading ? 'Uploading...' : message}
             </p>
             <input
               type="file"
@@ -256,16 +245,17 @@ export default function BankTransferPaymentMethod() {
               style={{ display: 'none' }}
               onChange={handleFileChange}
               accept=".pdf,.jpg,.jpeg,.png"
+              disabled={isUploading}
             />
           </div>
 
-          <div className='w-[300px] md:w-[200px]'>
+          <div className='w-[300px]'>
             <Button
               label={isLoading ? 'Processing...' : 'Continue'}
-              buttonVariant={selectedFile && !isLoading ? 'primary' : 'disabled'}
-              image={selectedFile && !isLoading ? <ArrowUp /> : <img src={disabledArrow} alt="disabled" />}
+              buttonVariant={selectedFile && !isLoading && !isUploading ? 'primary' : 'disabled'}
+              image={selectedFile && !isLoading && !isUploading ? <ArrowUp /> : <img src={disabledArrow} alt="disabled" />}
               onClick={handleContinue}
-              disabled={!selectedFile || isLoading}
+              disabled={!selectedFile || isLoading || isUploading}
             />
           </div>
         </div>

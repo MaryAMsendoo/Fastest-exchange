@@ -1,3 +1,4 @@
+// src/components/CashPaymentMethod.js
 import React, { useState, useEffect } from "react";
 import Receipt from "../Components/molecules/Receipt";
 import Label from "../Components/atoms/Label";
@@ -16,21 +17,41 @@ export default function CashPaymentMethod() {
   const navigate = useNavigate();
   
   const { 
-    cashDetails, 
+    setPaymentMethod,
     createSwap, 
     loading, 
-    validateSwapData,
+    validateSwapForSubmission,
     conversion 
   } = useSwap();
+
+  // Set payment method when component mounts
+  useEffect(() => {
+    setPaymentMethod('cash');
+  }, [setPaymentMethod]);
 
   // Check if user has completed previous steps
   useEffect(() => {
     const checkValidation = () => {
       setIsValidating(true);
       
-      if (!validateSwapData()) {
-        toast.error("Please complete the cash pickup details first");
-        navigate('/dashboard/swap/delivery-method/cash', { 
+      console.log('🔍 Cash Payment Validation Debug:', {
+        deliveryMethod: conversion.deliveryMethod,
+        deliveryDetails: conversion.deliveryDetails,
+        amountSent: conversion.amountSent,
+        rate: conversion.rate
+      });
+      
+      const validation = validateSwapForSubmission();
+      console.log('🔍 Validation result:', validation);
+      
+      if (!validation.isValid) {
+        console.log('❌ Validation errors:', validation.errors);
+        console.log('🔄 Context data lost, redirecting to swap page...');
+        
+        toast.error("Session expired. Please start over from the swap page.");
+        
+        // ✅ Redirect to main swap page instead of just going back
+        navigate('/dashboard/swap', { 
           replace: true
         });
         return;
@@ -40,7 +61,7 @@ export default function CashPaymentMethod() {
     };
 
     checkValidation();
-  }, [validateSwapData, navigate]);
+  }, [navigate, validateSwapForSubmission, conversion]);
 
   const handlePinEntered = async (pin) => {
     try {
@@ -70,66 +91,53 @@ export default function CashPaymentMethod() {
   }
 
   return (
-    <div>
-      <div className="grid grid-cols-12 gap-4">
-        <div className="lg:col-span-8 col-span-12 pt-4">
-          <div className="flex flex-col gap-4 text-[var(--primary-color)] font-[600] text-[.8rem]">
-            <h5>How to complete cash pickup</h5>
+    <div className='grid grid-cols-12 gap-y-3'>
+      <div className='lg:col-span-8 col-span-12 text-[var(--primary-color)] text-[.9rem] mt-6 mb-9 font-[600] flex gap-y-6 flex-col'>
+        <h5>How to complete cash pickup</h5>
 
-            <div>
-              <Label text="Step 1" />
-              <p>
-                <span className="text-[var(--secondary-color)]">
-                  Contact our agent to arrange cash pickup via:{" "}
-                </span>{" "}
-                hello@fastest.exchange{" "}
-                <span className="text-[var(--secondary-color)]">
-                  or Call:
-                </span>{" "}
-                +256780433930
-              </p>
-            </div>
-
-            <div>
-              <Label text="Step 2" />
-              <p>
-                Provide the transaction reference number to our agent
-              </p>
-            </div>
-
-            <div>
-              <Label text="Step 3" />
-              <p>
-                Receiver must present valid ID for verification at pickup
-              </p>
-            </div>
-
-            {/* Continue Button */}
-            <div className="w-[300px] md:w-[200px]">
-              <Button
-                label={loading ? 'Processing...' : 'Complete Transaction'}
-                buttonVariant="primary"
-                image={!loading && <ArrowUp />}
-                onClick={() => setShowModal(true)}
-                disabled={loading}
-              />
-            </div>
-          </div>
+        <div>
+          <Label text="Step 1" />
+          <p>
+            <span className="text-[var(--secondary-color)]">
+              Contact our agent to arrange cash pickup via:{" "}
+            </span>{" "}
+            hello@fastest.exchange{" "}
+            <span className="text-[var(--secondary-color)]">
+              or Call:
+            </span>{" "}
+            +256780433930
+          </p>
         </div>
 
-        {/* receipt section */}
-        <div className="lg:col-span-4 col-span-12">
-          <Receipt
-            value1={cashDetails?.receiverName}
-            value2={cashDetails?.receiverPhone}
-            value3={cashDetails?.pickupLocation}
-            value4={cashDetails?.additionalInstructions}
-            label1={`Receiver's Name`}
-            label2={`Receiver's Phone`}
-            label3={`Pickup Location`}
-            label4={`Instructions`}
+        <div>
+          <Label text="Step 2" />
+          <p>
+            Provide the transaction reference number to our agent
+          </p>
+        </div>
+
+        <div>
+          <Label text="Step 3" />
+          <p>
+            Receiver must present valid ID for verification at pickup
+          </p>
+        </div>
+
+        {/* Continue Button */}
+        <div className="w-[300px]">
+          <Button
+            label={loading ? 'Processing...' : 'Complete Transaction'}
+            buttonVariant="primary"
+            image={!loading && <ArrowUp />}
+            onClick={() => setShowModal(true)}
+            disabled={loading}
           />
         </div>
+      </div>
+
+      {/* Receipt Component */}
+      <div className="lg:col-span-4 col-span-12">
+        <Receipt />
       </div>
 
       {showModal && (

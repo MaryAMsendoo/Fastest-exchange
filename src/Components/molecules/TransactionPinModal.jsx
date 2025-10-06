@@ -2,24 +2,17 @@ import React, { useState, useEffect, useRef } from 'react';
 import Button from '../atoms/Button';
 import ArrowUp from '../atoms/ArrowUp';
 import Pin from './Pin';
-import { useUser } from '../auth/UserContext';
 
 export default function TransactionPinModal({ 
     title, 
     message, 
     onContinue, 
     onCancel,
-    maxAttempts = 3,
     loading = false
 }) {
     const [pinInput, setPinInput] = useState('');
     const [errorMessage, setErrorMessage] = useState('');
-    const [attempts, setAttempts] = useState(0);
-    const [isLocked, setIsLocked] = useState(false);
-    const [lockTime, setLockTime] = useState(0);
     const pinRef = useRef(null);
-
-    const { user } = useUser();
     const isPinComplete = pinInput.length === 4;
 
     // Focus pin input on mount
@@ -29,63 +22,23 @@ export default function TransactionPinModal({
         }
     }, []);
 
-    // Handle lock timer
-    useEffect(() => {
-        let timer;
-        if (isLocked && lockTime > 0) {
-            timer = setInterval(() => {
-                setLockTime(prev => prev - 1);
-            }, 1000);
-        } else if (lockTime === 0 && isLocked) {
-            setIsLocked(false);
-            setAttempts(0);
-            setErrorMessage('');
-        }
-
-        return () => clearInterval(timer);
-    }, [isLocked, lockTime]);
-
     const handleContinue = () => {
-        if (isLocked) {
-            setErrorMessage(`Please wait ${lockTime} seconds before trying again`);
+        if (!isPinComplete) {
+            setErrorMessage('Please enter a 4-digit PIN');
             return;
         }
 
-        if (!user?.pin) {
-            setErrorMessage('No PIN found. Please create a PIN first.');
-            setPinInput("");
-            return;
-        }
-
-        if (pinInput !== user.pin) {
-            const newAttempts = attempts + 1;
-            setAttempts(newAttempts);
-            
-            if (newAttempts >= maxAttempts) {
-                setIsLocked(true);
-                setLockTime(30); // 30 seconds lock
-                setErrorMessage('Too many failed attempts. Please wait 30 seconds.');
-            } else {
-                setErrorMessage(`Incorrect PIN. ${maxAttempts - newAttempts} attempts remaining.`);
-            }
-            
-            setPinInput("");
-            return;
-        }
-
-        // Correct PIN
+        // Clear any previous errors
+        setErrorMessage('');
+        
+        // Just pass the PIN to parent component - backend will handle verification
         onContinue(pinInput);
     };
 
     const handleCancel = () => {
         setPinInput("");
         setErrorMessage("");
-        setAttempts(0);
         onCancel();
-    };
-
-    const formatTime = (seconds) => {
-        return `${seconds} second${seconds !== 1 ? 's' : ''}`;
     };
 
     return (
@@ -109,7 +62,7 @@ export default function TransactionPinModal({
                         secure={true}
                         value={pinInput}
                         onChange={setPinInput}
-                        disabled={isLocked || loading}
+                        disabled={loading}
                         autoFocus={true}
                     />
                 </div>
@@ -119,16 +72,8 @@ export default function TransactionPinModal({
                     <div className='text-center'>
                         <p className='text-sm text-red-600 font-medium px-4 py-2 bg-red-50 rounded-lg'>
                             {errorMessage}
-                            {isLocked && ` (${formatTime(lockTime)})`}
                         </p>
                     </div>
-                )}
-
-                {/* Attempts Counter */}
-                {attempts > 0 && !isLocked && (
-                    <p className='text-xs text-gray-500 text-center'>
-                        Attempts: {attempts}/{maxAttempts}
-                    </p>
                 )}
 
                 {/* Action Buttons */}
@@ -137,7 +82,7 @@ export default function TransactionPinModal({
                         label={loading ? 'Verifying...' : 'Continue'} 
                         image={!loading && <ArrowUp />}
                         onClick={handleContinue}
-                        disabled={!isPinComplete || isLocked || loading}
+                        disabled={!isPinComplete || loading}
                         loading={loading}
                         className="flex-1"
                     />
@@ -152,7 +97,7 @@ export default function TransactionPinModal({
 
                 {/* Security Notice */}
                 <div className='text-xs text-gray-500 text-center pt-2 border-t border-gray-100'>
-                    <p>Your PIN is never stored on our servers</p>
+                    <p>Your PIN is securely verified by our system</p>
                 </div>
             </div>
         </div>

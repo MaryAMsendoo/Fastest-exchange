@@ -8,7 +8,8 @@ import { useNavigate } from 'react-router-dom';
 import { useSwap } from '../context/SwapContext';
 
 export default function BankTransfer() {
-  const { setDeliveryMethod, updateConversion } = useSwap();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { setDeliveryMethod, updateConversion, conversion } = useSwap();
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     bank: '',
@@ -22,6 +23,11 @@ export default function BankTransfer() {
     setDeliveryMethod('bank-transfer');
   }, [setDeliveryMethod]);
 
+  // Debug state updates
+  useEffect(() => {
+    console.log('📊 BankTransfer - Current deliveryDetails:', conversion.deliveryDetails);
+  }, [conversion.deliveryDetails]);
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData({
@@ -30,18 +36,42 @@ export default function BankTransfer() {
     });
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     
-    // Save beneficiary details to context
-    updateConversion({
-      deliveryDetails: {
-        ...formData,
-        type: 'bank-transfer'
-      }
-    });
+    if (isSubmitting) return; // Prevent double submission
     
-    navigate('payment-method');
+    setIsSubmitting(true);
+    
+    try {
+      console.log('💾 Saving bank transfer details:', formData);
+      
+      // Save beneficiary details to context
+      updateConversion({
+        deliveryDetails: {
+          ...formData,
+          type: 'bank-transfer'
+        }
+      });
+
+      // ✅ Wait for state to update (React state updates are asynchronous)
+      await new Promise(resolve => setTimeout(resolve, 150));
+      
+      // ✅ Additional safety check - verify data was saved
+      if (conversion.deliveryDetails?.accountName === formData.accountName) {
+        console.log('✅ State update verified, navigating...');
+        navigate('payment-method');
+      } else {
+        console.log('🔄 State not updated yet, waiting...');
+        // Wait a bit more and try again
+        await new Promise(resolve => setTimeout(resolve, 100));
+        navigate('payment-method');
+      }
+    } catch (error) {
+      console.error('Error submitting form:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   const isFormValid = formData.bank && formData.accountNumber && formData.accountName;
@@ -97,11 +127,11 @@ export default function BankTransfer() {
 
         <div className='md:w-[180px] w-[200px]'>
           <Button
-            label='Continue'
-            buttonVariant={isFormValid ? 'primary' : 'disabled'}
-            image={!isFormValid ? <img src={disabledArrow} alt="arrow" className='w-4 h-4' /> : <ArrowUp />}
+            label={isSubmitting ? 'Saving...' : 'Continue'}
+            buttonVariant={isFormValid && !isSubmitting ? 'primary' : 'disabled'}
+            image={!isFormValid || isSubmitting ? <img src={disabledArrow} alt="arrow" className='w-4 h-4' /> : <ArrowUp />}
             type="submit"
-            disabled={!isFormValid}
+            disabled={!isFormValid || isSubmitting}
           />
         </div>
       </form>

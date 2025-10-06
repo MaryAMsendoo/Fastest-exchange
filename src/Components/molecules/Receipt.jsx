@@ -21,8 +21,83 @@ export default function Receipt() {
   const receivingCurrency = conversion?.currencyTo || '';
   const deliveryDetails = conversion?.deliveryDetails || {};
 
+  // Get dynamic labels and values based on delivery method
+  const getDeliveryFields = () => {
+    switch (conversion?.deliveryMethod) {
+      case 'bank-transfer':
+        return [
+          { 
+            label: `Receiver ${receivingCurrency} Account Name`, 
+            value: deliveryDetails.accountName || 'N/A' 
+          },
+          { 
+            label: `Receiver ${receivingCurrency} Account Number`, 
+            value: deliveryDetails.accountNumber || 'N/A' 
+          },
+          { 
+            label: `Receiver ${receivingCurrency} Bank`, 
+            value: deliveryDetails.bank || 'N/A' 
+          },
+          { 
+            label: 'Narration', 
+            value: deliveryDetails.narration || 'No narration' 
+          }
+        ];
+      
+      case 'mobile-money':
+        const networkMap = {
+          'mtn': 'MTN Mobile Money',
+          'airtel': 'Airtel Money'
+        };
+        return [
+          { 
+            label: `Receiver ${receivingCurrency} MOMO Name`, 
+            value: deliveryDetails.name || 'N/A' 
+          },
+          { 
+            label: `Receiver ${receivingCurrency} MOMO Number`, 
+            value: deliveryDetails.number || 'N/A' 
+          },
+          { 
+            label: `Receiver ${receivingCurrency} MOMO Network`, 
+            value: networkMap[deliveryDetails.network] || deliveryDetails.network || 'N/A' 
+          },
+          { 
+            label: 'Narration', 
+            value: deliveryDetails.narration || 'No narration' 
+          }
+        ];
+      
+      case 'cash':
+        return [
+          { 
+            label: 'Pickup Location', 
+            value: deliveryDetails.location || 'N/A' 
+          },
+          { 
+            label: 'Recipient Name', 
+            value: deliveryDetails.recipientName || 'N/A' 
+          },
+          { 
+            label: 'Additional Info', 
+            value: deliveryDetails.additionalInfo || 'No additional info' 
+          }
+        ];
+      
+      default:
+        return [
+          { 
+            label: 'Delivery Details', 
+            value: 'Not configured' 
+          }
+        ];
+    }
+  };
+
+  const deliveryFields = getDeliveryFields();
+
   return (
-    <div className='bg-gray-100 p-4 mt-26 z-50 relative md:-top-30'>
+    <div className='bg-gray-100 p-4 mt-26 z-10 relative md:-top-30'>
       <div className='flex flex-col gap-y-2'>
         <h5 className='text-[var(--primary-color)] text-[.9rem] font-[600]'>Transaction Summary</h5>
         <p className='text-gray-500 text-[.8rem]'>Please confirm your order details</p>
@@ -45,22 +120,17 @@ export default function Receipt() {
             <span className='text-gray-500 text-[.8rem]'>Fastest By Gandaria</span>
           </div>
 
-          <div>
-            <Label text={`Receiver ${receivingCurrency} Account Name`} className='font-[600]' style={{ color: 'var(--primary-color)' }} />
-            <span className='text-gray-500 text-[.8rem]'>{deliveryDetails.accountName || 'N/A'}</span>
-          </div>
-          <div>
-            <Label text={`Receiver ${receivingCurrency} Account Number`} className='font-[600]' style={{ color: 'var(--primary-color)' }} />
-            <span className='text-gray-500 text-[.8rem]'>{deliveryDetails.accountNumber || 'N/A'}</span>
-          </div>
-          <div>
-            <Label text={`Receiver ${receivingCurrency} Bank`} className='font-[600]' style={{ color: 'var(--primary-color)' }} />
-            <span className='text-gray-500 text-[.8rem]'>{deliveryDetails.bank || 'N/A'}</span>
-          </div>
-          <div>
-            <Label text='Narration' className='font-[600]' style={{ color: 'var(--primary-color)' }} />
-            <span className='text-gray-500 text-[.8rem]'>{deliveryDetails.narration || 'No narration'}</span>
-          </div>
+          {/* Dynamically render delivery fields */}
+          {deliveryFields.map((field, index) => (
+            <div key={index}>
+              <Label 
+                text={field.label} 
+                className='font-[600]' 
+                style={{ color: 'var(--primary-color)' }} 
+              />
+              <span className='text-gray-500 text-[.8rem]'>{field.value}</span>
+            </div>
+          ))}
 
           <Button label='Edit Details' buttonVariant='secondary' onClick={handleEdit} />
         </div>

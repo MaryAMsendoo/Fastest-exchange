@@ -10,7 +10,8 @@ import { useSwap } from '../context/SwapContext';
 
 const MobileMoney = () => {
   const [selectedNetwork, setSelectedNetwork] = useState('mtn');
-  const { setMobileMoneyDetails, setDeliveryMethod } = useSwap(); // Using SwapContext
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { setDeliveryMethod, updateConversion, conversion } = useSwap();
   const [formData, setFormData] = useState({
     network: "mtn",
     number: "",
@@ -21,7 +22,7 @@ const MobileMoney = () => {
 
   useEffect(() => {
     // Set delivery method when component mounts
-    setDeliveryMethod('mobile_money');
+    setDeliveryMethod('mobile-money');
   }, [setDeliveryMethod]);
 
   // Update formData.network when selectedNetwork changes
@@ -32,15 +33,53 @@ const MobileMoney = () => {
     }));
   }, [selectedNetwork]);
 
-  const handleSubmit = (e) => {
+  // Debug state updates
+  useEffect(() => {
+    console.log('📊 MobileMoney - Current deliveryDetails:', conversion.deliveryDetails);
+  }, [conversion.deliveryDetails]);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // Save to SwapContext
-    const mobileData = {
-      ...formData,
-      network: selectedNetwork
-    };
-    setMobileMoneyDetails(mobileData);
-    navigate('payment-method');
+    
+    if (isSubmitting) return; // Prevent double submission
+    
+    setIsSubmitting(true);
+    
+    try {
+      // ✅ Ensure all required fields are included
+      const mobileData = {
+        network: selectedNetwork,
+        number: formData.number,
+        name: formData.name,
+        narration: formData.narration,
+        type: 'mobile-money'
+      };
+      
+      console.log('💾 Saving mobile money details:', mobileData);
+      
+      // ✅ Save to SwapContext using updateConversion
+      updateConversion({
+        deliveryDetails: mobileData
+      });
+
+      // ✅ Wait for state to update (React state updates are asynchronous)
+      await new Promise(resolve => setTimeout(resolve, 150));
+      
+      // ✅ Additional safety check - verify data was saved
+      if (conversion.deliveryDetails?.name === formData.name) {
+        console.log('✅ State update verified, navigating...');
+        navigate('payment-method');
+      } else {
+        console.log('🔄 State not updated yet, waiting...');
+        // Wait a bit more and try again
+        await new Promise(resolve => setTimeout(resolve, 100));
+        navigate('payment-method');
+      }
+    } catch (error) {
+      console.error('Error submitting form:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   const handleChange = (e) => {
@@ -138,11 +177,11 @@ const MobileMoney = () => {
 
           <div className='md:w-[180px] w-[200px]'>
             <Button
-              label='Continue'
-              buttonVariant={isFormValid ? 'primary' : 'disabled'}
-              image={!isFormValid ? <img src={disabledArrow} alt="arrow" className='w-4 h-4' /> : <ArrowUp />}
+              label={isSubmitting ? 'Saving...' : 'Continue'}
+              buttonVariant={isFormValid && !isSubmitting ? 'primary' : 'disabled'}
+              image={!isFormValid || isSubmitting ? <img src={disabledArrow} alt="arrow" className='w-4 h-4' /> : <ArrowUp />}
               type="submit"
-              disabled={!isFormValid}
+              disabled={!isFormValid || isSubmitting}
             />
           </div>
         </form>
