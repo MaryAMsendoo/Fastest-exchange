@@ -1,6 +1,5 @@
-import React, { createContext, useState, useContext } from "react";
-import api from "../../services/api";
-import { useNavigate } from "react-router-dom";
+import React, { createContext, useState, useContext, useCallback } from "react";
+import api, { TokenManager } from "../../services/api";
 
 const UserContext = createContext();
 
@@ -9,23 +8,8 @@ export const UserProvider = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const normalizeUser = (rawUser) => {
-    if (!rawUser) return null;
-
-    return {
-      id: rawUser.id || 0,
-      email: rawUser.email || "",
-      firstName: rawUser.firstName || rawUser.first_name || "",
-      lastName: rawUser.lastName || rawUser.last_name || "",
-      isVerified: rawUser.isVerified || rawUser.isKycVerified || rawUser.verified || false,
-      isProfileComplete: rawUser.isProfileComplete || rawUser.profileComplete || false,
-      isPasswordSet: rawUser.isPasswordSet || rawUser.passwordSet || false,
-      isPinSet: rawUser.isPinSet || rawUser.pinSet || false,
-      isAdmin: rawUser.isAdmin || rawUser.admin || false,
-    };
-  };
-
-  const fetchUser = async (email) => {
+  const fetchUser = useCallback(async (email) => {
+    setLoading(true);
     try {
       console.log("Fetching user with email:", email);
 
@@ -43,9 +27,9 @@ export const UserProvider = ({ children }) => {
 
       // Handle the actual response structure from your backend
       if (res.data?.user) {
-        const normalizedUser = normalizeUser(res.data.user);
         setUser(res.data);
         setIsAuthenticated(true);
+        TokenManager.setUserEmail(email);
         return res.data;
       } else {
         console.warn("User fetch successful but no user data found:", res.data);
@@ -68,23 +52,29 @@ export const UserProvider = ({ children }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [setLoading, setUser, setIsAuthenticated]);
 
-  const login = (userData) => {
-    fetchUser(userData.email);
+  const login = useCallback((userData) => {
+    if (userData) {
+      setUser(userData);
+      if (userData.email) {
+        TokenManager.setUserEmail(userData.email);
+      }
+    }
     setIsAuthenticated(true);
-  };
+  }, [setUser, setIsAuthenticated]);
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     try {
       await api.post("/auth/logout");
     } catch (err) {
       console.warn("Logout request failed");
     } finally {
+      TokenManager.clear();
       setUser(null);
       setIsAuthenticated(false);
     }
-  };
+  }, [setUser, setIsAuthenticated]);
 
   const value = {
     user,

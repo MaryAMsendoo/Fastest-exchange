@@ -52,6 +52,7 @@ export default function Login() {
       if (result.access) {
         // Store the access token first
         TokenManager.setAccessToken(result.access);
+        TokenManager.setUserEmail(email);
 
         try {
           // fetch user using email
