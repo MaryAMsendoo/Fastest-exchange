@@ -14,6 +14,33 @@ const api = axios.create({
 let isRefreshing = false;
 let failedQueue = [];
 
+const ACCESS_TOKEN_KEY = "fastest_exchange_access_token";
+
+const isBrowser = () => typeof window !== "undefined";
+
+const getStoredToken = () => {
+  if (!isBrowser()) return null;
+  try {
+    return localStorage.getItem(ACCESS_TOKEN_KEY);
+  } catch (error) {
+    console.warn("Unable to access localStorage for token retrieval", error);
+    return null;
+  }
+};
+
+const persistToken = (token) => {
+  if (!isBrowser()) return;
+  try {
+    if (token) {
+      localStorage.setItem(ACCESS_TOKEN_KEY, token);
+    } else {
+      localStorage.removeItem(ACCESS_TOKEN_KEY);
+    }
+  } catch (error) {
+    console.warn("Unable to persist access token", error);
+  }
+};
+
 const processQueue = (error, token = null) => {
   failedQueue.forEach(prom => {
     if (error) {
@@ -27,25 +54,36 @@ const processQueue = (error, token = null) => {
 
 // Token Manager (Memory Storage Only) 
 export const TokenManager = {
-  accessToken: null, // stored only in memory
+  accessToken: getStoredToken(),
 
   getAccessToken: () => {
+    if (!TokenManager.accessToken) {
+      TokenManager.accessToken = getStoredToken();
+    }
     return TokenManager.accessToken;
   },
 
   setAccessToken: (accessToken) => {
     TokenManager.accessToken = accessToken;
+    persistToken(accessToken);
   },
 
   // Added removeToken method and kept clear for backward compatibility
   removeToken: () => {
     TokenManager.accessToken = null;
+    persistToken(null);
   },
 
   clear: () => {
     TokenManager.accessToken = null;
+    persistToken(null);
   },
 };
+
+const initialToken = TokenManager.getAccessToken();
+if (initialToken) {
+  api.defaults.headers.Authorization = `Bearer ${initialToken}`;
+}
 
 // Helper function to check if token is expired
 const isTokenExpired = (token) => {
@@ -102,6 +140,7 @@ api.interceptors.response.use(
         const res = await refreshToken();
 
         const newAccess = res.data.access;
+        console.log("Token refreshed", newAccess);
         TokenManager.setAccessToken(newAccess);
 
         api.defaults.headers.Authorization = `Bearer ${newAccess}`;
