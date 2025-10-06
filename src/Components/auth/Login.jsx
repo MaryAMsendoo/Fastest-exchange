@@ -16,7 +16,7 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [success, setSuccess] = useState("");
   const [localError, setLocalError] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false); // Local loading state
+  const [isSubmitting, setIsSubmitting] = useState(false); 
   const navigate = useNavigate();
 
   const { login, fetchUser } = useUser();
