@@ -12,7 +12,7 @@ export default function BankTransfer() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { setDeliveryMethod, updateConversion, conversion } = useSwap();
   const navigate = useNavigate();
-  
+
   const [formData, setFormData] = useState({
     bank: '',
     accountNumber: '',
@@ -20,11 +20,11 @@ export default function BankTransfer() {
     narration: ''
   });
 
-  // Use useGet hook to fetch banks 
-  const { data: banksData, loading: loadingBanks, error: bankError, refetch: refetchBanks } = useGet(
+  // Use useGet hook to fetch banks
+  const { data: banksData, loading: loadingBanks, error: bankError } = useGet(
     '/banks/',
     {},
-    [],
+    [], 
     { manual: false } // Auto-fetch on mount
   );
 
@@ -33,17 +33,16 @@ export default function BankTransfer() {
     setDeliveryMethod('bank-transfer');
   }, [setDeliveryMethod]);
 
-  // Debug state updates
-  useEffect(() => {
-    console.log('BankTransfer - Current deliveryDetails:', conversion.deliveryDetails);
-  }, [conversion.deliveryDetails]);
 
-  // Log banks data for debugging
-  // useEffect(() => {
-  //   if (banksData) {
-  //     console.log('Banks data loaded from API:', banksData);
-  //   }
-  // }, [banksData]);
+
+  // Helper function to extract banks array from the actual API structure
+  const getBanksArray = () => {
+    if (!banksData) return [];
+    
+      return banksData.raw_data.data.data.bankList;
+  };
+
+  const banksArray = getBanksArray();
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -55,29 +54,29 @@ export default function BankTransfer() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     if (isSubmitting) return; // Prevent double submission
-    
+
     setIsSubmitting(true);
-    
+
     try {
       console.log('Saving bank transfer details:', formData);
-      
-      // Get selected bank name for display - matches the API structure: [{ name: "Access Bank", code: "044" }]
-      const selectedBank = banksData?.find(bank => bank.code === formData.bank);
-      
+
+      // Get selected bank name for display - using bankCode and bankName
+      const selectedBank = banksArray.find(bank => bank.bankCode === formData.bank);
+
       // Save beneficiary details to context
       updateConversion({
         deliveryDetails: {
           ...formData,
-          bankName: selectedBank?.name || formData.bank,
+          bankName: selectedBank?.bankName || formData.bank,
           type: 'bank-transfer'
         }
       });
 
       // Wait for state to update
       await new Promise(resolve => setTimeout(resolve, 150));
-      
+
       // Additional safety check - verify data was saved
       if (conversion.deliveryDetails?.accountName === formData.accountName) {
         console.log('State update verified, navigating...');
@@ -107,7 +106,7 @@ export default function BankTransfer() {
           <label htmlFor="bank" className="text-[1rem] font-medium text-gray-600">
             Bank
           </label>
-          
+
           <select
             id="bank"
             name="bank"
@@ -120,47 +119,24 @@ export default function BankTransfer() {
             <option value="">
               {loadingBanks ? 'Loading banks...' : bankError ? 'Failed to load banks' : 'Select Bank'}
             </option>
-            
-            {/* Direct mapping from API response: [{ name: "Access Bank", code: "044" }] */}
-            {banksData?.map((bank) => (
-              <option 
-                key={bank.code} 
-                value={bank.code}
+
+            {/* Safe mapping using banksArray with correct property names */}
+            {banksArray.map((bank) => (
+              <option
+                key={bank.bankCode}
+                value={bank.bankCode}
               >
-                {bank.name}
+                {bank.bankName}
               </option>
             ))}
           </select>
-          
-          {/* Loading and Error States */}
-          {loadingBanks && (
-            <p className="text-blue-600 text-sm flex items-center gap-2">
-              <span className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></span>
-              Loading banks...
-            </p>
-          )}
-          
+
           {bankError && (
             <div className="flex flex-col gap-2">
               <p className="text-red-500 text-sm">
                 {bankError.includes('500') ? 'Bank service temporarily unavailable' : bankError}
               </p>
-              <button
-                type="button"
-                onClick={refetchBanks}
-                className="text-blue-600 text-sm underline hover:text-blue-700 self-start"
-                disabled={loadingBanks}
-              >
-                {loadingBanks ? 'Retrying...' : 'Retry'}
-              </button>
             </div>
-          )}
-
-          {/* Show loaded banks count */}
-          {banksData && banksData.length > 0 && (
-            <p className="text-xs text-gray-500">
-              Loaded {banksData.length} banks
-            </p>
           )}
         </div>
 
