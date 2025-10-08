@@ -10,6 +10,7 @@ import { useUser } from "../auth/UserContext";
 import usePost from "../../hooks/usePost";
 import Loading from "../atoms/Loading";
 import { TokenManager } from "../../services/api";
+import { toast } from "react-toastify";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -62,7 +63,7 @@ export default function Login() {
           if (userData) {
             login(userData);
             setPassword("");
-            setSuccess(result.message || "Login successful!");
+            toast.success(result.message || "Login successful!");
 
             setTimeout(() => {
               setSuccess("");
@@ -70,16 +71,16 @@ export default function Login() {
             }, 2000);
           } else {
             // If fetchUser returns null/undefined but doesn't throw
-            setLocalError("Unable to retrieve user data. Please try again.");
+            toast.error("Unable to retrieve user data. Please try again.");
             TokenManager.removeToken(); // Clear the token since user fetch failed
           }
         } catch (fetchError) {
           console.error("Failed to fetch user data:", fetchError);
-          setLocalError("Unable to retrieve user data. Please try again.");
+          toast.error("Unable to retrieve user data. Please try again.");
           TokenManager.removeToken(); // Clear the token since user fetch failed
         }
       } else {
-        setLocalError("Login failed: missing access token.");
+        toast.error("Login failed: missing access token.");
       }
     } catch (err) {
       console.error("Login error:", err);
