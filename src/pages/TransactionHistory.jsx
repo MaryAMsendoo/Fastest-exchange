@@ -281,19 +281,19 @@ export default function TransactionHistory() {
                   className="rounded border-gray-300"
                 />
               </th> */}
-              <th className="text-left py-3 px-4 font-[600] text-gray-700">
+              <th className="text-left py-3 px-4 font-[600] text-black-700">
                 Reason
               </th>
-              <th className="text-left py-3 px-4 font-[600] text-gray-700">
+              <th className="text-left py-3 px-4 font-[600] text-black-700">
                 Beneficiary
               </th>
-              <th className="text-left py-3 px-4 font-[600] text-gray-700">
+              <th className="text-left py-3 px-4 font-[600] text-black-700">
                 Amount
               </th>
-              <th className="text-left py-3 px-4 font-[600] text-gray-700">
+              <th className="text-left py-3 px-4 font-[600] text-black-700">
                 Date
               </th>
-              <th className="text-left py-3 px-4 font-[600] text-gray-700">
+              <th className="text-left py-3 px-4 font-[600] text-black-700">
                 Status
               </th>
             </tr>
