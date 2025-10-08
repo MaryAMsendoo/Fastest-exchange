@@ -102,15 +102,29 @@ export default function TransferDetailsCard({
   const receiveCurrency = conversion.currencyTo;
 
   const [initialized, setInitialized] = useState(false);
+  const [inputValue, setInputValue] = useState('');
 
   // Initialize on component mount
+useEffect(() => {
+  const init = async () => {
+    await initialize();
+    setInitialized(true);
+    
+    // Set default amount after initialization
+    setInputValue('1');
+    calculateConversionDebounced(1, sendCurrency, receiveCurrency);
+  };
+  init();
+}, [initialize]);
+
+  // Sync input value with context amount
   useEffect(() => {
-    const init = async () => {
-      await initialize();
-      setInitialized(true);
-    };
-    init();
-  }, [initialize]);
+    if (sendAmount > 0) {
+      setInputValue(formatInputValue(sendAmount.toString()));
+    } else {
+      setInputValue('');
+    }
+  }, [sendAmount]);
 
   // Clear error when currencies change
   useEffect(() => {
@@ -154,9 +168,52 @@ export default function TransferDetailsCard({
     }
   };
 
-  // Handle amount change
+  // Validate input to accept only numbers and decimal point
+  const validateNumberInput = (value) => {
+    // Allow empty value
+    if (value === '') return true;
+    
+    const numberRegex = /^(\d+)?([.]?\d{0,2})?$/;
+    return numberRegex.test(value);
+  };
+
+  // Format input value for display
+  const formatInputValue = (value) => {
+    if (!value || value === '') return '';
+    
+    // Remove any non-digit characters except decimal point
+    const cleanValue = value.replace(/[^\d.]/g, '');
+    
+    // Split integer and decimal parts
+    const parts = cleanValue.split('.');
+    const integerPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    
+    if (parts.length > 1) {
+      return `${integerPart}.${parts[1]}`;
+    }
+    
+    return integerPart;
+  };
+
+  // Parse input value to number
+  const parseInputValue = (value) => {
+    if (!value || value === '') return 0;
+    
+    // Remove commas and convert to number
+    const numberValue = value.replace(/,/g, '');
+    return parseFloat(numberValue) || 0;
+  };
+
+  // Handle amount change with validation
   const handleAmountChange = (value) => {
-    const amount = parseFloat(value) || 0;
+    // Validate input
+    if (!validateNumberInput(value)) {
+      return;
+    }
+
+    setInputValue(value);
+    
+    const amount = parseInputValue(value);
     
     if (amount > 0) {
       calculateConversionDebounced(amount, sendCurrency, receiveCurrency);
@@ -169,6 +226,14 @@ export default function TransferDetailsCard({
         fees: 0,
         totalAmount: 0
       });
+    }
+  };
+
+  // Handle final input formatting
+  const handleInputBlur = () => {
+    if (inputValue && inputValue !== '') {
+      const formattedValue = formatInputValue(inputValue);
+      setInputValue(formattedValue);
     }
   };
 
@@ -235,14 +300,14 @@ export default function TransferDetailsCard({
         <div className="text-[1rem] font-[600] text-gray-600 mb-3">You are Sending</div>
         <div className="flex items-center gap-2 mb-4 flex-wrap">
           <input
-            type="number"
-            value={sendAmount}
+            type="text"
+            value={inputValue}
             onChange={(e) => handleAmountChange(e.target.value)}
+            onBlur={handleInputBlur}
             className="text-3xl font-[500] text-gray-900 bg-transparent border-none outline-none flex-1 min-w-[0]"
-            min="0"
-            step="0.01"
             placeholder="0.00"
             disabled={loading}
+            inputMode="decimal"
           />
           <CurrencySelector
             currency={sendCurrency}
@@ -251,7 +316,7 @@ export default function TransferDetailsCard({
             disabled={loading}
           />
         </div>
-        {sendAmount <= 0 && (
+        {sendAmount <= 0 && inputValue !== '' && (
           <p className="text-red-500 text-sm mt-1">Please enter an amount greater than 0</p>
         )}
       </div>
