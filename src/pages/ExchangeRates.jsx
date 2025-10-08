@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { exchangeRateService } from '../services/exchangeRateService';
 import Loading from '../components/atoms/Loading';
 import ExchangeRateModal from '../components/molecules/ExchangeRateModal';
+import { getCurrencyIcon } from '../utils/currencyIcons';
 
 export default function ExchangeRates() {
   const [rates, setRates] = useState([]);
@@ -10,6 +11,29 @@ export default function ExchangeRates() {
   const [error, setError] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedRate, setSelectedRate] = useState(null);
+
+  const renderCurrencyCell = (currency) => {
+    const trimmed = currency?.trim() || '';
+    const normalized = trimmed.toUpperCase();
+    const icon = getCurrencyIcon(normalized);
+
+    return (
+      <div className="flex items-center gap-2">
+        {icon ? (
+          <img
+            src={icon}
+            alt={`${normalized} icon`}
+            className="w-6 h-6 rounded-full"
+          />
+        ) : (
+          <div className="w-6 h-6 rounded-full bg-gray-200 flex items-center justify-center text-xs font-semibold text-gray-600">
+            {normalized.slice(0, 1) || '?'}
+          </div>
+        )}
+        <span className="text-sm font-medium text-black-400">{trimmed || 'N/A'}</span>
+      </div>
+    );
+  };
 
   useEffect(() => {
     const fetchRates = async () => {
@@ -62,12 +86,12 @@ export default function ExchangeRates() {
   };
 
   if (loading) return <Loading />;
-  
+
   if (error) return (
     <div className="p-4">
       <div className="bg-red-100 w-full flex justify-between items-center flex-row border border-red-400 text-red-700 px-4 py-3 rounded">
         <p>Failed to load exchange rates: {error}</p>
-        <button 
+        <button
           onClick={refetch}
           className="px-4 py-1 bg-red-600 text-white text-sm rounded hover:bg-red-700"
         >
@@ -78,13 +102,13 @@ export default function ExchangeRates() {
   );
 
   return (
-    <div className='px-[2%] py-[3%]'>
+    <div className='px-[2%] py-[5%]'>
       <div>
-        <h2 className='text-[var(--primary-color)] text-[1.5rem] font-[700] mb-2'>Exchange Rates</h2>
-        <p className='text-gray-600 text-[.9rem] mb-8'>
+        <h2 className='text-[var(--primary-color)] text-4xl font-bold mb-2'>Exchange Rates</h2>
+        <p className='text-gray-400 text-[.9rem] mb-8'>
           These are our current exchange rates which may vary depending on the market.
         </p>
-        
+
         {rates.length === 0 ? (
           <div className="bg-yellow-100 border border-yellow-400 text-yellow-700 px-4 py-3 rounded">
             <p>No exchange rates available</p>
@@ -94,28 +118,28 @@ export default function ExchangeRates() {
             <table className="w-full min-w-[600px]">
               <thead>
                 <tr className="bg-gray-50 font-bold">
-                  <th className="px-6 py-4 text-left text-sm text-gray-700">From</th>
-                  <th className="px-6 py-4 text-left text-sm text-gray-700">To</th>
-                  <th className="px-6 py-4 text-left text-sm text-gray-700">Rate</th>
-                  <th className="px-6 py-4 text-left text-sm text-gray-700">Rate (Low Amount)</th>
-                  <th className="px-6 py-4 text-left text-sm text-gray-700">Low Amount Limit</th>
+                  <th className="px-6 py-4 text-left text-sm text-black-700">From</th>
+                  <th className="px-6 py-4 text-left text-sm text-black-700">To</th>
+                  <th className="px-6 py-4 text-left text-sm text-black-700">Rate</th>
+                  <th className="px-6 py-4 text-left text-sm text-black-700">Rate (Low Amount)</th>
+                  <th className="px-6 py-4 text-left text-sm text-black-700">Low Amount Limit</th>
                 </tr>
               </thead>
               <tbody>
                 {rates.map((rate, index) => (
-                  <tr 
-                    key={rate.id || index} 
+                  <tr
+                    key={rate.id || index}
                     className={`${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} hover:bg-gray-100 cursor-pointer transition-colors duration-150`}
                     onClick={() => handleRowClick(rate, index)}
                   >
                     <td className="px-6 py-4">
-                      <span className="text-sm font-medium text-gray-900">{rate.currency_from}</span>
+                      {renderCurrencyCell(rate.currency_from)}
                     </td>
                     <td className="px-6 py-4">
-                      <span className="text-sm font-medium text-gray-900">{rate.currency_to}</span>
+                      {renderCurrencyCell(rate.currency_to)}
                     </td>
                     <td className="px-6 py-4">
-                      <span className="text-sm font-medium text-gray-900">
+                      <span className="text-sm font-medium text-black-400">
                         {parseFloat(rate.rate || 0).toLocaleString(undefined, {
                           minimumFractionDigits: 2,
                           maximumFractionDigits: 6
@@ -123,7 +147,7 @@ export default function ExchangeRates() {
                       </span>
                     </td>
                     <td className="px-6 py-4">
-                      <span className="text-sm text-gray-600">
+                      <span className="text-sm text-black-600">
                         {rate.low_amount ? parseFloat(rate.low_amount).toLocaleString(undefined, {
                           minimumFractionDigits: 2,
                           maximumFractionDigits: 6
@@ -131,7 +155,7 @@ export default function ExchangeRates() {
                       </span>
                     </td>
                     <td className="px-6 py-4">
-                      <span className="text-sm text-gray-600">
+                      <span className="text-sm text-black-600">
                         {rate.low_amount_limit ? parseFloat(rate.low_amount_limit).toLocaleString(undefined, {
                           minimumFractionDigits: 2,
                           maximumFractionDigits: 2
@@ -148,8 +172,9 @@ export default function ExchangeRates() {
 
       {/* Exchange Rate Modal */}
       {isModalOpen && selectedRate && (
-        <ExchangeRateModal 
-          heading={`Exchange rate for ${selectedRate.from} to ${selectedRate.to}`}
+        <ExchangeRateModal
+          heading={`Exchange rate for`}
+          currencyText={`${selectedRate.from} to ${selectedRate.to}`}
           selectedRate={selectedRate}
           closeModal={closeModal}
         />

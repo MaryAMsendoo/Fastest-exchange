@@ -90,6 +90,7 @@ export default function CreateNewPassword() {
           <Modal
             title="Password Change Successful!"
             message="Kindly use this new password subsequently."
+            onClose={() => setShowModal(false)}
             onContinue={handleModalContinue}
           />
         )}

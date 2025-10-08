@@ -51,10 +51,14 @@ export default function Profile() {
     <div className="flex justify-between rounded border border-[#DAE0FD] p-2">
       <div className="flex gap-4">
         <div className="md:h-[65px] md:w-[65px] h-[50px] w-[50px] rounded-full bg-[#DAE0FD] flex items-center justify-center">
-          <img src={avater} alt="profile" />
+          <img
+            src={avater}
+            alt="profile"
+            
+          />
         </div>
         <div className="md:pt-3 pt-1 text-[#555D68]">
-          <p className="text-[1rem] font-[500] flex gap-x-1">
+          <p className="text-[1.1rem] font-[700] flex gap-x-1">
             <span>{displayName}</span>
             {user && (
               <span>
@@ -66,7 +70,7 @@ export default function Profile() {
               </span>
             )}
           </p>
-          <p className="text-[.8rem]">
+          <p className="text-[.8rem] text-gray-500">
             {displayCity}, {displayCountry}
           </p>
         </div>
