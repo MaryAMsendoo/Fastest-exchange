@@ -3,16 +3,16 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Button from '../atoms/Button';
 import ArrowUp from '../atoms/ArrowUp';
-import usdFlag from "../../assets/USD.png";
-import ugxFlag from "../../assets/uga.png";
+import usdFlag from "../../assets/usdl.png";
+import ugxFlag from "../../assets/ugxl.png";
 import nigerianFlag from "../../assets/NG.png";
 import swapSymbol from "../../assets/swapsymbol.png";
 import { useSwap } from '../../context/SwapContext';
 
 const countries = {
-  USD: { flag: <img src={usdFlag} alt="US" />, name: 'United States', symbol: 'USD' },
-  UGX: { flag: <img src={ugxFlag} alt='UGX' />, name: 'Uganda', symbol: 'UGX' },
-  NGN: { flag: <img src={nigerianFlag} alt='NGN' />, name: 'Nigeria', symbol: 'NGN' },
+  USD: { flag: <img src={usdFlag} alt="US" className='w-9'/>, name: 'United States', symbol: 'USD' },
+  UGX: { flag: <img src={ugxFlag} alt='UGX' className='w-9'/>, name: 'Uganda', symbol: 'UGX' },
+  NGN: { flag: <img src={nigerianFlag} alt='NGN' className='w-9'/>, name: 'Nigeria', symbol: 'NGN' },
 };
 
 function CurrencySelector({
@@ -35,9 +35,9 @@ function CurrencySelector({
 
   if (disabled) {
     return (
-      <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-lg px-6 p4-2">
+      <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-full px-6 p4-2">
         <span className="text-lg">{currentCountry?.flag}</span>
-        <span className="text-sm font-medium text-gray-700">{currency}</span>
+        <span className="text-[1rem] font-medium text-gray-700">{currency}</span>
       </div>
     );
   }
@@ -46,11 +46,11 @@ function CurrencySelector({
     <div className="relative">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 bg-white border border-gray-200 rounded-lg px-6 py-4 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1"
+        className="flex items-center gap-2 bg-white border border-gray-200 rounded-full px-6 py-3 text-[1.3rem] font-[600] text-[#555D68] hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1"
         disabled={disabled}
       >
-        <span className="text-lg">{currentCountry?.flag}</span>
-        <span>{currency}</span>
+        <span className="">{currentCountry?.flag}</span>
+        <span className=''>{currency}</span>
         <svg
           className={`w-4 h-4 transition-transform ${isOpen ? 'rotate-180' : ''}`}
           fill="none"
@@ -232,7 +232,7 @@ export default function TransferDetailsCard({
 
       {/* You are Sending */}
       <div className="mb-6 bg-gray-100 rounded-lg p-4">
-        <div className="text-sm text-gray-600 mb-3">You are Sending</div>
+        <div className="text-[1rem] font-[600] text-gray-600 mb-3">You are Sending</div>
         <div className="flex items-center gap-2 mb-4 flex-wrap">
           <input
             type="number"
@@ -275,10 +275,10 @@ export default function TransferDetailsCard({
               </div>
             ) : conversion.rate > 0 ? (
               <>
-                <div className="font-medium">Rate: 1 {sendCurrency} = {formatRate(conversion.rate)} {receiveCurrency}</div>
+                <div className="font-[600]"><span className='font-medium'>Rate: 1 </span>{sendCurrency} = {formatRate(conversion.rate)} {receiveCurrency}</div>
                 {conversion.fees > 0 && (
                   <div className="text-xs text-gray-500 mt-1">
-                    Fees: {formatAmount(conversion.fees)} {sendCurrency}
+                    Fees: <span className='font-[600]'>{formatAmount(conversion.fees)} {sendCurrency}</span>
                   </div>
                 )}
                 {conversion.provider && conversion.provider !== 'system' && (
@@ -296,7 +296,7 @@ export default function TransferDetailsCard({
 
       {/* Beneficiary will Receive */}
       <div className="bg-gray-100 rounded-lg p-4 mb-6">
-        <div className="text-sm text-gray-600 mb-2">Beneficiary will Receive</div>
+        <div className="text-[1rem] font-[600] text-gray-600 mb-2">Beneficiary will Receive</div>
         <div className="flex items-center justify-between">
           <div className="text-2xl font-[500] text-gray-900">
             {loading ? (
@@ -315,25 +315,10 @@ export default function TransferDetailsCard({
             disabled={loading}
           />
         </div>
-        {conversion.amountReceived > 0 && !loading && (
-          <div className="text-xs text-gray-500 mt-2">
-            Total before fees: {formatAmount(conversion.totalAmount)} {receiveCurrency}
-          </div>
-        )}
+       
       </div>
 
-      {/* Swap Summary */}
-      <div className="mb-6 p-4 bg-blue-50 rounded-lg">
-        <h3 className="font-semibold text-gray-700 mb-2">Swap Summary</h3>
-        <div className="grid grid-cols-2 gap-2 text-sm">
-          <div>You send: <span className="font-semibold">{formatAmount(conversion.amountSent)} {sendCurrency}</span></div>
-          <div>They receive: <span className="font-semibold">{formatAmount(conversion.amountReceived)} {receiveCurrency}</span></div>
-          <div>Exchange rate: <span className="font-semibold">1 {sendCurrency} = {formatRate(conversion.rate)} {receiveCurrency}</span></div>
-          <div>Fees: <span className="font-semibold">{formatAmount(conversion.fees)} {sendCurrency}</span></div>
-        </div>
-      </div>
-
-      <div className='md:w-md'>
+      <div className='md:w-[300px]'>
         <Button
           onClick={handleContinue}
           label={loading ? "Calculating..." : "Continue to Delivery"}
