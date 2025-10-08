@@ -18,7 +18,9 @@ export default function FormRow({
   labelVariant = 'default',
   required = false,
   inputProps = {},
-  formVariant = 'floating' // 'standard' | 'floating'
+  formVariant = 'floating', // 'standard' | 'floating'
+  labelClassName = '',
+  inputClassName = ''
 }) {
   const isFloating = formVariant === 'floating';
 
@@ -29,9 +31,9 @@ export default function FormRow({
         htmlFor={id}
         text={labelText}
         labelVariant={labelVariant}
-        className={isFloating
+        className={`${isFloating
           ? 'absolute top-[34px] text-sm transition-all pointer-events-none'
-          : ''}
+          : ''} ${labelClassName}`.trim()}
       />
       <Input
         id={id}
@@ -43,7 +45,7 @@ export default function FormRow({
         inputVariant={inputVariant}
         required={required}
         {...inputProps}
-        className={isFloating ? 'pl-[85px] pl-0' : ''}
+        className={`${isFloating ? 'pl-[85px] pl-0' : ''} ${inputClassName}`.trim()}
       />
 
     </div>
