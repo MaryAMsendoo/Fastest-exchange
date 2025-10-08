@@ -39,7 +39,7 @@ export const exchangeRateService = {
       return Array.from(currencies);
     } catch (error) {
       console.error('Error fetching supported currencies:', error);
-      return ['USD', 'UGX', 'NGN']; // Fallback currencies
+      return ['USD', 'UGX', 'NGN']; 
     }
   }
 };

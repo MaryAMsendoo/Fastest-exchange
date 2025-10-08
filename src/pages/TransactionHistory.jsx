@@ -1,6 +1,10 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { ChevronLeft, ChevronRight, Download, Search } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router-dom';
+import FlagNGN from '../assets/svg/ngn.svg';
+import FlagUSD from '../assets/svg/usd.svg';
+import FlagUGX from '../assets/svg/ugx.svg';
+import FlagXAF from '../assets/svg/xaf.svg';
 
 // Sample data
 const sampleTransactions = Array.from({ length: 87 }, (_, i) => ({
@@ -15,7 +19,6 @@ const sampleTransactions = Array.from({ length: 87 }, (_, i) => ({
 
 const TABS = ['All', 'Processing', 'Completed', 'Failed'];
 
-// Filter transactions based on status
 const filterTransactionsByStatus = (transactions, activeTab) => {
   switch (activeTab) {
     case 'Processing':
@@ -30,21 +33,52 @@ const filterTransactionsByStatus = (transactions, activeTab) => {
   }
 };
 
-// Country flag component
+const FLAG_ICONS = {
+  NG: FlagNGN,
+  NGN: FlagNGN,
+  US: FlagUSD,
+  USA: FlagUSD,
+  USD: FlagUSD,
+  CM: FlagXAF,
+  XAF: FlagXAF,
+  UG: FlagUGX,
+  UGA: FlagUGX,
+  UGX: FlagUGX,
+};
+
+const COUNTRY_NAMES = {
+  NG: 'Nigeria',
+  NGN: 'Nigeria',
+  US: 'United States',
+  USA: 'United States',
+  USD: 'United States',
+  CM: 'Cameroon',
+  XAF: 'Cameroon',
+  UG: 'Uganda',
+  UGA: 'Uganda',
+  UGX: 'Uganda',
+};
+
 function CountryFlag({ country }) {
-  const flags = {
-    NG: '🇳🇬',
-    US: '🇺🇸', 
-    CM: '🇨🇲',
-    GH: '🇬🇭'
-  };
-  
+  const normalizedCountry = country?.toUpperCase?.() || '';
+  const flagSrc = FLAG_ICONS[normalizedCountry];
+
+  if (!flagSrc) {
+    return <span className="text-lg mr-2">🌍</span>;
+  }
+
+  const altText = COUNTRY_NAMES[normalizedCountry] || normalizedCountry;
+
   return (
-    <span className="text-lg mr-2">{flags[country] || '🌍'}</span>
+    <img
+      src={flagSrc}
+      alt={`Flag of ${altText}`}
+      className="w-6 h-6 mr-2"
+      loading="lazy"
+    />
   );
 }
 
-// Status component
 function StatusBadge({ status }) {
   const getStatusStyle = (status) => {
     switch (status) {
