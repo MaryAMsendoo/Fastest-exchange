@@ -434,7 +434,6 @@ const createSwap = useCallback(async (transactionPin) => {
 }, [conversion]);
 
   // Validate if swap data is complete for submission
-  // In SwapContext.js - UPDATE the validateSwapForSubmission function
 const validateSwapForSubmission = useCallback(() => {
   const errors = [];
 

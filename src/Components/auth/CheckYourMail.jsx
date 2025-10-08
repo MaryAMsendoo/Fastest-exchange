@@ -7,6 +7,7 @@ import RegFooter from '../organisms/RegFooter';
 import Button from '../atoms/Button';
 import usePost from '../../hooks/usePost';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { toast } from 'react-toastify';
 
 
 export default function CheckYourMail() {
@@ -25,14 +26,14 @@ export default function CheckYourMail() {
 
   const handleResendMail = async () => {
     if (!email) {
-      setErr("Email not found. Please sign up again.");
+      toast.error("Email not found. Please sign up again.");
       setTimeout(() => navigate('/signup'), 3000);
       return;
     }
 
     try {
       const response = await mutate({ email });
-      setMessage("Verification email sent successfully!");
+      toast.success("Verification email sent successfully!");
       setErr('');
     } catch (error) {
       console.error("Error resending mail:", error);
@@ -46,8 +47,10 @@ export default function CheckYourMail() {
         <div className='relative pt-17'>
             <RegNavbar />
             <div className='grid md:grid-cols-2 gap-x-4'>
-                <SignUpTitle h1={h1} />
+               <div className='md:block hidden'>
+                 <SignUpTitle h1={h1} />
 
+               </div>
                 <div className='flex justify-left py-[10%] md:py-[3.5%] px-[10%]'>
                     <div>
                         <div className='w-[70px] py-4'>

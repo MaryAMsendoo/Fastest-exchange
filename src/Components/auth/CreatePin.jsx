@@ -9,6 +9,7 @@ import SignUpTitle from '../atoms/SignUpTitle';
 import { useUser } from './UserContext';
 import usePost from '../../hooks/usePost';
 import Loading from '../atoms/Loading';
+import { toast } from 'react-toastify';
 
 
 function CreatePin() {
@@ -65,7 +66,7 @@ function CreatePin() {
 
   const handleContinue = async () => {
     if (!isTokenValid) {
-      setError('Invalid verification. Please request a new verification link.');
+      toast.error('Invalid verification. Please request a new verification link.');
       return;
     }
 
@@ -96,9 +97,6 @@ function CreatePin() {
           pin: pin,
           pin_confirm: confirmPin
         };
-
-        console.log('Sending PIN payload:', payload);
-
         const response = await mutate(payload);
 
         setUser({
@@ -108,7 +106,7 @@ function CreatePin() {
           id: response.user?.id,
         });
 
-        setSuccess("PIN successfully created!");
+        toast.success("PIN successfully created!");
 
         setTimeout(() => {
           navigate("/login");
@@ -137,7 +135,7 @@ function CreatePin() {
           errorMsg = err.message;
         }
 
-        setError(errorMsg);
+        toast.error(errorMsg);
       }
     }
   };
@@ -153,7 +151,7 @@ function CreatePin() {
     <div className='relative pt-10'>
       <RegNavbar />
       <div className='grid md:grid-cols-2'>
-        <div>
+        <div className='md:block hidden'>
           <SignUpTitle h1={h1} />
         </div>
 
@@ -166,7 +164,7 @@ function CreatePin() {
                 <>Confirm <span className="text-[var(--secondary-color)]">PIN</span></>
               )}
             </h1>
-            <p className="text-[#555D68] font-[400] text-[1rem]">
+            <p className="text-[#555D68] font-[400] text-[1.2rem]">
               Enter a secure 4-digit code to always access the app
             </p>
             {/* {!isTokenValid && (

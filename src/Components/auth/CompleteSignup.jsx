@@ -12,6 +12,7 @@ import Button from '../atoms/Button';
 import { useUser } from './UserContext';
 import usePost from '../../hooks/usePost';
 import Loading from '../atoms/Loading';
+import { toast } from 'react-toastify';
 
 // Country mapping: display name to country code
 const countryNameToCode = {
@@ -159,7 +160,7 @@ export default function CompleteSignup() {
     try {
       const response = await mutate(payload);
 
-      setSuccessMessage("Signup completed successfully!");
+      toast.success("Signup completed successfully!");
 
       // console.log('API Response:', response);
       // console.log('Response user:', response.user);
@@ -201,7 +202,7 @@ export default function CompleteSignup() {
         }
       }
 
-      setErrors({ general: errorMsg });
+      toast.error({ general: errorMsg });
     }
   };
 

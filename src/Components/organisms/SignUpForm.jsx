@@ -6,6 +6,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import usePost from '../../hooks/usePost';
 import arrowrotate from '../../assets/arrowrotate.png';
 import Loading from '../atoms/Loading';
+import { toast } from 'react-toastify';
 
 // src/components/SignUpForm.js
 export default function SignUpForm() {
@@ -35,8 +36,10 @@ export default function SignUpForm() {
       console.log('Verification email sent:', result);
 
       localStorage.setItem('signup_email', email);
+      toast.success("Verification sent Successfully! ")
       navigate('/confirm-email', { state: { email } });
     } catch (err) {
+      toast.error(err.message);
       console.error('Email verification failed:', err.message);
     }
   };
@@ -48,10 +51,10 @@ export default function SignUpForm() {
     >
       <div className='flex gap-3 flex-col w-full'>
         <div className='text-center flex flex-col gap-2'>
-          <h2 className='text-[var(--primary-color)] font-[700] text-[1.5rem] md:text-[2.2rem]'>
+          <h2 className='text-[var(--primary-color)] font-[700] text-[2rem] md:text-[2.2rem]'>
             Sign <span className='text-[var(--secondary-color)]'>Up</span>
           </h2>
-          <p className='font-[500] text-[#515151] text-[1rem]'>
+          <p className='font-[500] text-[#515151] text-[1.2rem]'>
             Enter your email to get started
           </p>
         </div>
@@ -85,7 +88,7 @@ export default function SignUpForm() {
           disabled={loading}
         />
 
-        <p className='text-[1rem]'>Already have account? <NavLink to='/login' className='text-[var(--secondary-color)]'>Login</NavLink> </p>
+        <p className='text-[1.1rem]'>Already have account? <NavLink to='/login' className='text-[var(--secondary-color)]'>Login</NavLink> </p>
 
       </div>
     </form>

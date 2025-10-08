@@ -9,6 +9,7 @@ import RegFooter from '../organisms/RegFooter';
 import arrowright2 from "../../assets/arrowright2.png";
 import { useUser } from '../auth/UserContext';
 import usePost from '../../hooks/usePost';
+import { toast } from 'react-toastify';
 import Loading from '../atoms/Loading';
 
 export default function CreatePassword() {
@@ -30,7 +31,7 @@ export default function CreatePassword() {
     // Validate token and email on component mount
     useEffect(() => {
         if (!token || !email) {
-            setErrMessage("Invalid or missing verification link. Please check your email.");
+            toast.error("Invalid or missing verification link. Please check your email.");
             setIsTokenValid(false);
             
             // Redirect to signup after 3 seconds if token is missing
@@ -102,7 +103,7 @@ export default function CreatePassword() {
             if (response.message) {
                 setSuccessMessage(response.message);
             } else {
-                setSuccessMessage("Password set successfully!");
+                toast.success("Password set successfully!");
             }
 
             // Update user context
@@ -155,7 +156,7 @@ export default function CreatePassword() {
                 errorMsg = err.message;
             }
             
-            setErrMessage(errorMsg);
+            toast.error(errorMsg);
         }
     };
 
@@ -171,7 +172,10 @@ export default function CreatePassword() {
         <div className='relative pt-17'>
             <RegNavbar />
             <div className='grid md:grid-cols-2 gap-x-4'>
-                <SignUpTitle h1={h1} />
+                <div className='md:block hidden'>
+                                    <SignUpTitle h1={h1} />
+
+                </div>
                 <div className='flex justify-left flex-col gap-2 py-[10%] md:py-[4%] px-[10%]'>
                     <div>
                         <div className='w-[90px]'>

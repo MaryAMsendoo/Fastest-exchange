@@ -130,7 +130,7 @@ export default function Login() {
       {loading && <Loading />}
       
       <div className="grid md:grid-cols-2">
-        <div>
+        <div className="md:block hidden">
           <SignUpTitle h1={h1} />
         </div>
 
@@ -203,7 +203,7 @@ export default function Login() {
               disabled={loading}
             />
             
-            <p className='text-[1rem]'>
+            <p className='text-[1.1rem] mt-3'>
               Don't have account? <NavLink to='/' className='text-[var(--secondary-color)]'>Sign Up</NavLink>
             </p>
           </div>
