@@ -10,22 +10,25 @@ import { DeliveryProvider } from "./Components/auth/DeliveryContext";
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import AppInitializer from "./Components/utils/AppInitializer";
+import { ToastProvider } from "./context/ToastContext";
 
 // App.jsx assumes global providers are applied in main.jsx
 export default function App() {
   return (
     <div>
-      <ToastContainer position="top-right" autoClose={3000} />
-      <AppInitializer>
-        <DeliveryProvider>
-          <BrowserRouter>
-            <Routes>
-              <Route path="/*" element={<AuthRoutes />} />
-              <Route path="/dashboard/*" element={<DashboardRouting />} />
-            </Routes>
-          </BrowserRouter>
-        </DeliveryProvider>
-      </AppInitializer>
+      <ToastProvider>
+        <ToastContainer position="top-right" autoClose={3000} />
+        <AppInitializer>
+          <DeliveryProvider>
+            <BrowserRouter>
+              <Routes>
+                <Route path="/*" element={<AuthRoutes />} />
+                <Route path="/dashboard/*" element={<DashboardRouting />} />
+              </Routes>
+            </BrowserRouter>
+          </DeliveryProvider>
+        </AppInitializer>
+      </ToastProvider>
     </div>
   );
 }

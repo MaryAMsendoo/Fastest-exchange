@@ -8,20 +8,21 @@ import { NavLink, useNavigate } from "react-router-dom";
 import SignUpTitle from "../atoms/SignUpTitle";
 import { useUser } from "../auth/UserContext";
 import usePost from "../../hooks/usePost";
-import Loading from "../atoms/Loading";
 import { TokenManager } from "../../services/api";
-import { toast } from "react-toastify";
+import { useToast } from "../../context/ToastContext";
+import Loading from "../atoms/Loading";
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [success, setSuccess] = useState("");
   const [localError, setLocalError] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false); 
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
 
   const { login, fetchUser } = useUser();
   const { mutate, loading: hookLoading } = usePost("/auth/login");
+  const { addToast } = useToast();
 
   // Combined loading state
   const loading = isSubmitting || hookLoading;
@@ -63,7 +64,15 @@ export default function Login() {
           if (userData) {
             login(userData);
             setPassword("");
-            toast.success(result.message || "Login successful!");
+            // toast.success(result.message || "Login successful!");
+
+            addToast({
+              type: "success",
+              title: "Success!",
+              subTitle: result.message || "Login successful!",
+               position: 'top-right',
+            });
+
 
             setTimeout(() => {
               setSuccess("");
@@ -80,7 +89,14 @@ export default function Login() {
           TokenManager.removeToken(); // Clear the token since user fetch failed
         }
       } else {
-        toast.error("Login failed: missing access token.");
+        // toast.error("Login failed: missing access token.");
+        addToast({
+          type: "error",
+          title: "Error!",
+          subTitle: result.message || "Login successful!",
+           position: 'bottom-right',
+        });
+
       }
     } catch (err) {
       console.error("Login error:", err);
@@ -125,10 +141,10 @@ export default function Login() {
   return (
     <div className="relative pt-10">
       <RegNavbar />
-      
+
       {/* Show Loading component when submitting */}
       {loading && <Loading />}
-      
+
       <div className="grid md:grid-cols-2">
         <div className="md:block hidden">
           <SignUpTitle h1={h1} />
@@ -202,7 +218,7 @@ export default function Login() {
               className="mt-5 w-full md:mb-4"
               disabled={loading}
             />
-            
+
             <p className='text-[1.1rem] mt-3'>
               Don't have account? <NavLink to='/' className='text-[var(--secondary-color)]'>Sign Up</NavLink>
             </p>

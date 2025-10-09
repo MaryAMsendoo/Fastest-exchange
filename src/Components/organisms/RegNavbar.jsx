@@ -57,12 +57,14 @@ export default function RegNavbar() {
             <div className='pb-2 border-b border-gray-100'>
               <LanguageDropdown />
             </div>
-            <NavLink to='/login' className='block' onClick={() => setIsMobileMenuOpen(false)}>
+            <div className='flex gap-2 justify-between'>
+            <NavLink to='/login' className='block w-md border-2 border-gray-300 rounded-lg' onClick={() => setIsMobileMenuOpen(false)}>
               <Button buttonVariant='login' label='Login' className='w-full' />
             </NavLink>
-            <NavLink to='/' className='block' onClick={() => setIsMobileMenuOpen(false)}>
+            <NavLink to='/' className='block w-md' onClick={() => setIsMobileMenuOpen(false)}>
               <Button buttonVariant='primary' label='Register' className='w-full' />
             </NavLink>
+            </div>
           </div>
         </div>
       )}

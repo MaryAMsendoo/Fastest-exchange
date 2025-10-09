@@ -363,7 +363,7 @@ const createSwap = useCallback(async (transactionPin) => {
       throw new Error('Transaction PIN is required');
     }
 
-    // ✅ USE DIRECT API CALL IN CONTEXT (not usePost hook)
+    // USE DIRECT API CALL IN CONTEXT (not usePost hook)
     const pinData = {
       pin: transactionPin,
       transactionType: 'swap',
@@ -372,11 +372,11 @@ const createSwap = useCallback(async (transactionPin) => {
       currencyTo: conversion.currencyTo
     };
 
-    console.log('🔐 Verifying PIN...', pinData);
+    console.log('Verifying PIN...', pinData);
     await api.post('/verify-pin', pinData);
-    console.log('✅ PIN verified successfully');
+    console.log('PIN verified successfully');
 
-    // ✅ CONTINUE WITH SWAP CREATION (PIN verified)
+    // CONTINUE WITH SWAP CREATION (PIN verified)
     const swapData = {
       amount_sent: conversion.amountSent,
       currency_from: conversion.currencyFrom,
@@ -449,7 +449,7 @@ const validateSwapForSubmission = useCallback(() => {
     errors.push('Delivery method not selected');
   }
 
-  // ✅ ADD VALIDATION FOR DIFFERENT DELIVERY METHODS
+  // ADD VALIDATION FOR DIFFERENT DELIVERY METHODS
   if (conversion.deliveryMethod === 'bank-transfer') {
     if (!conversion.deliveryDetails?.bank) {
       errors.push('Bank name is required');
@@ -462,7 +462,7 @@ const validateSwapForSubmission = useCallback(() => {
     }
   }
 
-  // ✅ ADD VALIDATION FOR MOBILE MONEY
+  // ADD VALIDATION FOR MOBILE MONEY
   if (conversion.deliveryMethod === 'mobile-money') {
     if (!conversion.deliveryDetails?.network) {
       errors.push('Mobile network is required');
@@ -475,7 +475,7 @@ const validateSwapForSubmission = useCallback(() => {
     }
   }
 
-  // ✅ ADD VALIDATION FOR CASH (if you have it)
+  // ADD VALIDATION FOR CASH (if you have it)
   if (conversion.deliveryMethod === 'cash') {
   if (!conversion.deliveryDetails?.receiverName) {
     errors.push('Receiver name is required');

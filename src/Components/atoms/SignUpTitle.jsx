@@ -11,7 +11,7 @@ export default function SignUpTitle({ h1 }) {
             }}
             className="bg-no-repeat h-[87vh] min-h-[300px] bg-[#EAFBFF] mt-1"
         >
-            <div className='flex items-center justify-left min-h-[80vh] md:mt-7 px-20'>
+            <div className='flex items-end leading-[1.2] justify-left min-h-[80vh] pb-3 px-10'>
                 <h1 className='font-[700] text-[#002455] text-[2.3rem] md:text-[2.5rem]'>
                     {h1}
                 </h1>

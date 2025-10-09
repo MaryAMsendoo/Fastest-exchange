@@ -151,33 +151,6 @@ const Header = () => {
                     </div>
                   </div>
 
-                  {/* Profile Completion Status */}
-                  <div className="px-4 py-2 border-b border-gray-100">
-                    <div className="text-xs text-gray-600 mb-2">
-                      Account Status:
-                    </div>
-                    <div className="space-y-1">
-                      {isProfileComplete() && (
-                        <div className="flex items-center text-green-600">
-                          <CheckCircle className="w-3 h-3 mr-2" />
-                          <span className="text-xs">Profile Complete</span>
-                        </div>
-                      )}
-                      {hasSignedUp() && (
-                        <div className="flex items-center text-green-600">
-                          <CheckCircle className="w-3 h-3 mr-2" />
-                          <span className="text-xs">Account Created</span>
-                        </div>
-                      )}
-                      {isEmailVerified() && (
-                        <div className="flex items-center text-green-600">
-                          <CheckCircle className="w-3 h-3 mr-2" />
-                          <span className="text-xs">Email Verified</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
                   {/* Navigation Links */}
                   <div className="py-1">
                     <Link
@@ -209,15 +182,7 @@ const Header = () => {
                       </Link>
                     )}
 
-                    <button
-                      onClick={() => {
-                        setShowProfileMenu(false);
-                        logout();
-                      }}
-                      className="w-full text-left flex items-center px-4 py-2 text-[1rem] text-red-600 hover:bg-gray-50"
-                    >
-                      Logout
-                    </button>
+                    
                   </div>
                 </div>
               )}
