@@ -6,6 +6,7 @@ import disabled from '../assets/disabledarrow.png';
 import active from '../assets/arrowrotate.png';
 import Modal from '../Components/atoms/Modal';
 import { useNavigate } from 'react-router-dom';
+import ArrowUp from '../Components/atoms/ArrowUp';
 
 export default function DownloadStatement() {
   const [from, setFrom] = useState("");
@@ -32,7 +33,7 @@ export default function DownloadStatement() {
      <h2 className="text-4xl font-bold text-[var(--primary-color)] mb-2">Account Statement</h2>
      <p className='text-gray-400 text-[.9rem] mb-8'>Input details of transaction statement</p>
 
-     <div className='flex flex-col gap-6'>
+     <div className='flex flex-col gap-6 w-md'>
         <FormRow
           type='date'
           formVariant='standard'
@@ -53,7 +54,7 @@ export default function DownloadStatement() {
         />
          <p className='text-gray-400 text-[.8rem]'>Your statement will be forwarded to your email address <span>{user?.email || 'your email'}</span> in a few minutes.</p>
 
-         <div className='w-[160px]'>
+         <div className='w-[200px]'>
             <Button
               onClick={handleSubmit}
               label='Continue'

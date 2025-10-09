@@ -12,7 +12,7 @@ import Button from '../atoms/Button';
 import { useUser } from './UserContext';
 import usePost from '../../hooks/usePost';
 import Loading from '../atoms/Loading';
-import { toast } from 'react-toastify';
+import { toastError, toastSuccess } from '../../services/toastService';
 
 // Country mapping: display name to country code
 const countryNameToCode = {
@@ -56,7 +56,7 @@ export default function CompleteSignup() {
   // Validate token on component mount
   useEffect(() => {
     if (!token) {
-      setErrors({ general: 'Invalid or missing verification. Please check your verification link.' });
+      toastError('Invalid or missing verification. Please check your verification link.');
       setIsTokenValid(false);
 
       // Redirect to signup after 3 seconds if token is missing
@@ -108,7 +108,7 @@ export default function CompleteSignup() {
     e.preventDefault();
 
     if (!isTokenValid) {
-      setErrors({ general: 'Invalid verification token. Please request a new verification link.' });
+      setErrors({ general: 'Invalid verification. Please request a new verification link.' });
       return;
     }
 
@@ -155,15 +155,10 @@ export default function CompleteSignup() {
       postal_code: formData.postalCode,
     };
 
-    console.log('Submitting payload:', payload);
-
     try {
       const response = await mutate(payload);
 
-      toast.success("Signup completed successfully!");
-
-      // console.log('API Response:', response);
-      // console.log('Response user:', response.user);
+       toastSuccess('Signup completed successfully');
 
       // After successful API call:
       const userData = {
@@ -187,7 +182,7 @@ export default function CompleteSignup() {
       }, 2000);
     } catch (err) {
       console.error('Signup error:', err);
-      let errorMsg = err.message || "Something went wrong";
+      let errorMsg = err.message || "Account Creation Failed";
 
       if (err.response?.data) {
         const errorData = err.response.data;
@@ -202,7 +197,7 @@ export default function CompleteSignup() {
         }
       }
 
-      toast.error({ general: errorMsg });
+      toastError(errorMsg);
     }
   };
 

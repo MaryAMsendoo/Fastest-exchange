@@ -10,7 +10,7 @@ export default function EnterPassword() {
   const { user, setUser } = useUser();
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const [showModal, setShowModal] = useState(false); // Add state for modal
+  const [showModal, setShowModal] = useState(false); 
   const navigate = useNavigate();
 
   const handleContinue = () => {

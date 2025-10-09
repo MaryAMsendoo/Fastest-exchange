@@ -1,14 +1,13 @@
 import axios from "axios";
-import { toast } from "react-toastify";
 import { refreshToken } from "./endPoints";
-
+import { toastError } from "./toastService";
 
 // Create Axios instance with base URL, timeout, and cookie support
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,
   timeout: 10000,
   withCredentials: true, // ensures cookies are sent with requests
-   maxRedirects: 0,
+  maxRedirects: 0,
 });
 
 let isRefreshing = false;
@@ -95,7 +94,7 @@ api.interceptors.request.use(
     const token = TokenManager.getAccessToken();
 
     console.log("Attaching token to request:", token);
-    
+
     if (token) {
       // Only add token if it exists - let the response interceptor handle expiration
       config.headers.Authorization = `Bearer ${token}`;
@@ -103,7 +102,7 @@ api.interceptors.request.use(
     return config;
   },
   (error) => {
-    toast.error("Request failed to start.");
+    toastError('Request failed to start.');
     return Promise.reject(error);
   }
 );
@@ -146,7 +145,7 @@ api.interceptors.response.use(
       } catch (err) {
         processQueue(err, null);
         TokenManager.clear();
-        toast.error("Session expired. Please log in again.");
+        toastError('Session expired. Please log in again.');
         window.location.href = "/login";
         return Promise.reject(err);
       } finally {
@@ -163,20 +162,19 @@ api.interceptors.response.use(
 
     switch (status) {
       case 403:
-        toast.error("Access denied. You are not authorized.");
+        toastError('Access denied. You are not authorized.');
         break;
       case 404:
-        toast.error("Requested resource not found.");
+        toastError('Requested resource not found.');
         break;
       case 500:
-        toast.error("Server error. Please try again later.");
+        toastError('Server error. Please try again later.');
         break;
       default:
         if (status && status >= 400 && status !== 400) {
-          toast.error(message);
+          toastError(error.message || 'Server error. Please try again later.');
         }
     }
-
     return Promise.reject(error);
   }
 );

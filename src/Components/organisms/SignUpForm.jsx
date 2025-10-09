@@ -6,9 +6,8 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import usePost from '../../hooks/usePost';
 import arrowrotate from '../../assets/arrowrotate.png';
 import Loading from '../atoms/Loading';
-import { toast } from 'react-toastify';
+import { toastError, toastSuccess } from '../../services/toastService';
 
-// src/components/SignUpForm.js
 export default function SignUpForm() {
   const [email, setEmail] = useState('');
   const [localError, setLocalError] = useState('');
@@ -36,10 +35,10 @@ export default function SignUpForm() {
       console.log('Verification email sent:', result);
 
       localStorage.setItem('signup_email', email);
-      toast.success("Verification sent Successfully! ")
+      toastSuccess('Verification sent Successfully!');
       navigate('/confirm-email', { state: { email } });
     } catch (err) {
-      toast.error(err.message);
+    toastError(err.message || "Email Verification failed");
       console.error('Email verification failed:', err.message);
     }
   };

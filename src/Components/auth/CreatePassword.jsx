@@ -9,8 +9,8 @@ import RegFooter from '../organisms/RegFooter';
 import arrowright2 from "../../assets/arrowright2.png";
 import { useUser } from '../auth/UserContext';
 import usePost from '../../hooks/usePost';
-import { toast } from 'react-toastify';
 import Loading from '../atoms/Loading';
+import { toastError, toastSuccess } from '../../services/toastService';
 
 export default function CreatePassword() {
     const [password, setPassword] = useState("");
@@ -31,14 +31,14 @@ export default function CreatePassword() {
     // Validate token and email on component mount
     useEffect(() => {
         if (!token || !email) {
-            toast.error("Invalid or missing verification link. Please check your email.");
+            toastError("Invalid or missing verification link. Please check your email.");
             setIsTokenValid(false);
-            
+
             // Redirect to signup after 3 seconds if token is missing
             const timer = setTimeout(() => {
                 navigate('/');
             }, 3000);
-            
+
             return () => clearTimeout(timer);
         } else {
             setIsTokenValid(true);
@@ -56,7 +56,7 @@ export default function CreatePassword() {
 
     const handleSubmit = async (e) => {
         if (e) e.preventDefault();
-        
+
         const symbolRegex = /[!@#$%^&*(),.?":{}|<>]/;
         const numberRegex = /[0-9]/;
         const letterRegex = /[a-zA-Z]/;
@@ -103,7 +103,7 @@ export default function CreatePassword() {
             if (response.message) {
                 setSuccessMessage(response.message);
             } else {
-                toast.success("Password set successfully!");
+                toastSuccess('Password set successfully!');
             }
 
             // Update user context
@@ -119,17 +119,15 @@ export default function CreatePassword() {
             }, 2000);
 
         } catch (err) {
-            console.error('Password creation error:', err);
-            console.error('Error response:', err.response?.data);
-            
+
             let errorMsg = "Something went wrong. Please try again.";
-            
+
             if (err.response?.data) {
                 const errorData = err.response.data;
-                
+
                 if (errorData.password) {
-                    errorMsg = Array.isArray(errorData.password) 
-                        ? errorData.password[0] 
+                    errorMsg = Array.isArray(errorData.password)
+                        ? errorData.password[0]
                         : errorData.password;
                 } else if (errorData.confirm_password) {
                     errorMsg = Array.isArray(errorData.confirm_password)
@@ -155,15 +153,16 @@ export default function CreatePassword() {
             } else if (err.message) {
                 errorMsg = err.message;
             }
-            
-            toast.error(errorMsg);
+
+            toastError(errorMsg);
+
         }
     };
 
     const h1 = (
         <>
-            <span>Fastest <br /> Exchange</span> 
-            <br /> 
+            <span>Fastest <br /> Exchange</span>
+            <br />
             <span className='text-[var(--secondary-color)]'>for </span>you
         </>
     );
@@ -173,7 +172,7 @@ export default function CreatePassword() {
             <RegNavbar />
             <div className='grid md:grid-cols-2 gap-x-4'>
                 <div className='md:block hidden'>
-                                    <SignUpTitle h1={h1} />
+                    <SignUpTitle h1={h1} />
 
                 </div>
                 <div className='flex justify-left flex-col gap-2 py-[10%] md:py-[4%] px-[10%]'>
@@ -230,10 +229,10 @@ export default function CreatePassword() {
                                         placeholder: "Confirm your password"
                                     }}
                                 />
-                                
+
                                 {errMessage && <p className='text-[.7rem] text-[#DC2626]'>{errMessage}</p>}
                                 {successMessage && <p className='text-[.7rem] text-green-600'>{successMessage}</p>}
-                                
+
                                 <div className='md:w-[180px] w-full mb-8'>
                                     <Button
                                         label={loading ? <Loading /> : 'Continue'}

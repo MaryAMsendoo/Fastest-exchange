@@ -9,8 +9,7 @@ import SignUpTitle from '../atoms/SignUpTitle';
 import { useUser } from './UserContext';
 import usePost from '../../hooks/usePost';
 import Loading from '../atoms/Loading';
-import { toast } from 'react-toastify';
-
+import { toastSuccess, toastError } from '../../services/toastService';
 
 function CreatePin() {
   const [step, setStep] = useState('create');
@@ -66,7 +65,7 @@ function CreatePin() {
 
   const handleContinue = async () => {
     if (!isTokenValid) {
-      toast.error('Invalid verification. Please request a new verification link.');
+      toastError('Invalid verification. Please request a new verification link.');
       return;
     }
 
@@ -106,7 +105,7 @@ function CreatePin() {
           id: response.user?.id,
         });
 
-        toast.success("PIN successfully created!");
+        toastSuccess('PIN successfully created!');
 
         setTimeout(() => {
           navigate("/login");
@@ -135,7 +134,7 @@ function CreatePin() {
           errorMsg = err.message;
         }
 
-        toast.error(errorMsg);
+      toastError(errorMsg || "Some thing Went wrong, Try again.");
       }
     }
   };
@@ -167,11 +166,6 @@ function CreatePin() {
             <p className="text-[#555D68] font-[400] text-[1.2rem]">
               Enter a secure 4-digit code to always access the app
             </p>
-            {/* {!isTokenValid && (
-              <p className="text-red-600 text-sm mt-2">
-                Invalid verification. Please check your email for a valid link.
-              </p>
-            )} */}
           </div>
 
           <Pin

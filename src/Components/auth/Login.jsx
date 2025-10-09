@@ -9,8 +9,8 @@ import SignUpTitle from "../atoms/SignUpTitle";
 import { useUser } from "../auth/UserContext";
 import usePost from "../../hooks/usePost";
 import { TokenManager } from "../../services/api";
-import { useToast } from "../../context/ToastContext";
 import Loading from "../atoms/Loading";
+import { toastSuccess, toastError } from "../../services/toastService";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -22,7 +22,6 @@ export default function Login() {
 
   const { login, fetchUser } = useUser();
   const { mutate, loading: hookLoading } = usePost("/auth/login");
-  const { addToast } = useToast();
 
   // Combined loading state
   const loading = isSubmitting || hookLoading;
@@ -64,15 +63,8 @@ export default function Login() {
           if (userData) {
             login(userData);
             setPassword("");
-            // toast.success(result.message || "Login successful!");
 
-            addToast({
-              type: "success",
-              title: "Success!",
-              subTitle: result.message || "Login successful!",
-               position: 'top-right',
-            });
-
+            toastSuccess(result.message || "Login successful!");
 
             setTimeout(() => {
               setSuccess("");
@@ -80,22 +72,17 @@ export default function Login() {
             }, 2000);
           } else {
             // If fetchUser returns null/undefined but doesn't throw
-            toast.error("Unable to retrieve user data. Please try again.");
+            toastError("Unable to retrieve user data. Please try again.");
             TokenManager.removeToken(); // Clear the token since user fetch failed
           }
         } catch (fetchError) {
           console.error("Failed to fetch user data:", fetchError);
-          toast.error("Unable to retrieve user data. Please try again.");
+          toastError("Unable to retrieve user data. Please try again.");
           TokenManager.removeToken(); // Clear the token since user fetch failed
         }
       } else {
         // toast.error("Login failed: missing access token.");
-        addToast({
-          type: "error",
-          title: "Error!",
-          subTitle: result.message || "Login successful!",
-           position: 'bottom-right',
-        });
+        toastSuccess(result.message || "Login successful!");
 
       }
     } catch (err) {
@@ -195,7 +182,8 @@ export default function Login() {
             />
 
             {localError && (
-              <p className="text-red-500 text-sm mt-2">{localError}</p>
+              // <p className="text-red-500 text-sm mt-2">{localError}</p>
+              toastError(localError)
             )}
             {success && (
               <p className="text-green-600 text-sm mt-2">{success}</p>

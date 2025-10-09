@@ -15,7 +15,7 @@ export default function EditProfile() {
     const navigate = useNavigate();
     
     // Use the custom usePut hook for API calls
-    const { mutate: updateProfile, loading: isSubmitting, error: apiError } = usePut('/api/user/profile/');
+    const { mutate: updateProfile, loading: isSubmitting, error: apiError } = usePut('/user/update-profile');
 
     const [formData, setFormData] = useState({
         lastName: '',
@@ -42,7 +42,7 @@ export default function EditProfile() {
             const userData = {
                 lastName: profileData.last_name || profileData.lastName || '',
                 firstName: profileData.first_name || profileData.firstName || '',
-                email: user.email || profileData.email || '', // Email might be at root level
+                email: user.email || profileData.email || '',
                 phone: profileData.phone_number || profileData.phone || '',
                 country: profileData.country || '',
                 city: profileData.town_city || profileData.city || '',

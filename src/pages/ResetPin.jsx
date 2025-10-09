@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Outlet } from 'react-router-dom'; // Add this import
+import { Outlet } from 'react-router-dom'; 
 import Pin from '../Components/molecules/Pin';
 import { useUser } from '../Components/auth/UserContext';
 import Button from '../Components/atoms/Button';
@@ -69,7 +69,6 @@ export default function ResetPin() {
         </>
       )}
       
-      {/* Add Outlet to render nested routes */}
       {/* <Outlet /> */}
     </div>
   );
