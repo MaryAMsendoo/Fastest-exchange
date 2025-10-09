@@ -1,5 +1,5 @@
 // src/context/SwapContext.js
-import React, { createContext, useContext, useState, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react';
 import { exchangeRateService } from '../services/exchangeRateService';
 import api from '../services/api';
 
@@ -31,6 +31,7 @@ export function SwapProvider({ children }) {
   const [availablePairs, setAvailablePairs] = useState([]);
   const [transactionHistory, setTransactionHistory] = useState([]);
   const calculationTimeoutRef = useRef(null);
+  const lastConversionRequestRef = useRef(null);
 
   // Fetch available currency pairs
   const fetchCurrencyPairs = useCallback(async () => {
@@ -249,16 +250,68 @@ export function SwapProvider({ children }) {
     }
   }, [fetchExchangeRate]);
 
-  // Debounced conversion calculation
-  const calculateConversionDebounced = useCallback((amount, fromCurrency, toCurrency, delay = 800) => {
+  const cancelPendingCalculation = useCallback(() => {
     if (calculationTimeoutRef.current) {
       clearTimeout(calculationTimeoutRef.current);
+      calculationTimeoutRef.current = null;
+    }
+  }, []);
+
+  // Debounced conversion calculation
+  const calculateConversionDebounced = useCallback((amount, fromCurrency, toCurrency, options) => {
+    const normalizeOptions = (input) => {
+      const defaults = { delay: 800, immediate: false, skipIfSame: false, force: false };
+
+      if (typeof input === 'number') {
+        return { ...defaults, delay: input };
+      }
+
+      if (typeof input === 'object' && input !== null) {
+        return { ...defaults, ...input };
+      }
+
+      return defaults;
+    };
+
+    const config = normalizeOptions(options);
+    const args = {
+      amount,
+      fromCurrency,
+      toCurrency
+    };
+
+    const lastArgs = lastConversionRequestRef.current;
+    const isSameRequest =
+      lastArgs &&
+      lastArgs.amount === args.amount &&
+      lastArgs.fromCurrency === args.fromCurrency &&
+      lastArgs.toCurrency === args.toCurrency;
+
+    if (config.skipIfSame && isSameRequest && !config.force) {
+      return;
     }
 
+    lastConversionRequestRef.current = args;
+
+    if (config.immediate || config.delay <= 0) {
+      cancelPendingCalculation();
+      calculateConversion(args.amount, args.fromCurrency, args.toCurrency);
+      return;
+    }
+
+    cancelPendingCalculation();
+
     calculationTimeoutRef.current = setTimeout(() => {
-      calculateConversion(amount, fromCurrency, toCurrency);
-    }, delay);
-  }, [calculateConversion]);
+      calculateConversion(args.amount, args.fromCurrency, args.toCurrency);
+      calculationTimeoutRef.current = null;
+    }, config.delay);
+  }, [calculateConversion, cancelPendingCalculation]);
+
+  useEffect(() => {
+    return () => {
+      cancelPendingCalculation();
+    };
+  }, [cancelPendingCalculation]);
 
   // Refresh rate for current pair
   const refreshRate = useCallback(async () => {
