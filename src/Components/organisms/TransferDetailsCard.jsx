@@ -1,11 +1,11 @@
 // src/components/TransferDetailsCard.js
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Button from '../atoms/Button';
 import ArrowUp from '../atoms/ArrowUp';
-import usdFlag from "../../assets/usdl.png";
-import ugxFlag from "../../assets/ugxl.png";
-import nigerianFlag from "../../assets/NG.png";
+import usdFlag from "../../assets/svg/usd.svg";
+import ugxFlag from "../../assets/svg/ugx.svg";
+import nigerianFlag from "../../assets/svg/ngn.svg";
 import swapSymbol from "../../assets/swapsymbol.png";
 import { useSwap } from '../../context/SwapContext';
 
@@ -45,6 +45,7 @@ function CurrencySelector({
   return (
     <div className="relative">
       <button
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center gap-2 bg-white border border-gray-200 rounded-full px-6 py-3 text-[1.3rem] font-[600] text-[#555D68] hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1"
         disabled={disabled}
@@ -65,6 +66,7 @@ function CurrencySelector({
         <div className="absolute right-0 top-full mt-2 w-48 bg-white border border-gray-200 rounded-md shadow-lg z-10">
           {availableCurrencies.map(([code, country]) => (
             <button
+              type="button"
               key={code}
               onClick={() => handleCurrencySelect(code)}
               className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 first:rounded-t-md last:rounded-b-md"
@@ -103,24 +105,41 @@ export default function TransferDetailsCard({
 
   const [initialized, setInitialized] = useState(false);
   const [inputValue, setInputValue] = useState('');
+  const initialQuoteRequested = useRef(false);
+  const amountInputRef = useRef(null);
+  const lastSyncedValuesRef = useRef({
+    amount: sendAmount,
+    from: sendCurrency,
+    to: receiveCurrency
+  });
 
   // Initialize on component mount
-useEffect(() => {
-  const init = async () => {
-    await initialize();
-    setInitialized(true);
-    
-    // Set default amount after initialization
-    setInputValue('1');
-    calculateConversionDebounced(1, sendCurrency, receiveCurrency);
-  };
-  init();
-}, [initialize]);
+  useEffect(() => {
+    const init = async () => {
+      await initialize();
+      setInitialized(true);
+    };
+    init();
+  }, [initialize]);
+
+  useEffect(() => {
+    if (!initialized || initialQuoteRequested.current) return;
+    initialQuoteRequested.current = true;
+
+    const defaultAmount = sendAmount && sendAmount > 0 ? sendAmount : 1;
+    setInputValue(formatInputValue(defaultAmount.toString()));
+    calculateConversionDebounced(defaultAmount, sendCurrency, receiveCurrency, { immediate: true, force: true });
+  }, [initialized, sendAmount, sendCurrency, receiveCurrency, calculateConversionDebounced]);
 
   // Sync input value with context amount
   useEffect(() => {
     if (sendAmount > 0) {
-      setInputValue(formatInputValue(sendAmount.toString()));
+      const isFocused = amountInputRef.current === document.activeElement;
+      setInputValue(
+        isFocused
+          ? sendAmount.toString()
+          : formatInputValue(sendAmount.toString())
+      );
     } else {
       setInputValue('');
     }
@@ -131,41 +150,109 @@ useEffect(() => {
     clearError();
   }, [sendCurrency, receiveCurrency, clearError]);
 
-  // Initial calculation after initialization
+  // Initial calculation after initialization and whenever currencies change externally
   useEffect(() => {
-    if (initialized && sendAmount > 0) {
-      calculateConversionDebounced(sendAmount, sendCurrency, receiveCurrency, 100);
+    if (!initialized) return;
+
+    const previous = lastSyncedValuesRef.current;
+    const currenciesChanged =
+      previous.from !== sendCurrency ||
+      previous.to !== receiveCurrency;
+    const amountChanged = previous.amount !== sendAmount;
+
+    lastSyncedValuesRef.current = {
+      amount: sendAmount,
+      from: sendCurrency,
+      to: receiveCurrency
+    };
+
+    if (sendAmount <= 0) {
+      return;
+    }
+
+    if (currenciesChanged) {
+      calculateConversionDebounced(sendAmount, sendCurrency, receiveCurrency, { immediate: true, force: true });
+      return;
+    }
+
+    const isInputFocused = amountInputRef.current === document.activeElement;
+    if (amountChanged && !isInputFocused) {
+      calculateConversionDebounced(sendAmount, sendCurrency, receiveCurrency, { delay: 600, skipIfSame: true });
     }
   }, [initialized, sendAmount, sendCurrency, receiveCurrency, calculateConversionDebounced]);
 
   // Handle currency swap
   const handleSwapCurrencies = () => {
-    calculateConversionDebounced(sendAmount, receiveCurrency, sendCurrency);
+    clearError();
+
+    const typedAmount = parseInputValue(inputValue);
+    const nextSendAmount = conversion.amountReceived && conversion.amountReceived > 0
+      ? conversion.amountReceived
+      : (typedAmount || sendAmount || 0);
+
+    const sanitizedAmount = Number.isFinite(nextSendAmount) ? nextSendAmount : 0;
+
+    if (sanitizedAmount > 0) {
+      setInputValue(formatInputValue(sanitizedAmount.toString()));
+    } else {
+      setInputValue('');
+    }
+
+    updateConversion({
+      amountSent: sanitizedAmount,
+      amountReceived: 0,
+      totalAmount: 0,
+      fees: 0,
+      rate: 0,
+      currencyFrom: receiveCurrency,
+      currencyTo: sendCurrency
+    });
+
+    calculateConversionDebounced(
+      sanitizedAmount,
+      receiveCurrency,
+      sendCurrency,
+      { immediate: true, force: true }
+    );
   };
 
   // Handle currency changes
   const handleSendCurrencyChange = (newCurrency) => {
     clearError();
+    const amount = parseInputValue(inputValue) || sendAmount || 0;
+
+    let nextReceiveCurrency = receiveCurrency;
     if (receiveCurrency === newCurrency) {
       const availableOptions = Object.keys(countries).filter(code => code !== newCurrency);
-      if (availableOptions.length > 0) {
-        calculateConversionDebounced(sendAmount, newCurrency, availableOptions[0]);
-      }
-    } else {
-      calculateConversionDebounced(sendAmount, newCurrency, receiveCurrency);
+      nextReceiveCurrency = availableOptions[0] || receiveCurrency;
     }
+
+    updateConversion({
+      currencyFrom: newCurrency,
+      currencyTo: nextReceiveCurrency,
+      amountSent: amount
+    });
+
+  calculateConversionDebounced(amount, newCurrency, nextReceiveCurrency, { immediate: true, force: true });
   };
 
   const handleReceiveCurrencyChange = (newCurrency) => {
     clearError();
+    const amount = parseInputValue(inputValue) || sendAmount || 0;
+
+    let nextSendCurrency = sendCurrency;
     if (sendCurrency === newCurrency) {
       const availableOptions = Object.keys(countries).filter(code => code !== newCurrency);
-      if (availableOptions.length > 0) {
-        calculateConversionDebounced(sendAmount, availableOptions[0], newCurrency);
-      }
-    } else {
-      calculateConversionDebounced(sendAmount, sendCurrency, newCurrency);
+      nextSendCurrency = availableOptions[0] || sendCurrency;
     }
+
+    updateConversion({
+      currencyFrom: nextSendCurrency,
+      currencyTo: newCurrency,
+      amountSent: amount
+    });
+
+  calculateConversionDebounced(amount, nextSendCurrency, newCurrency, { immediate: true, force: true });
   };
 
   // Validate input to accept only numbers and decimal point
@@ -205,18 +292,26 @@ useEffect(() => {
   };
 
   // Handle amount change with validation
-  const handleAmountChange = (value) => {
-    // Validate input
-    if (!validateNumberInput(value)) {
+  const handleAmountChange = (event) => {
+    const { value: rawValue } = event.target;
+    const sanitizedValue = rawValue.replace(/,/g, '');
+
+    if (!validateNumberInput(sanitizedValue)) {
       return;
     }
 
-    setInputValue(value);
-    
-    const amount = parseInputValue(value);
-    
+    setInputValue(sanitizedValue);
+
+    const amount = parseInputValue(sanitizedValue);
+
     if (amount > 0) {
-      calculateConversionDebounced(amount, sendCurrency, receiveCurrency);
+      updateConversion({
+        amountSent: amount,
+        currencyFrom: sendCurrency,
+        currencyTo: receiveCurrency
+      });
+
+      calculateConversionDebounced(amount, sendCurrency, receiveCurrency, { delay: 600, skipIfSame: true });
     } else {
       clearError();
       updateConversion({
@@ -226,6 +321,7 @@ useEffect(() => {
         fees: 0,
         totalAmount: 0
       });
+      calculateConversionDebounced(0, sendCurrency, receiveCurrency, { delay: 0, force: true });
     }
   };
 
@@ -234,6 +330,15 @@ useEffect(() => {
     if (inputValue && inputValue !== '') {
       const formattedValue = formatInputValue(inputValue);
       setInputValue(formattedValue);
+    }
+  };
+
+  const handleInputFocus = () => {
+    if (!inputValue || inputValue === '') return;
+
+    const rawValue = parseInputValue(inputValue);
+    if (rawValue > 0) {
+      setInputValue(rawValue.toString());
     }
   };
 
@@ -285,6 +390,7 @@ useEffect(() => {
           <div className="flex justify-between items-center">
             <span className="flex-1">{rateError}</span>
             <button
+              type="button"
               onClick={refreshRate}
               className="ml-2 px-3 py-1 bg-red-600 text-white text-sm rounded hover:bg-red-700 whitespace-nowrap"
               disabled={loading}
@@ -301,13 +407,20 @@ useEffect(() => {
         <div className="flex items-center gap-2 mb-4 flex-wrap">
           <input
             type="text"
+            ref={amountInputRef}
             value={inputValue}
-            onChange={(e) => handleAmountChange(e.target.value)}
+            onChange={handleAmountChange}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+              }
+            }}
+            onFocus={handleInputFocus}
             onBlur={handleInputBlur}
             className="text-3xl font-[500] text-gray-900 bg-transparent border-none outline-none flex-1 min-w-[0]"
             placeholder="0.00"
-            disabled={loading}
             inputMode="decimal"
+            aria-busy={loading}
           />
           <CurrencySelector
             currency={sendCurrency}
@@ -325,6 +438,7 @@ useEffect(() => {
       <div className="flex items-center mb-6">
         <div className="flex items-center gap-4">
           <button
+            type="button"
             onClick={handleSwapCurrencies}
             className="w-20 h-20 flex items-center justify-center hover:rounded-full cursor-pointer hover:bg-gray-100 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
             title="Swap currencies"
@@ -342,8 +456,8 @@ useEffect(() => {
               <>
                 <div className="font-[600]"><span className='font-medium'>Rate: 1 </span>{sendCurrency} = {formatRate(conversion.rate)} {receiveCurrency}</div>
                 {conversion.fees > 0 && (
-                  <div className="text-xs text-gray-500 mt-1">
-                    Fees: <span className='font-[600]'>{formatAmount(conversion.fees)} {sendCurrency}</span>
+                  <div className="text-xl text-gray-400 mt-1">
+                    Fees: <span className='font-[700]'>{formatAmount(conversion.fees)} {sendCurrency}</span>
                   </div>
                 )}
                 {conversion.provider && conversion.provider !== 'system' && (
@@ -386,7 +500,7 @@ useEffect(() => {
       <div className='md:w-[300px]'>
         <Button
           onClick={handleContinue}
-          label={loading ? "Calculating..." : "Continue to Delivery"}
+          label={loading ? "Calculating..." : "Continue"}
           image={!loading && <ArrowUp />}
           disabled={!isContinueEnabled}
         />
