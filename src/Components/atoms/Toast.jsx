@@ -44,7 +44,7 @@ export default function Toast({
         style={{
           backgroundImage: `url(${bglogo})`,
           backgroundSize: 'contain',
-          backgroundPosition: 'left bottom',
+          backgroundPosition: 'center',
         }}
         className={`relative bg-no-repeat min-h-[100px] w-md mt-1 rounded-lg shadow-lg border ${typeStyles[type]}`}
       >

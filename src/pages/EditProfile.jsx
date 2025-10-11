@@ -15,7 +15,7 @@ export default function EditProfile() {
     const navigate = useNavigate();
     
     // Use the custom usePut hook for API calls
-    const { mutate: updateProfile, loading: isSubmitting, error: apiError } = usePut('/user/update-profile');
+    const { mutate: updateProfile, loading: isSubmitting, error: apiError } = usePut('/profile/update/');
 
     const [formData, setFormData] = useState({
         lastName: '',
