@@ -32,7 +32,7 @@ export default function FormRow({
         text={labelText}
         labelVariant={labelVariant}
         className={`${isFloating
-          ? 'absolute top-[34px] text-sm transition-all pointer-events-none'
+          ? 'absolute top-[34px] text-sm transition-all pointer-events-none text-[var(--gray2-color)]'
           : ''} ${labelClassName}`.trim()}
       />
       <Input
