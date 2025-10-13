@@ -103,7 +103,7 @@ export default function DeliveryLayout() {
               onClick={() => handleDeliveryMethodSelect('bank-transfer')}
             >
               {({ isActive }) => (
-                <div className={`flex gap-2 p-2 rounded cursor-pointer border-2 items-center transition-colors ${isActive
+                <div className={`flex gap-2 p-3 rounded-sm cursor-pointer border-2 items-center justify-center transition-colors text-center ${isActive
                     ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
                     : 'border-gray-200 hover:bg-gray-100'
                   }`}>
@@ -120,7 +120,7 @@ export default function DeliveryLayout() {
               onClick={() => handleDeliveryMethodSelect('mobile-money')}
             >
               {({ isActive }) => (
-                <div className={`flex gap-2 p-2 rounded cursor-pointer border-2 items-center transition-colors ${isActive
+                <div className={`flex gap-2 p-3 rounded-sm cursor-pointer border-2 items-center justify-center transition-colors text-center ${isActive
                     ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
                     : 'border-gray-200 hover:bg-gray-100'
                   }`}>
@@ -137,7 +137,7 @@ export default function DeliveryLayout() {
               onClick={() => handleDeliveryMethodSelect('cash')}
             >
               {({ isActive }) => (
-                <div className={`flex gap-2 p-2 rounded cursor-pointer border-2 items-center transition-colors ${isActive
+                <div className={`flex gap-2 p-3 rounded-sm cursor-pointer border-2 items-center justify-center transition-colors text-center ${isActive
                     ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
                     : 'border-gray-200 hover:bg-gray-100'
                   }`}>
