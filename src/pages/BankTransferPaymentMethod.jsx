@@ -18,9 +18,9 @@ export default function BankTransferPaymentMethod() {
     conversion,
     updateConversion,
     setPaymentMethod,
-    createSwap, // ✅ Added createSwap from context
+    createSwap, 
     loading,
-    validateSwapForSubmission // ✅ Added this missing function
+    validateSwapForSubmission 
   } = useSwap();
 
   const [copiedField, setCopiedField] = useState('');
