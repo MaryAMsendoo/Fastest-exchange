@@ -32,7 +32,6 @@ export default function Swap() {
         Swap
       </h2>
       <div>
-        {/* Your app components */}
         <TransferDetailsCard onContinue={handleContinue} />
       </div>
       <Outlet />
