@@ -3,9 +3,10 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Settings, Menu, User2, X, LogOut, LogOutIcon } from "lucide-react";
 import fastestlogo from './assets/fastestnav.png';
-import swapicon from "./assets/ri_swap-line.png";
-import exchangeicon from './assets/bitcoin-icons_exchange-filled.png';
-import transactionicon from './assets/bitcoin-icons_transactions-filled.png';
+import swapicon from "./assets/svg/menu/swap.svg";
+import exchangeicon from './assets/svg/menu/rates.svg';
+import transactionicon from './assets/svg/menu/transactions.svg';
+import settingsicon from './assets/svg/menu/settings.svg';
 import fastestExchange from './assets/fastestEx.png';
 
 const Sidebar = () => {
@@ -22,13 +23,13 @@ const Sidebar = () => {
       textColor: "text-pink-500",
     },
     {
-      icon: <img src={exchangeicon} alt="exchange-icon" className="h-10"/>,
+      icon: <img src={exchangeicon} alt="exchange-icon" className="h-10" />,
       label: "Exchange Rates",
       path: "/dashboard/exchange-rates",
       textColor: "text-blue-500",
     },
     {
-      icon: <img src={transactionicon} alt="transaction-icon" className="w-full h-10"/>,
+      icon: <img src={transactionicon} alt="transaction-icon" className="w-full h-10" />,
       label: "Transactions",
       path: "/dashboard/transactions",
       textColor: "text-blue-500",
@@ -71,9 +72,8 @@ const Sidebar = () => {
       {/* Sidebar */}
       <div
         ref={sidebarRef}
-        className={`fixed top-0 left-0 z-50 h-full w-[320px] bg-white shadow-lg transition-transform duration-300 flex ${
-          isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"
-        } md:translate-x-0`}
+        className={`fixed top-0 left-0 z-50 h-full w-[320px] bg-white shadow-lg transition-transform duration-300 flex ${isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+          } md:translate-x-0`}
       >
         {/* Icon Column */}
         <div className="w-[80px] h-full flex flex-col bg-[var(--primary-color)]">
@@ -94,9 +94,9 @@ const Sidebar = () => {
               <div
                 key={index}
                 onClick={() => handleNavigation(item.path)}
-                className={`relative w-full h-16 flex flex-col items-center justify-center cursor-pointer ${
-                  isActive(item.path) ? "border-r-4 border-pink-500" : ""
-                }`}
+                className={`relative w-full h-16 flex flex-col items-center justify-center cursor-pointer     transition-all duration-800 ease-in-out transform
+${isActive(item.path) ? "border-r-4 border-pink-500" : "border-r-4 border-[#2BD5FF]"
+                  }`}
               >
                 <div className="w-7 h-7 flex items-center justify-center">
                   <span
@@ -113,20 +113,18 @@ const Sidebar = () => {
           <div className="flex flex-col">
             <div
               onClick={() => handleNavigation("/dashboard/settings")}
-              className={`w-full h-16 flex flex-col items-center justify-center cursor-pointer ${
-                isActive("/dashboard/settings") ? "border-r-4 border-pink-500" : ""
-              }`}
+              className={`w-full h-16 flex flex-col items-center justify-center cursor-pointer ${isActive("/dashboard/settings") ? "border-r-4 border-pink-500" : "border-r-4 border-[#2BD5FF]"
+                }`}
             >
               <div className="w-8 h-8 flex items-center justify-center">
-                <Settings className="h-7 w-7 text-[#2AD5FF]" />
+                <img src={settingsicon} alt="Settings" />
               </div>
             </div>
 
             <div
               onClick={() => handleNavigation("/dashboard/logout")}
-              className={`w-full h-16 flex flex-col items-center justify-center cursor-pointer ${
-                isActive("/dashboard/logout") ? "border-r-4 border-pink-500" : ""
-              }`}
+              className={`w-full h-16 flex flex-col items-center justify-center cursor-pointer ${isActive("/dashboard/logout") ? "" : "border-r-4 border-pink-500"
+                }`}
             >
               <div className="w-8 h-8 flex items-center justify-center">
                 <LogOut className="h-7 w-7 text-red-600" />
@@ -145,16 +143,14 @@ const Sidebar = () => {
               <div
                 key={index}
                 onClick={() => handleNavigation(item.path)}
-                className={`h-16 flex items-center px-4 cursor-pointer ${
-                  isActive(item.path) ? "bg-pink-100" : ""
-                }`}
+                className={`h-16 flex items-center px-4 cursor-pointer ${isActive(item.path) ? "bg-pink-100" : ""
+                  }`}
               >
                 <span
-                  className={`font-bold ${
-                    isActive(item.path)
-                      ? "text-pink-500"
-                      : "text-gray-700 font-[3,0] text-[.9rem]"
-                  }`}
+                  className={`font-bold ${isActive(item.path)
+                    ? "text-pink-500"
+                    : "text-gray-700 font-[3,0] text-[.9rem]"
+                    }`}
                 >
                   {item.label}
                 </span>
@@ -164,32 +160,28 @@ const Sidebar = () => {
           <div className="flex flex-col">
             <div
               onClick={() => handleNavigation("/dashboard/settings")}
-              className={`h-16 flex items-center px-4 cursor-pointer ${
-                isActive("/dashboard/settings") ? "bg-pink-100" : ""
-              }`}
+              className={`h-16 flex items-center px-4 cursor-pointer ${isActive("/dashboard/settings") ? "bg-pink-100" : ""
+                }`}
             >
               <span
-                className={`font-bold ${
-                  isActive("/dashboard/settings")
-                    ? "text-pink-500"
-                    : "text-gray-700 text-sm"
-                }`}
+                className={`font-bold ${isActive("/dashboard/settings")
+                  ? "text-pink-500"
+                  : "text-gray-700 text-sm"
+                  }`}
               >
                 Settings
               </span>
             </div>
             <div
               onClick={() => handleNavigation("/dashboard/logout")}
-              className={`h-16 flex items-center px-4 cursor-pointer ${
-                isActive("/dashboard/logout") ? "bg-pink-100" : ""
-              }`}
+              className={`h-16 flex items-center px-4 cursor-pointer bg-pink-100 ${isActive("/dashboard/logout") ? "bg-pink-100" : ""
+                }`}
             >
               <span
-                className={`font-bold cursor-pointer ${
-                  isActive("/dashboard/logout")
-                    ? "text-pink-500"
-                    : "text-gray-700 text-sm"
-                }`}
+                className={`font-bold cursor-pointer ${isActive("/dashboard/logout")
+                  ? "text-pink-500"
+                  : "text-gray-700 text-sm"
+                  }`}
               >
                 Logout
               </span>
