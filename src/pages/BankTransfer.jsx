@@ -1,6 +1,5 @@
 // src/components/BankTransfer.js
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import axios from 'axios';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import FormRow from '../Components/molecules/FormRow';
 import Button from '../Components/atoms/Button';
 import disabledArrow from "../assets/disabledarrow.png";
@@ -8,6 +7,9 @@ import ArrowUp from '../Components/atoms/ArrowUp';
 import { useNavigate } from 'react-router-dom';
 import { useSwap } from '../context/SwapContext';
 import useGet from '../hooks/useGet';
+import { bankService } from '../services/bankService';
+
+const ACCOUNT_NUMBER_LENGTH = 10;
 
 export default function BankTransfer() {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -23,7 +25,9 @@ export default function BankTransfer() {
 
   const [isFetchingAccountName, setIsFetchingAccountName] = useState(false);
   const [accountLookupError, setAccountLookupError] = useState(null);
-  const lastLookupRef = useRef({ accountNumber: '', bank: '' });
+  const [accountLookupSuccess, setAccountLookupSuccess] = useState('');
+  const lastSuccessfulLookupRef = useRef({ accountNumber: '', bank: '' });
+  const activeLookupRef = useRef({ controller: null, key: null });
 
   // Use useGet hook to fetch banks
   const { data: banksData, loading: loadingBanks, error: bankError } = useGet(
@@ -39,93 +43,121 @@ export default function BankTransfer() {
   }, [setDeliveryMethod]);
 
 
+  const getBankCode = useCallback((bank) => (
+    bank?.bankCode ?? bank?.bank_code ?? bank?.code ?? bank?.bank_id ?? ''
+  ), []);
 
-  const getBankCode = (bank) => bank?.bankCode ?? bank?.bank_code ?? bank?.code ?? '';
+  const getBankName = useCallback((bank) => (
+    bank?.bankName ?? bank?.bank_name ?? bank?.name ?? bank?.BankName ?? 'Unnamed Bank'
+  ), []);
 
-  // Helper function to extract banks array from the actual API structure
-  const getBanksArray = () => {
-    const list = banksData?.raw_data?.data?.data?.bankList;
+  const banksArray = useMemo(() => {
+    const potentialLists = [
+      banksData?.raw_data?.data?.data?.bankList,
+      banksData?.raw_data?.data?.bankList,
+      banksData?.data?.data?.bankList,
+      banksData?.data?.bankList,
+      banksData?.bankList,
+      Array.isArray(banksData) ? banksData : null
+    ];
 
-    if (!Array.isArray(list)) return [];
+    const sourceList = potentialLists.find(Array.isArray);
+
+    if (!Array.isArray(sourceList)) {
+      return [];
+    }
 
     const seenCodes = new Set();
 
-    return list.filter((bank) => {
-      const code = getBankCode(bank);
+    return sourceList
+      .filter((bank) => {
+        const code = getBankCode(bank);
 
-      if (!code) return true;
+        if (!code) {
+          return false;
+        }
 
-      if (seenCodes.has(code)) {
-        return false;
-      }
+        if (seenCodes.has(code)) {
+          return false;
+        }
 
-      seenCodes.add(code);
-      return true;
-    });
-  };
+        seenCodes.add(code);
+        return true;
+      })
+      .sort((a, b) => getBankName(a).localeCompare(getBankName(b)));
+  }, [banksData, getBankCode, getBankName]);
 
-  const banksArray = getBanksArray();
+  const fetchAccountName = useCallback(async (accountNumber, bankCode, { force = false } = {}) => {
+    const trimmedAccountNumber = accountNumber?.replace(/\D/g, '') ?? '';
 
-  const fetchAccountName = useCallback(async (accountNumber, bankCode) => {
-    if (!accountNumber || accountNumber.length !== 11 || !bankCode) {
+    if (trimmedAccountNumber.length !== ACCOUNT_NUMBER_LENGTH || !bankCode) {
       return;
     }
 
     if (
-      lastLookupRef.current.accountNumber === accountNumber &&
-      lastLookupRef.current.bank === bankCode
+      !force &&
+      lastSuccessfulLookupRef.current.accountNumber === trimmedAccountNumber &&
+      lastSuccessfulLookupRef.current.bank === bankCode
     ) {
       return;
     }
 
+    if (activeLookupRef.current.controller) {
+      activeLookupRef.current.controller.abort();
+    }
+
+    const controller = new AbortController();
+    const requestKey = `${bankCode}:${trimmedAccountNumber}`;
+    activeLookupRef.current = { controller, key: requestKey };
+
     setIsFetchingAccountName(true);
     setAccountLookupError(null);
+    setAccountLookupSuccess('');
 
     try {
-      lastLookupRef.current = { accountNumber, bank: bankCode };
-
-      const payload = new FormData();
-      payload.append('account_number', accountNumber);
-      payload.append('bank_code', bankCode);
-
-      const response = await axios.post(
-        'https://api2.speedax.app/api/other-banks-enquiry-out',
-        payload,
+      const { accountName } = await bankService.resolveAccountName(
+        trimmedAccountNumber,
+        bankCode,
         {
-          headers: {
-            Accept: 'application/json'
-          }
+          force,
+          signal: controller.signal
         }
       );
 
-      const resolvedName =
-        response?.data?.data?.customer?.account?.name ||
-        response?.data?.data?.account_name ||
-        response?.data?.data?.accountName ||
-        response?.data?.account?.name ||
-        response?.data?.account_name ||
-        response?.data?.accountName ||
-        '';
-
-        console.log('Account name resolved:', resolvedName);
-
-      if (resolvedName) {
-        setFormData((prev) => ({
-          ...prev,
-          accountName: resolvedName.toUpperCase()
-        }));
-      } else {
-        lastLookupRef.current = { accountNumber, bank: bankCode };
-        setAccountLookupError('Account name not found. Please retry or contact support.');
-        setFormData((prev) => ({ ...prev, accountName: '' }));
+      if (activeLookupRef.current.key !== requestKey) {
+        return;
       }
+
+      setFormData((prev) => ({
+        ...prev,
+        accountName
+      }));
+      lastSuccessfulLookupRef.current = { accountNumber: trimmedAccountNumber, bank: bankCode };
+      setAccountLookupSuccess('Account verified successfully.');
     } catch (error) {
-      console.error('Failed to verify account name:', error);
-      lastLookupRef.current = { accountNumber, bank: bankCode };
-      setAccountLookupError('Unable to verify the account name right now. Please try again shortly.');
+      if (error?.name === 'CanceledError' || error?.name === 'AbortError' || error?.code === 'ERR_CANCELED') {
+        return;
+      }
+
+      if (activeLookupRef.current.key !== requestKey) {
+        return;
+      }
+
+      lastSuccessfulLookupRef.current = { accountNumber: '', bank: '' };
       setFormData((prev) => ({ ...prev, accountName: '' }));
+
+      if (error?.code === 'ACCOUNT_NAME_NOT_FOUND') {
+        setAccountLookupError('Account name not found. Please confirm the account details.');
+      } else if (error?.code === 'INVALID_ACCOUNT_NUMBER' || error?.code === 'BANK_CODE_REQUIRED') {
+        setAccountLookupError(error.message);
+      } else {
+        setAccountLookupError('Unable to verify the account name right now. Please try again shortly.');
+      }
     } finally {
-      setIsFetchingAccountName(false);
+      if (activeLookupRef.current.key === requestKey) {
+        setIsFetchingAccountName(false);
+        activeLookupRef.current = { controller: null, key: null };
+      }
     }
   }, []);
 
@@ -134,13 +166,12 @@ export default function BankTransfer() {
 
     const sanitizedValue = (() => {
       if (name === 'accountNumber') {
-        return value.replace(/\D/g, '').slice(0, 11);
+        return value.replace(/\D/g, '').slice(0, ACCOUNT_NUMBER_LENGTH);
       }
       if (name === 'accountName') {
         return value.toUpperCase();
       }
 
-      console.log('Input change:', { name, value });
       return value;
     })();
 
@@ -149,12 +180,16 @@ export default function BankTransfer() {
       [name]: sanitizedValue
     };
 
-    console.log('Form data updated:', value, nextFormData);
-
-    if (name === 'accountNumber' && sanitizedValue.length < 11) {
-      nextFormData.accountName = '';
-      lastLookupRef.current = { accountNumber: '', bank: '' };
-      setAccountLookupError(null);
+    if (name === 'accountNumber') {
+      if (sanitizedValue.length < ACCOUNT_NUMBER_LENGTH) {
+        nextFormData.accountName = '';
+        lastSuccessfulLookupRef.current = { accountNumber: '', bank: '' };
+        setAccountLookupError(null);
+        setAccountLookupSuccess('');
+      } else if (sanitizedValue !== lastSuccessfulLookupRef.current.accountNumber) {
+        nextFormData.accountName = '';
+        setAccountLookupSuccess('');
+      }
     }
 
     if (name === 'accountName') {
@@ -162,20 +197,24 @@ export default function BankTransfer() {
     }
 
     if (name === 'bank') {
-      lastLookupRef.current = { accountNumber: '', bank: '' };
+      lastSuccessfulLookupRef.current = { accountNumber: '', bank: '' };
       nextFormData.accountName = '';
       setAccountLookupError(null);
+      setAccountLookupSuccess('');
     }
 
     setFormData(nextFormData);
-
   };
 
   useEffect(() => {
-    if (formData.accountNumber.length === 11 && formData.bank) {
+    if (formData.accountNumber.length === ACCOUNT_NUMBER_LENGTH && formData.bank) {
       fetchAccountName(formData.accountNumber, formData.bank);
     }
   }, [formData.accountNumber, formData.bank, fetchAccountName]);
+
+  const handleValidateAccount = useCallback(() => {
+    fetchAccountName(formData.accountNumber, formData.bank, { force: true });
+  }, [fetchAccountName, formData.accountNumber, formData.bank]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -185,8 +224,6 @@ export default function BankTransfer() {
     setIsSubmitting(true);
 
     try {
-      console.log('Saving bank transfer details:', formData);
-
       // Get selected bank name for display - using bankCode and bankName
       const selectedBank = banksArray.find(bank => getBankCode(bank) === formData.bank);
 
@@ -202,23 +239,16 @@ export default function BankTransfer() {
       // Wait for state to update
       await new Promise(resolve => setTimeout(resolve, 150));
 
-      // Additional safety check - verify data was saved
-      if (conversion.deliveryDetails?.accountName === formData.accountName) {
-        console.log('State update verified, navigating...');
-        navigate('payment-method');
-      } else {
-        console.log('State not updated yet, waiting...');
-        await new Promise(resolve => setTimeout(resolve, 100));
-        navigate('payment-method');
-      }
+      navigate('payment-method');
     } catch (error) {
-      console.error('Error submitting form:', error);
+      setAccountLookupError('Unable to save these details right now. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
   }
 
-  const isFormValid = formData.bank && formData.accountNumber.length === 11 && formData.accountName;
+  const isFormValid = formData.bank && formData.accountNumber.length === ACCOUNT_NUMBER_LENGTH && formData.accountName;
+  const canValidateAccount = formData.bank && formData.accountNumber.length === ACCOUNT_NUMBER_LENGTH && !isFetchingAccountName && !loadingBanks;
 
   return (
     <div className='md:pt-2 px-[2.5%] overflow-x-hidden'>
@@ -251,7 +281,7 @@ export default function BankTransfer() {
                 key={`${getBankCode(bank) || 'bank'}-${index}`}
                 value={getBankCode(bank)}
               >
-                {bank.bankName ?? bank.bank_name ?? bank.name ?? 'Unnamed Bank'}
+                {getBankName(bank)}
               </option>
             ))}
           </select>
@@ -266,21 +296,36 @@ export default function BankTransfer() {
         </div>
 
         <div className='flex flex-col gap-2'>
-          <FormRow
-            name="accountNumber"
-            value={formData.accountNumber}
-            onChange={handleChange}
-            labelText='Account Number'
-            type='text'
-            formVariant='standard'
-            placeholder="e.g. 12345678901"
-            required
-            inputProps={{
-              inputMode: 'numeric',
-              pattern: '[0-9]*',
-              maxLength: 11
-            }}
-          />
+          <div className='flex flex-col md:flex-row md:items-end gap-3'>
+            <div className='flex-1'>
+              <FormRow
+                name="accountNumber"
+                value={formData.accountNumber}
+                onChange={handleChange}
+                labelText='Account Number'
+                type='text'
+                formVariant='standard'
+                placeholder="e.g. 12345678901"
+                required
+                inputProps={{
+                  inputMode: 'numeric',
+                  pattern: '[0-9]*',
+                  maxLength: ACCOUNT_NUMBER_LENGTH
+                }}
+              />
+            </div>
+
+            <div className='md:w-[220px] w-full'>
+              <Button
+                type='button'
+                label={isFetchingAccountName ? 'Validating…' : 'Validate account'}
+                buttonVariant={canValidateAccount ? 'secondary' : 'disabled'}
+                onClick={handleValidateAccount}
+                disabled={!canValidateAccount}
+                className='h-[52px] md:h-[56px] border border-[var(--primary-color)] text-[var(--primary-color)] font-normal shadow-sm md:mt-0 mt-1'
+              />
+            </div>
+          </div>
         </div>
 
         <div className='flex flex-col gap-2'>
@@ -310,6 +355,10 @@ export default function BankTransfer() {
               <span>Resolving account name…</span>
             </div>
           )}
+
+          {accountLookupSuccess && !isFetchingAccountName && !accountLookupError && (
+            <p className='text-sm text-green-600'>{accountLookupSuccess}</p>
+          )}
         </div>
 
         {accountLookupError && (
@@ -326,13 +375,14 @@ export default function BankTransfer() {
           placeholder="e.g. Housing Allowance"
         />
 
-        <div className='md:w-[180px] w-[200px]'>
+        <div className='w-full md:max-w-sm mt-8'>
           <Button
             label={isSubmitting ? 'Saving...' : isFetchingAccountName ? 'Verifying...' : 'Continue'}
             buttonVariant={isFormValid && !isSubmitting && !isFetchingAccountName ? 'primary' : 'disabled'}
             image={!isFormValid || isSubmitting || isFetchingAccountName ? <img src={disabledArrow} alt="arrow" className='w-4 h-4' /> : <ArrowUp />}
             type="submit"
             disabled={!isFormValid || isSubmitting || loadingBanks || isFetchingAccountName}
+            className='h-[52px] md:h-[56px] text-base font-normal shadow-md'
           />
         </div>
       </form>

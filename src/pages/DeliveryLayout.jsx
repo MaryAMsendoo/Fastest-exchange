@@ -3,6 +3,10 @@ import React, { useState, useEffect } from 'react';
 import { Banknote, Landmark, LogOut } from 'lucide-react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useSwap } from '../context/SwapContext';
+import transfer from "../assets/svg/transfer.svg";
+import cash from "../assets/svg/cash.svg";
+import money from "../assets/svg/money.svg";
+
 
 export default function DeliveryLayout() {
   const [showDeliveryMethods, setShowDeliveryMethods] = useState(true);
@@ -107,7 +111,7 @@ export default function DeliveryLayout() {
                     ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
                     : 'border-gray-200 hover:bg-gray-100'
                   }`}>
-                  <Landmark />
+                  <img src={transfer} alt="" />
                   <h5 className={isActive ? 'text-white' : 'text-gray-600'}>
                     Bank Transfer
                   </h5>
@@ -124,7 +128,7 @@ export default function DeliveryLayout() {
                     ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
                     : 'border-gray-200 hover:bg-gray-100'
                   }`}>
-                  <LogOut />
+                  <img src={money} alt="" />
                   <h5 className={isActive ? 'text-white' : 'text-gray-600'}>
                     Mobile Money
                   </h5>
@@ -141,7 +145,7 @@ export default function DeliveryLayout() {
                     ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
                     : 'border-gray-200 hover:bg-gray-100'
                   }`}>
-                  <Banknote />
+                  <img src={cash} alt="" />
                   <h5 className={isActive ? 'text-white' : 'text-gray-600'}>
                     Cash
                   </h5>
