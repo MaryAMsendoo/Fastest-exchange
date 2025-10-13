@@ -92,9 +92,9 @@ export default function DeliveryLayout() {
   return (
     <div className='md:pt-10 pt-20 px-[2.5%]'>
            {showDeliveryMethods && (
-        <div>
-          <h2 className='text-[var(--primary-color)] text-[1.5rem] font-[700]'>{heading}</h2>
-          <p className='text-gray-600 text-[.9rem]'>{message}</p>
+        <div className=''>
+          <h2 className='text-[var(--primary-color)] text-5xl font-bold pt-14'>{heading}</h2>
+          <p className='text-gray-400 text-[.9rem] pt-4'>{message}</p>
 
           {/* Delivery method selection */}
           <div className='md:w-[70%] grid md:grid-cols-3 grid-cols-1 gap-6 text-[.9rem] text-[var(--primary-color)] font-[600] mt-3'>
@@ -103,7 +103,7 @@ export default function DeliveryLayout() {
               onClick={() => handleDeliveryMethodSelect('bank-transfer')}
             >
               {({ isActive }) => (
-                <div className={`flex gap-2 p-2 rounded cursor-pointer border-2 transition-colors ${isActive
+                <div className={`flex gap-2 p-2 rounded cursor-pointer border-2 items-center transition-colors ${isActive
                     ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
                     : 'border-gray-200 hover:bg-gray-100'
                   }`}>
@@ -120,7 +120,7 @@ export default function DeliveryLayout() {
               onClick={() => handleDeliveryMethodSelect('mobile-money')}
             >
               {({ isActive }) => (
-                <div className={`flex gap-2 p-2 rounded cursor-pointer border-2 transition-colors ${isActive
+                <div className={`flex gap-2 p-2 rounded cursor-pointer border-2 items-center transition-colors ${isActive
                     ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
                     : 'border-gray-200 hover:bg-gray-100'
                   }`}>
@@ -137,7 +137,7 @@ export default function DeliveryLayout() {
               onClick={() => handleDeliveryMethodSelect('cash')}
             >
               {({ isActive }) => (
-                <div className={`flex gap-2 p-2 rounded cursor-pointer border-2 transition-colors ${isActive
+                <div className={`flex gap-2 p-2 rounded cursor-pointer border-2 items-center transition-colors ${isActive
                     ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
                     : 'border-gray-200 hover:bg-gray-100'
                   }`}>

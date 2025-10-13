@@ -5,6 +5,9 @@
     --secondary-color: #D61F7E;
     --black-color: #000000;
     --white-color: #FFFFFF;
+    --gray1-color: #515151;
+    --gray2-color: #70798D;
+    --gray3-color: #BDBDBD;
 }
 
 @font-face {
