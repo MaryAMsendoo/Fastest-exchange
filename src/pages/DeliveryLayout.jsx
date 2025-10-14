@@ -1,9 +1,8 @@
 // src/components/DeliveryLayout.js
 import React, { useState, useEffect } from 'react';
-import { Banknote, Landmark, LogOut } from 'lucide-react';
+import { Banknote,Landmark, LogOut } from 'lucide-react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useSwap } from '../context/SwapContext';
-import transfer from "../assets/svg/transfer.svg";
 import cash from "../assets/svg/cash.svg";
 import money from "../assets/svg/money.svg";
 
@@ -14,7 +13,7 @@ export default function DeliveryLayout() {
   const navigate = useNavigate();
   const { setDeliveryMethod, conversion } = useSwap();
 
-  // ADD THESE FORMATTING FUNCTIONS
+  // ADD FORMATTING FUNCTIONS
   const formatAmount = (value) => {
     if (!value || value <= 0) return '0.00';
     return new Intl.NumberFormat('en-US', {
@@ -81,10 +80,10 @@ export default function DeliveryLayout() {
       '/dashboard/swap/delivery-method/bank-transfer',
       '/dashboard/swap/delivery-method/mobile-money',
       '/dashboard/swap/delivery-method/cash',
-      '/dashboard/swap/delivery-method/bank-transfer/payment-method',
-      '/dashboard/swap/delivery-method/mobile-money/payment-method',
-      '/dashboard/swap/delivery-method/cash/payment-method',
-    ];
+    //   '/dashboard/swap/delivery-method/bank-transfer/payment-method',
+    //   '/dashboard/swap/delivery-method/mobile-money/payment-method',
+    //   '/dashboard/swap/delivery-method/cash/payment-method',
+   ];
 
     if (hideRoutes.includes(pathname)) {
       setShowDeliveryMethods(false);
@@ -111,7 +110,7 @@ export default function DeliveryLayout() {
                     ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
                     : 'border-gray-200 hover:bg-gray-100'
                   }`}>
-                  <img src={transfer} alt="" />
+                  <Landmark /> 
                   <h5 className={isActive ? 'text-white' : 'text-gray-600'}>
                     Bank Transfer
                   </h5>

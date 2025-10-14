@@ -8,7 +8,10 @@ const Header = () => {
   const profileRef = useRef(null);
   const location = useLocation();
   const { user, isAuthenticated, logout } = useUser();
-  const [currentTime, setCurrentTime] = useState(new Date().toLocaleTimeString());
+  const [currentDateTime, setCurrentDateTime] = useState({
+    date: "",
+    time: ""
+  });
   
   const toggleProfileMenu = () => setShowProfileMenu((prev) => !prev);
 
@@ -22,11 +25,31 @@ const Header = () => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Update current time every second
+  // Format date to match "Thursday. 14 October 2025."
+  const formatDate = (date) => {
+    const weekday = date.toLocaleDateString('en-US', { weekday: 'long' });
+    const day = date.getDate();
+    const month = date.toLocaleDateString('en-US', { month: 'long' });
+    const year = date.getFullYear();
+    
+    return `${weekday}. ${day} ${month} ${year}.`;
+  };
+
+  // Update current date and time
   useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentTime(new Date().toLocaleTimeString());
-    }, 1000);
+    const updateDateTime = () => {
+      const now = new Date();
+      setCurrentDateTime({
+        date: formatDate(now),
+        time: now.toLocaleTimeString()
+      });
+    };
+
+    // Update immediately
+    updateDateTime();
+    
+    // Update every second
+    const interval = setInterval(updateDateTime, 1000);
     return () => clearInterval(interval);
   }, []);
 
@@ -34,40 +57,21 @@ const Header = () => {
   const getUserDisplayName = () => {
     if (!user) return "Guest";
     
-    // Check if user has complete_signup data with first_name (at root level)
     if (user.complete_signup && user.complete_signup.first_name) {
       return `${user.complete_signup.first_name}`.trim();
     }
     
-    // Check if user object has first_name directly
     if (user.first_name) {
       return `${user.first_name} ${user.last_name || ''}`.trim();
     }
     
-    // Check if user has firstName (normalized version)
     if (user.firstName) {
       return `${user.firstName} ${user.lastName || ''}`.trim();
     }
     
-    // Fallback to email
     if (user.email) return user.email.split("@")[0];
     
     return "Guest";
-  };
-
-  // Check if profile is complete based on API structure
-  const isProfileComplete = () => {
-    return user && user.complete_signup && Object.keys(user.complete_signup).length > 0;
-  };
-
-  // Check if user has email verified
-  const isEmailVerified = () => {
-    return user && user.email; // Simple check
-  };
-
-  // Check if user has signed up
-  const hasSignedUp = () => {
-    return user && user.signup && user.signup.exists;
   };
 
   const pathSegments = location.pathname.split("/").filter(Boolean);
@@ -81,7 +85,10 @@ const Header = () => {
           <span className="font-semibold text-[1.5rem] text-gray-900">
             Hi {getUserDisplayName()}
           </span>
-          <span className="text-sm text-gray-500">{currentTime}</span>
+          <div className="flex flex-row gap-2">
+            <span className="text-sm text-gray-500">{currentDateTime.date}</span>
+            <span className="text-sm text-gray-500 font-[600]">{currentDateTime.time}</span>
+          </div>
 
           {/* Breadcrumb */}
           {showBreadcrumb && (
@@ -129,7 +136,6 @@ const Header = () => {
 
               {showProfileMenu && (
                 <div className="absolute right-0 mt-2 w-60 bg-white shadow-lg rounded-md py-2 z-50 border border-gray-200">
-                  {/* User Info Section */}
                   <div className="px-4 py-3 border-b border-gray-100">
                     <div className="flex items-center space-x-3">
                       <div className="bg-[#E6E9EE] rounded-full h-10 w-10 flex items-center justify-center">
@@ -145,13 +151,12 @@ const Header = () => {
                           </p>
                         )}
                       </div>
-                      {isEmailVerified() && (
+                      {user.email && (
                         <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
                       )}
                     </div>
                   </div>
 
-                  {/* Navigation Links */}
                   <div className="py-1">
                     <Link
                       to="/dashboard/profile"
@@ -171,7 +176,6 @@ const Header = () => {
                       Referrals
                     </Link>
 
-                    {/* Admin check - adjust based on your actual admin detection logic */}
                     {(user.isAdmin || (user.complete_signup && user.complete_signup.is_staff)) && (
                       <Link
                         to="/admin"
@@ -181,8 +185,6 @@ const Header = () => {
                         Admin Panel
                       </Link>
                     )}
-
-                    
                   </div>
                 </div>
               )}

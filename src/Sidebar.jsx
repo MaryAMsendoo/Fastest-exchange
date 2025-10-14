@@ -127,7 +127,7 @@ ${isActive(item.path) ? "border-r-4 border-pink-500" : "border-r-4 border-[#2BD5
                 }`}
             >
               <div className="w-8 h-8 flex items-center justify-center">
-                <LogOut className="h-7 w-7 text-red-600" />
+                <LogOut className="h-7 w-7 text-[var(--secondary-color)]" />
               </div>
             </div>
           </div>
