@@ -19,6 +19,7 @@ function CreatePin() {
   const [success, setSuccess] = useState('');
   const [pinKey, setPinKey] = useState(0);
   const [isTokenValid, setIsTokenValid] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
   const { user, setUser } = useUser();
 
@@ -26,7 +27,10 @@ function CreatePin() {
   const queryParams = new URLSearchParams(location.search);
   const token = queryParams.get('token');
 
-  const { mutate, loading } = usePost('/auth/create-pin');
+  const { mutate, loading: hookLoading } = usePost('/auth/create-pin');
+
+  // Combined loading state
+  const loading = isSubmitting || hookLoading;
 
   // Validate token on component mount
   useEffect(() => {
@@ -69,17 +73,22 @@ function CreatePin() {
       return;
     }
 
+    setIsSubmitting(true);
+
     if (step === 'create') {
       if (pin.length !== 4) {
         setError('PIN must be exactly 4 digits');
+        setIsSubmitting(false);
         return;
       }
       setStep('confirm');
       setConfirmPin('');
       setPinKey(prev => prev + 1);
+      setIsSubmitting(false);
     } else {
       if (confirmPin.length !== 4) {
         setError('PIN must be exactly 4 digits');
+        setIsSubmitting(false);
         return;
       }
 
@@ -87,6 +96,7 @@ function CreatePin() {
         setError('PINs do not match. Please try again.');
         setConfirmPin('');
         setPinKey(prev => prev + 1);
+        setIsSubmitting(false);
         return;
       }
 
@@ -134,7 +144,9 @@ function CreatePin() {
           errorMsg = err.message;
         }
 
-      toastError(errorMsg || "Some thing Went wrong, Try again.");
+        toastError(errorMsg || "Some thing Went wrong, Try again.");
+      } finally {
+        setIsSubmitting(false);
       }
     }
   };
@@ -149,6 +161,10 @@ function CreatePin() {
   return (
     <div className='relative pt-10'>
       <RegNavbar />
+      
+      {/* Loading overlay - same as other components */}
+      {loading && <Loading />}
+      
       <div className='grid md:grid-cols-2'>
         <div className='md:block hidden'>
           <SignUpTitle h1={h1} />

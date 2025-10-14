@@ -18,6 +18,7 @@ export default function CreatePassword() {
     const [errMessage, setErrMessage] = useState("");
     const [successMessage, setSuccessMessage] = useState("");
     const [isTokenValid, setIsTokenValid] = useState(true);
+    const [isSubmitting, setIsSubmitting] = useState(false);
     const navigate = useNavigate();
     const { setUser } = useUser();
     const location = useLocation();
@@ -26,7 +27,10 @@ export default function CreatePassword() {
     const token = queryParams.get('token');
     const email = queryParams.get('email');
 
-    const { mutate, loading, error } = usePost('/auth/create-password');
+    const { mutate, loading: hookLoading, error } = usePost('/auth/create-password');
+
+    // Combined loading state
+    const loading = isSubmitting || hookLoading;
 
     // Validate token and email on component mount
     useEffect(() => {
@@ -64,29 +68,35 @@ export default function CreatePassword() {
         // Clear previous messages
         setErrMessage("");
         setSuccessMessage("");
+        setIsSubmitting(true);
 
         if (!password || !confirmPassword) {
             setErrMessage("Both fields are required.");
+            setIsSubmitting(false);
             return;
         }
 
         if (password !== confirmPassword) {
             setErrMessage("Passwords do not match.");
+            setIsSubmitting(false);
             return;
         }
 
         if (password.length < 6) {
             setErrMessage("Password must be at least 6 characters.");
+            setIsSubmitting(false);
             return;
         }
 
         if (!symbolRegex.test(password) || !numberRegex.test(password) || !letterRegex.test(password)) {
             setErrMessage("Password must include at least one letter, one number, and one symbol.");
+            setIsSubmitting(false);
             return;
         }
 
         if (!token || !email) {
             setErrMessage("Invalid verification link. Please request a new one.");
+            setIsSubmitting(false);
             return;
         }
 
@@ -119,7 +129,6 @@ export default function CreatePassword() {
             }, 2000);
 
         } catch (err) {
-
             let errorMsg = "Something went wrong. Please try again.";
 
             if (err.response?.data) {
@@ -155,7 +164,8 @@ export default function CreatePassword() {
             }
 
             toastError(errorMsg);
-
+        } finally {
+            setIsSubmitting(false);
         }
     };
 
@@ -170,10 +180,13 @@ export default function CreatePassword() {
     return (
         <div className='relative pt-17'>
             <RegNavbar />
+            
+            {/* Loading overlay */}
+            {loading && <Loading />}
+            
             <div className='grid md:grid-cols-2 gap-x-4'>
                 <div className='md:block hidden'>
                     <SignUpTitle h1={h1} />
-
                 </div>
                 <div className='flex justify-left flex-col gap-2 py-[10%] md:py-[4%] px-[10%]'>
                     <div>

@@ -11,22 +11,29 @@ import { toastError, toastSuccess } from '../../services/toastService';
 export default function SignUpForm() {
   const [email, setEmail] = useState('');
   const [localError, setLocalError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
 
-  const { mutate, loading, error } = usePost('/auth/signup');
+  const { mutate, loading: hookLoading, error } = usePost('/auth/signup');
+
+  // Combined loading state
+  const loading = isSubmitting || hookLoading;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLocalError('');
+    setIsSubmitting(true);
 
     if (!email.trim()) {
       setLocalError('Please enter your email.');
+      setIsSubmitting(false);
       return;
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
       setLocalError('Invalid email format.');
+      setIsSubmitting(false);
       return;
     }
 
@@ -38,16 +45,21 @@ export default function SignUpForm() {
       toastSuccess('Verification sent Successfully!');
       navigate('/confirm-email', { state: { email } });
     } catch (err) {
-    toastError(err.message || "Email Verification failed");
+      toastError(err.message || "Email Verification failed");
       console.error('Email verification failed:', err.message);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   return (
     <form
       onSubmit={handleSubmit}
-      className='flex flex-col justify-center w-full px-[10%] h-[80vh]  items-center'
+      className='flex flex-col justify-center w-full px-[10%] h-[80vh] items-center relative'
     >
+      {/* Loading overlay */}
+      {loading && <Loading />}
+      
       <div className='flex gap-3 flex-col w-full'>
         <div className='text-center flex flex-col gap-2'>
           <h2 className='text-[var(--primary-color)] font-[700] text-[2rem] md:text-[2.2rem]'>
@@ -88,7 +100,6 @@ export default function SignUpForm() {
         />
 
         <p className='text-[1.1rem]'>Already have account? <NavLink to='/login' className='text-[var(--secondary-color)]'>Login</NavLink> </p>
-
       </div>
     </form>
   );

@@ -51,7 +51,12 @@ export default function CompleteSignup() {
   const { setUser } = useUser();
   const [successMessage, setSuccessMessage] = useState('');
   const [isTokenValid, setIsTokenValid] = useState(true);
-  const { mutate, loading, error } = usePost('/auth/complete-signup');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  const { mutate, loading: hookLoading, error } = usePost('/auth/complete-signup');
+
+  // Combined loading state
+  const loading = isSubmitting || hookLoading;
 
   // Validate token on component mount
   useEffect(() => {
@@ -106,9 +111,11 @@ export default function CompleteSignup() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setIsSubmitting(true);
 
     if (!isTokenValid) {
       setErrors({ general: 'Invalid verification. Please request a new verification link.' });
+      setIsSubmitting(false);
       return;
     }
 
@@ -134,7 +141,10 @@ export default function CompleteSignup() {
     setErrors(newErrors);
 
     // If any validation failed, stop here
-    if (Object.keys(newErrors).length > 0) return;
+    if (Object.keys(newErrors).length > 0) {
+      setIsSubmitting(false);
+      return;
+    }
 
     // Convert country name to code
     const countryCode = countryNameToCode[formData.country] || formData.country;
@@ -158,18 +168,18 @@ export default function CompleteSignup() {
     try {
       const response = await mutate(payload);
 
-       toastSuccess('Signup completed successfully');
+      toastSuccess('Signup completed successfully');
 
       // After successful API call:
       const userData = {
-    email: response.user?.email || formData.email,
-    firstName: response.user?.first_name || response.user?.firstName || formData.firstName,
-    lastName: response.user?.last_name || response.user?.lastName || formData.lastName,
-    isProfileComplete: true,
-    isPasswordSet: true,
-    // Include all user data from API response
-    ...response.user
-  };
+        email: response.user?.email || formData.email,
+        firstName: response.user?.first_name || response.user?.firstName || formData.firstName,
+        lastName: response.user?.last_name || response.user?.lastName || formData.lastName,
+        isProfileComplete: true,
+        isPasswordSet: true,
+        // Include all user data from API response
+        ...response.user
+      };
 
       setUser(userData);
 
@@ -198,12 +208,18 @@ export default function CompleteSignup() {
       }
 
       toastError(errorMsg);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   return (
     <div className='relative pt-17'>
       <RegNavbar />
+      
+      {/* Loading overlay */}
+      {loading && <Loading />}
+      
       <div style={{ backgroundImage: `url(${bglogo})` }} className="bg-cover bg-center bg-no-repeat leading-[1.5]">
         <div className="max-h-[10%] px-[8%] py-[2%]">
           <h1 className='text-[2.2rem] text-[#002455] font-[700]'>Complete your <span className='text-[#D71E7E]'>Sign-Up</span></h1>
@@ -447,7 +463,7 @@ export default function CompleteSignup() {
         </div>
       </form>
       <div className='bg-white mt-8'>
-              <RegFooter />
+        <RegFooter />
       </div>
     </div>
   );
