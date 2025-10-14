@@ -1,6 +1,5 @@
 // src/components/Receipt.js
 import React from 'react';
-import Label from '../atoms/Label';
 import { SendIcon } from 'lucide-react';
 import Button from '../atoms/Button';
 import { useSwap } from '../../context/SwapContext'; 
@@ -97,43 +96,55 @@ export default function Receipt() {
   const deliveryFields = getDeliveryFields();
 
   return (
-    <div className='bg-gray-100 p-4 mt-26 z-10 relative md:-top-30'>
-      <div className='flex flex-col gap-y-2'>
-        <h5 className='text-[var(--primary-color)] text-[.9rem] font-[600]'>Transaction Summary</h5>
-        <p className='text-gray-500 text-[.8rem]'>Please confirm your order details</p>
-
-        <div className='w-full bg-white flex justify-between gap-x-2 p-2'>
-          <Label text='You are sending' />
-          <SendIcon size={20} style={{ color: 'var(--secondary-color)' }} />
-          <span>{amountSending} {sendingCurrency}</span>
+    <div className='bg-white border border-[#e6ecfb] rounded-[28px] shadow-xl shadow-[#0b1c39]/5 p-6 sm:p-8 text-[#0b1c39]'>
+      <div className='flex flex-col gap-6'>
+        <div>
+          <h5 className='text-[#002861] text-xl font-semibold'>Transaction Summary</h5>
+          <p className='text-[#6a789b] text-sm mt-1'>Please confirm your order details</p>
         </div>
 
-        <div className='w-full bg-white flex justify-between gap-x-2 p-2'>
-          <Label text='They will Receive' />
-          <SendIcon size={20} style={{ color: 'cyan' }} />
-          <span>{amountReceiving} {receivingCurrency}</span>
-        </div>
-
-        <div className='flex flex-col gap-2'>
-          <div>
-            <Label text={`Agent:`} className='font-[600]' style={{ color: 'var(--primary-color)' }} />
-            <span className='text-gray-500 text-[.8rem]'>Fastest By Gandaria</span>
+        <div className='space-y-4'>
+          <div className='flex items-center justify-between gap-4 rounded-2xl border border-[#dbe3fa] bg-[#f4f6ff] px-5 py-4'>
+            <div>
+              <p className='text-xs uppercase tracking-[0.28em] text-[#6c7aa6]'>You are Sending</p>
+              <p className='text-xl font-semibold text-[#002861] mt-1'>{amountSending} {sendingCurrency}</p>
+            </div>
+            <div className='flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-md shadow-[#b4c3eb]/40'>
+              <SendIcon size={20} className='text-[#D61F7E]' />
+            </div>
           </div>
 
-          {/* Dynamically render delivery fields */}
+          <div className='flex items-center justify-between gap-4 rounded-2xl border border-[#dbe3fa] bg-[#f4f6ff] px-5 py-4'>
+            <div>
+              <p className='text-xs uppercase tracking-[0.28em] text-[#6c7aa6]'>They will Receive</p>
+              <p className='text-xl font-semibold text-[#002861] mt-1'>{amountReceiving} {receivingCurrency}</p>
+            </div>
+            <div className='flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-md shadow-[#b4c3eb]/40'>
+              <SendIcon size={20} className='text-[#2BA8FF]' />
+            </div>
+          </div>
+        </div>
+
+        <div className='space-y-4'>
+          <div>
+            <p className='text-xs uppercase tracking-[0.28em] text-[#6c7aa6]'>Agent</p>
+            <p className='text-base font-medium mt-1 text-[#0b1c39]'>Fastest By Gandaria</p>
+          </div>
+
           {deliveryFields.map((field, index) => (
             <div key={index}>
-              <Label 
-                text={field.label} 
-                className='font-[600]' 
-                style={{ color: 'var(--primary-color)' }} 
-              />
-              <span className='text-gray-500 text-[.8rem]'>{field.value}</span>
+              <p className='text-xs uppercase tracking-[0.28em] text-[#6c7aa6]'>{field.label}</p>
+              <p className='text-base font-medium mt-1 text-[#11204a]'>{field.value}</p>
             </div>
           ))}
-
-          <Button label='Edit Details' buttonVariant='secondary' onClick={handleEdit} />
         </div>
+
+        <Button
+          label='Edit Details'
+          buttonVariant='secondary'
+          onClick={handleEdit}
+          className='mt-2 border-[#dbe3fa] text-[#002861] hover:bg-[#f4f6ff]'
+        />
       </div>
     </div>
   );

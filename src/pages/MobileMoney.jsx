@@ -98,8 +98,8 @@ const MobileMoney = () => {
 
   return (
     <div className='md:pt-2 px-[2.5%] overflow-x-hidden'>
-      <h2 className='text-[var(--primary-color)] text-[1.5rem] font-[700]'>Mobile Money Transfer</h2>
-      <p className='text-gray-600 text-[.9rem]'>Input Beneficiary Details</p>
+      <h2 className='text-[var(--primary-color)] text-5xl font-bold'>Mobile Money</h2>
+      <p className='text-gray-600 text-[.9rem] pt-4'>Input beneficiary details for your selected option</p>
 
       <div>
         <form onSubmit={handleSubmit} className='mt-6 mb-8 flex flex-col gap-y-6 text-[var(--primary-color)]'>
