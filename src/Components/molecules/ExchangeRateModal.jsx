@@ -1,7 +1,6 @@
 // src/components/molecules/ExchangeRateModal.jsx
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { exchangeRateService } from '../../services/exchangeRateService';
-import Loading from '../atoms/Loading';
 import close from "../../assets/closesymbol.png";
 import { getCurrencyIcon } from '../../utils/currencyIcons';
 
@@ -147,7 +146,7 @@ export default function ExchangeRateModal({ heading, currencyText, closeModal, s
         {/* Loading State */}
         {loading && (
           <div className="flex justify-center py-4 items-center">
-            <Loading size="small" />
+            {/* <Loading size="small" /> */} <p>Loading...</p>
             <span className="ml-2 text-gray-600">Loading real-time data...</span>
           </div>
         )}
@@ -191,35 +190,6 @@ export default function ExchangeRateModal({ heading, currencyText, closeModal, s
             </div>
           )}
         </div>
-
-        {/* Additional Information */}
-        {/* <div className="bg-blue-50 p-4 rounded-lg">
-          <h4 className="font-semibold text-blue-800 mb-2">Information</h4>
-          <ul className="text-xs text-blue-600 space-y-1">
-            <li>• Rates update every 5 minutes</li>
-            <li>• Low amount rates apply below {formatNumber(minAmount, 2, 2)}</li>
-            <li>• Contact support for large transactions</li>
-          </ul>
-        </div> */}
-
-        {/* Action Buttons */}
-        {/* <div className="flex justify-center space-x-4 pt-4">
-          <button
-            onClick={closeModal}
-            className="px-6 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition-colors"
-          >
-            Close
-          </button>
-          <button
-            onClick={() => {
-              // Navigate to swap page with selected currencies
-              window.location.href = `/swap?from=${selectedRate.from}&to=${selectedRate.to}`;
-            }}
-            className="px-6 py-2 bg-[var(--primary-color)] text-white rounded-lg hover:bg-blue-700 transition-colors"
-          >
-            Exchange Now
-          </button>
-        </div> */}
       </div>
     </div>
   );
