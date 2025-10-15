@@ -11,8 +11,8 @@ import PhoneInput from '../molecules/PhoneInput';
 import Button from '../atoms/Button';
 import { useUser } from './UserContext';
 import usePost from '../../hooks/usePost';
-import Loading from '../atoms/Loading';
 import { toastError, toastSuccess } from '../../services/toastService';
+import Loader from '../atoms/Loader';
 
 // Country mapping: display name to country code
 const countryNameToCode = {
@@ -218,7 +218,7 @@ export default function CompleteSignup() {
       <RegNavbar />
       
       {/* Loading overlay */}
-      {loading && <Loading />}
+      {loading && <Loader />}
       
       <div style={{ backgroundImage: `url(${bglogo})` }} className="bg-cover bg-center bg-no-repeat leading-[1.5]">
         <div className="max-h-[10%] px-[8%] py-[2%]">
@@ -451,7 +451,7 @@ export default function CompleteSignup() {
               {error && <p className="text-red-500 text-sm mb-2">{error}</p>}
 
               <Button
-                label={loading ? <Loading /> : 'Continue'}
+                label={loading ? <Loader /> : 'Continue'}
                 buttonVariant='primary'
                 image={!loading && <ArrowUp />}
                 type="submit"

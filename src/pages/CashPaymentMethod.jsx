@@ -8,7 +8,6 @@ import ArrowUp from "../Components/atoms/ArrowUp";
 import TransactionPinModal from "../Components/molecules/TransactionPinModal";
 import TransactionStatusModal from "../Components/molecules/TransactionStatusModal";
 import { useSwap } from "../context/SwapContext";
-import { toast } from 'react-toastify';
 
 export default function CashPaymentMethod() {
   const [showModal, setShowModal] = useState(false);

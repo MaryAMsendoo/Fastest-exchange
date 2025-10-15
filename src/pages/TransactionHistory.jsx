@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
-import { ChevronLeft, ChevronRight, Download, Search } from 'lucide-react';
+import { Download, Search } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router-dom';
 import FlagNGN from '../assets/svg/ngn.svg';
 import FlagUSD from '../assets/svg/usd.svg';

@@ -9,8 +9,8 @@ import RegFooter from '../organisms/RegFooter';
 import arrowright2 from "../../assets/arrowright2.png";
 import { useUser } from '../auth/UserContext';
 import usePost from '../../hooks/usePost';
-import Loading from '../atoms/Loading';
 import { toastError, toastSuccess } from '../../services/toastService';
+import Loader from '../atoms/Loader';
 
 export default function CreatePassword() {
     const [password, setPassword] = useState("");
@@ -182,7 +182,7 @@ export default function CreatePassword() {
             <RegNavbar />
             
             {/* Loading overlay */}
-            {loading && <Loading />}
+            {loading && <Loader />}
             
             <div className='grid md:grid-cols-2 gap-x-4'>
                 <div className='md:block hidden'>
@@ -248,7 +248,7 @@ export default function CreatePassword() {
 
                                 <div className='md:w-[180px] w-full mb-8'>
                                     <Button
-                                        label={loading ? <Loading /> : 'Continue'}
+                                        label={loading ? <Loader /> : 'Continue'}
                                         buttonVariant='secondary'
                                         image={!loading ? <img src={arrowright2} alt='Continue' /> : null}
                                         onClick={handleSubmit}
