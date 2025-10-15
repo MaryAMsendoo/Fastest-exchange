@@ -1,46 +1,74 @@
-// ResetPassword.js - Updated with OTP verification
-import React, { useEffect, useState } from 'react';
+// ResetPassword.js - Updated with proper backend integration
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUser } from '../Components/auth/UserContext';
 import Button from '../Components/atoms/Button';
 import mailbox from "../assets/mailsent.png";
 import Pin from '../Components/molecules/Pin';
+import usePasswordReset from '../hooks/usePasswordReset';
 
 export default function ResetPassword() {
-  const [resetPassword, setResetPassword] = useState('');
+  const [otpInput, setOtpInput] = useState('');
   const [error, setError] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
   const { user } = useUser();
   const navigate = useNavigate();
 
-  // Mock OTP for testing (in real app, this would come from backend)
-  const MOCK_OTP = '123456';
+  const {
+    requestingOtp,
+    verifyingOtp,
+    requestOtpError,
+    verifyOtpError,
+    requestPasswordResetOtp,
+    verifyResetOtp,
+    goToNextStep
+  } = usePasswordReset();
 
+  // Request OTP when component mounts
+  React.useEffect(() => {
+    handleRequestOTP();
+  }, []);
 
-  const handleOtpComplete = async (otp) => {
-    setIsLoading(true);
+  const handleRequestOTP = async () => {
+    if (!user?.email) {
+      setError('No email found. Please try again.');
+      return;
+    }
+
     setError('');
-
-    // Simulate API call delay
-    setTimeout(() => {
-      if (otp === MOCK_OTP) {
-        console.log('OTP verified successfully');
-        navigate('create-new-password');
-      } else {
-        setError('Invalid OTP. Please try again.');
-        setResetPassword(''); // Clear the OTP input
-      }
-      setIsLoading(false);
-    }, 1000);
+    const result = await requestPasswordResetOtp(user.email);
+    
+    if (!result.success) {
+      setError(result.error || 'Failed to send OTP. Please try again.');
+    }
   };
 
-  const handleResendOTP = () => {
+  const handleOtpComplete = async (otp) => {
+    if (!user?.email) {
+      setError('No email found. Please try again.');
+      return;
+    }
+
     setError('');
-    setResetPassword('');
-    // In real app, trigger resend OTP API call
-    console.log('Resending OTP...');
-    // Show success message
-    alert('OTP has been resent to your email.');
+    const result = await verifyResetOtp(otp);
+    
+    if (result.success) {
+      console.log('OTP verified successfully');
+      navigate('create-new-password');
+    } else {
+      setError(result.error || 'Invalid OTP. Please try again.');
+      setOtpInput(''); // Clear the OTP input
+    }
+  };
+
+  const handleResendOTP = async () => {
+    setError('');
+    setOtpInput('');
+    
+    const result = await handleRequestOTP();
+    if (result?.success) {
+      // Show success message (you could use a toast notification here)
+      console.log('OTP has been resent to your email.');
+    }
   };
 
   return (
@@ -61,29 +89,37 @@ export default function ResetPassword() {
       
       <Pin
         length={6}
-        value={resetPassword}
-        onChange={setResetPassword}
+        value={otpInput}
+        onChange={setOtpInput}
         onComplete={handleOtpComplete}
         secure={false}
         autoFocus={true}
         className="mb-4"
-        disabled={isLoading}
+        disabled={verifyingOtp || requestingOtp}
       />
 
       {error && (
         <p className='text-red-600 text-[.8rem] font-[500] mb-4'>{error}</p>
       )}
 
-      {isLoading && (
+      {requestOtpError && !error && (
+        <p className='text-red-600 text-[.8rem] font-[500] mb-4'>{requestOtpError}</p>
+      )}
+
+      {verifyOtpError && !error && (
+        <p className='text-red-600 text-[.8rem] font-[500] mb-4'>{verifyOtpError}</p>
+      )}
+
+      {verifyingOtp && (
         <p className='text-blue-600 text-[.8rem] font-[500] mb-4'>Verifying OTP...</p>
       )}
 
       <div className='mt-4 w-[220px]'>
         <Button
-          label='Resend OTP'
+          label={requestingOtp ? 'Sending...' : 'Resend OTP'}
           buttonVariant='outlined'
           onClick={handleResendOTP}
-          disabled={isLoading}
+          disabled={requestingOtp || verifyingOtp}
           className='w-auto'
         />
       </div>
@@ -99,9 +135,6 @@ export default function ResetPassword() {
           <li>The email might be in your spam folder. (if you use Gmail, please check your Promotions folder as well.)</li>
           <li>We can't deliver the email to the address (Usually because of corporate firewalls or filtering.)</li>
         </ul>
-        <p className='mt-2 text-[var(--secondary-color)] font-[500]'>
-          Test OTP: 123456 (for development)
-        </p>
       </div>
     </div>
   );

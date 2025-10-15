@@ -11,7 +11,7 @@ export default function Button({
   ...rest
 }) {
   // Base style common to all buttons - with responsive classes
-  const baseStyle = "rounded-md py-2 px-12 md:px-8 md:px-8 text-[1rem] gap-2 text-center flex items-center justify-center border-[var(--primary-color)] cursor-pointer w-full max-w-full";
+  const baseStyle = "rounded-[9px] py-3 px-6 md:px-8 font-[500] text-[1rem] gap-2 text-center flex items-center justify-center border-[var(--primary-color)] cursor-pointer w-full max-w-full whitespace-nowrap overflow-hidden text-ellipsis";
   
   // Variant styles for different button appearances
   const buttonVariants = {
@@ -33,8 +33,8 @@ export default function Button({
       disabled={buttonVariant === 'disabled'}
       {...rest} // Spread the rest of the props to the button here
     >
-      <span className="flex justify-center items-center">{label}</span>
-      {image && <span className="w-5 flex items-center justify-center h-5">{image}</span>}
+      <span className="flex justify-center text-[1.2rem] font-[00] items-center">{label}</span>
+      {image && <span className="w-8 flex items-center justify-center h-8">{image}</span>}
     </button>
   );
 }

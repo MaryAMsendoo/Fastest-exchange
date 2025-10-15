@@ -12,7 +12,7 @@ export default function Label({
   ...rest
 }) {
   // Base label styles common to all variants
-  const baseStyle = 'block mb-1 text-[.8rem] font-[500]';
+  const baseStyle = 'block mb-1 text-[1.1rem] font-[500]';
 
   // Variant styles for different label appearances
   const labelVariants = {

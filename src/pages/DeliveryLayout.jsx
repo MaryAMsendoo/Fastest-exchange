@@ -1,11 +1,32 @@
+// src/components/DeliveryLayout.js
 import React, { useState, useEffect } from 'react';
-import { Banknote, Landmark, LogOut } from 'lucide-react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Banknote, Landmark, LogOut, PanelLeftOpen } from 'lucide-react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useSwap } from '../context/SwapContext';
 
 
 export default function DeliveryLayout() {
   const [showDeliveryMethods, setShowDeliveryMethods] = useState(true);
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { setDeliveryMethod, conversion } = useSwap();
+
+  // ADD FORMATTING FUNCTIONS
+  const formatAmount = (value) => {
+    if (!value || value <= 0) return '0.00';
+    return new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(value);
+  };
+
+  const formatRate = (rate) => {
+    if (!rate || rate <= 0) return '0.00';
+    return new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 6,
+    }).format(rate);
+  };
 
   // Default heading and message
   let heading = "Delivery Method";
@@ -29,14 +50,22 @@ export default function DeliveryLayout() {
       heading = "Payment Method";
       message = "What is your preferred payment method?";
       break;
-      case '/dashboard/swap/delivery-method/mobile-money/payment-method':
+    case '/dashboard/swap/delivery-method/mobile-money/payment-method':
       heading = "Payment Method";
       message = "How would you like to send?";
+      break;
+    case '/dashboard/swap/delivery-method/cash/payment-method':
+      heading = "Payment Method";
+      message = "How would you like to send?";
+      break;
     default:
       break;
   }
 
-  // Update delivery method visibility based on current pathname
+  const handleDeliveryMethodSelect = (method) => {
+    setDeliveryMethod(method);
+  };
+
   useEffect(() => {
     const hideRoutes = [
       '/dashboard/swap/delivery-method/bank-transfer',
@@ -52,50 +81,60 @@ export default function DeliveryLayout() {
   }, [pathname]);
 
   return (
-    <div className='md:pt-5 pt-10 px-[2.5%]'>
+    <div className='md:pt-0 pt-5 px-[2.5%]'>
       {showDeliveryMethods && (
-        <div>
-          <h2 className='text-[var(--primary-color)] text-[1.5rem] font-[700]'>{heading}</h2>
-          <p className='text-gray-600 text-[.9rem]'>{message}</p>
+        <div className=''>
+          <h2 className='text-[var(--primary-color)] md:text-5xl text-4xl font-bold pt-8 
+          '>{heading}</h2>
+          <p className='text-gray-400 text-[1rem] pt-2 pb-4'>{message}</p>
 
           {/* Delivery method selection */}
-          <div className='md:w-[70%] grid md:grid-cols-3 grid-cols-1 gap-6 text-[.9rem] text-[var(--primary-color)] font-[600] mt-3'>
-            <NavLink to='bank-transfer'>
+          <div className='lg:w-[55%] md:[80%] grid md:grid-cols-3 grid-cols-2 gap-2 text-[.9rem] text-[var(--primary-color)] font-[600] mt-3'>
+            <NavLink
+              to='bank-transfer'
+              onClick={() => handleDeliveryMethodSelect('bank-transfer')}
+            >
               {({ isActive }) => (
-                <div className={`flex gap-2 p-2 rounded cursor-pointer border-2 transition-colors ${isActive
-                    ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
-                    : 'border-gray-200 hover:bg-gray-100'
+                <div className={`flex px-2 gap-1 py-3 rounded-lg cursor-pointer border-2 items-center justify-center transition-colors text-center whitespace-nowrap ${isActive
+                  ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
+                  : 'border-gray-200 hover:bg-gray-100'
                   }`}>
-                  <Landmark />
-                  <h5 className={isActive ? 'text-white' : 'text-gray-600'}>
+                  <Landmark className={`${isActive? "text-[#2BD5FF]": "text-[var(--primary-color)]"}`}/>
+                  <h5 className={`${isActive ? 'text-white' : 'text-gray-600'} truncate`}>
                     Bank Transfer
                   </h5>
                 </div>
               )}
             </NavLink>
 
-            <NavLink to='mobile-money'>
+            <NavLink
+              to='mobile-money'
+              onClick={() => handleDeliveryMethodSelect('mobile-money')}
+            >
               {({ isActive }) => (
-                <div className={`flex gap-2 p-2 rounded cursor-pointer border-2 transition-colors ${isActive
-                    ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
-                    : 'border-gray-200 hover:bg-gray-100'
+                <div className={`flex gap-2 px-2 py-3 rounded-lg cursor-pointer border-2 items-center justify-center transition-colors text-center whitespace-nowrap ${isActive
+                  ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
+                  : 'border-gray-200 hover:bg-gray-100'
                   }`}>
-                  <LogOut />
-                  <h5 className={isActive ? 'text-white' : 'text-gray-600'}>
+                  <PanelLeftOpen className={`${isActive? "text-[#2BD5FF]": "text-[var(--primary-color)]"}`}/>
+                  <h5 className={`${isActive ? 'text-white' : 'text-gray-600'} truncate`}>
                     Mobile Money
                   </h5>
                 </div>
               )}
             </NavLink>
 
-            <NavLink to='cash'>
+            <NavLink
+              to='cash'
+              onClick={() => handleDeliveryMethodSelect('cash')}
+            >
               {({ isActive }) => (
-                <div className={`flex gap-2 p-2 rounded cursor-pointer border-2 transition-colors ${isActive
-                    ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
-                    : 'border-gray-200 hover:bg-gray-100'
+                <div className={`flex gap-2 px-2 py-3 rounded-lg cursor-pointer border-2 items-center justify-center transition-colors text-center whitespace-nowrap ${isActive
+                  ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
+                  : 'border-gray-200 hover:bg-gray-100'
                   }`}>
-                  <Banknote />
-                  <h5 className={isActive ? 'text-white' : 'text-gray-600'}>
+                  <Banknote  className={`${isActive? "text-[#2BD5FF]": "text-[var(--primary-color)]"}`}/>
+                  <h5 className={`${isActive ? 'text-white' : 'text-gray-600'} truncate`}>
                     Cash
                   </h5>
                 </div>
@@ -105,7 +144,6 @@ export default function DeliveryLayout() {
         </div>
       )}
 
-      {/* Render nested routes */}
       <Outlet />
     </div>
   );

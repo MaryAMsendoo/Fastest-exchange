@@ -1,5 +1,5 @@
-// Import React hooks and necessary components/assets
-import React, { useRef, useState } from 'react';
+// src/components/BankTransferPaymentMethod.js
+import React, { useRef, useState, useEffect } from 'react';
 import Label from '../Components/atoms/Label';
 import { Copy } from 'lucide-react';
 import Button from '../Components/atoms/Button';
@@ -9,96 +9,167 @@ import Receipt from '../Components/molecules/Receipt';
 import TransactionPinModal from '../Components/molecules/TransactionPinModal';
 import TransactionStatusModal from '../Components/molecules/TransactionStatusModal';
 import { useNavigate } from 'react-router-dom';
-import { useDeliveryContext } from '../Components/auth/DeliveryContext';
+import { useSwap } from '../context/SwapContext';
+import { toast } from 'react-toastify';
+import usePost from '../hooks/usePost';
 
 export default function BankTransferPaymentMethod() {
+  const {
+    conversion,
+    updateConversion,
+    setPaymentMethod,
+    createSwap, 
+    loading,
+    validateSwapForSubmission 
+  } = useSwap();
+
   const [copiedField, setCopiedField] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
   const [message, setMessage] = useState('PDF/JPG | Max 5MB');
-  const [showMal, setShowModal] = useState(false);
+  const [showModal, setShowModal] = useState(false);
   const [showTransactionStatus, setShowTransactionStatus] = useState(false);
-  const navigage = useNavigate();
-  const {formData} = useDeliveryContext();
-
-  // Ref to trigger the hidden file input
+  const [isValidating, setIsValidating] = useState(true);
+  const [isUploading, setIsUploading] = useState(false);
+  const navigate = useNavigate();
   const fileInputRef = useRef(null);
 
-  // Function to copy text to clipboard
+  // Set payment method when component mounts
+  useEffect(() => {
+    setPaymentMethod('bank-transfer');
+  }, [setPaymentMethod]);
+
+  // Check if user has completed previous steps
+  useEffect(() => {
+    const checkValidation = () => {
+      setIsValidating(true);
+      
+      console.log('🔍 Bank Transfer Payment Validation Debug:', {
+        deliveryMethod: conversion.deliveryMethod,
+        deliveryDetails: conversion.deliveryDetails,
+        amountSent: conversion.amountSent,
+        rate: conversion.rate
+      });
+      
+      setIsValidating(false);
+    };
+
+    checkValidation();
+  }, [navigate, validateSwapForSubmission, conversion]);
+
   const handleCopy = (fieldKey, text) => {
     navigator.clipboard.writeText(text)
       .then(() => {
-        setCopiedField(fieldKey); // Mark field as copied
-        setTimeout(() => {
-          setCopiedField(''); // Reset after 1 second
-        }, 1000);
-      })
-      .catch(err => {
-        console.error('Failed to copy: ', err);
+        setCopiedField(fieldKey);
+        setTimeout(() => setCopiedField(''), 1000);
       });
   };
 
-  // Function to handle file selection
-  const handleFileChange = (e) => {
-    const file = e.target.files[0]; // Get selected file
-
+  const handleFileChange = async (e) => {
+    const file = e.target.files[0];
     if (file) {
-      // Allow only PDF and image files
-      const allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
-      if (!allowedTypes.includes(file.type)) {
-        setMessage('Only PDF and JPG/PNG files are allowed');
-        return;
-      }
+      setIsUploading(true);
+      
+      try {
+        const allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
+        if (!allowedTypes.includes(file.type)) {
+          setMessage('Only PDF and JPG/PNG files are allowed');
+          setIsUploading(false);
+          return;
+        }
 
-      // Limit file size to 5MB
-      if (file.size > 5 * 1024 * 1024) {
-        setMessage('File size must be less than 5MB');
-        return;
-      }
+        if (file.size > 5 * 1024 * 1024) {
+          setMessage('File size must be less than 5MB');
+          setIsUploading(false);
+          return;
+        }
 
-      // Save valid file in state
-      setSelectedFile(file);
-      setMessage('Uploaded successfully');
-      console.log('Selected file:', file);
+        setSelectedFile(file);
+        setMessage('Uploaded successfully');
+        
+        console.log(' File selected:', file.name, file.size, file.type);
+        
+        //  Save payment proof to context with a small delay to ensure update
+        updateConversion({
+          paymentProof: file,
+          paymentProofName: file.name
+        });
+
+        //  Wait for context update to complete
+        await new Promise(resolve => setTimeout(resolve, 100));
+        
+        console.log(' File saved to context');
+        
+      } catch (error) {
+        console.error('Error uploading file:', error);
+        setMessage('Error uploading file');
+        toast.error('Failed to upload file');
+      } finally {
+        setIsUploading(false);
+      }
     }
   };
 
-  // Function to open hidden file input
   const triggerFileSelect = () => {
-    fileInputRef.current.click();
+    if (!isUploading) {
+      fileInputRef.current.click();
+    }
   };
 
   const handleContinue = () => {
     if (selectedFile) {
+      console.log(' Continuing with file:', selectedFile.name);
       setShowModal(true);
+    } else {
+      toast.error('Please upload a proof of payment first');
     }
   }
 
-   const handlePinEntered = (pin) => {
-    console.log('Entered PIN:', pin);
-    setShowModal(false);
-    setShowTransactionStatus(true); // Show transaction status modal
+  const handlePinEntered = async (pin) => {
+    try {
+      //  Check if file is still available before proceeding
+      if (!conversion.paymentProof && !selectedFile) {
+        toast.error('Payment proof is required');
+        return;
+      }
+      
+      // Use the createSwap function from SwapContext instead of usePost
+      await createSwap(pin);
+      setShowModal(false);
+      setShowTransactionStatus(true);
+    } catch (error) {
+      // Error handled in createSwap
+    }
   };
 
   const handleTransactionStatusClose = () => {
     setShowTransactionStatus(false);
-    navigage('/dashboard'); // Redirect to dashboard
+    navigate('/dashboard/transactions');
   }
 
-  //  const sendingCurrency = formData.swap?.sendingCurrency || '';
-  const receivingCurrency = formData.swap?.receivingCurrency || '';
-  const bank = formData.bank?.bank || 'N/A';
-  const receiverName = formData.bank?.accountName || 'N/A';
-  const receiverNumber = formData.bank?.accountNumber || 'N/A';
-  const narration = formData.bank?.narration || 'N/A'
+  // Combined loading state
+  const isLoading = loading || isUploading;
+
+  // Show loading while validating
+  if (isValidating) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
+          <p className="text-gray-600">Checking your swap details...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className='grid grid-cols-12 gap-y-3'>
-      <div className='lg:col-span-8 col-span-12 text-[var(--primary-color)] text-[.9rem] mt-6 mb-9 font-[600] flex gap-y-6 flex-col'>
-        <h5>Account Details</h5>
+      <div className='lg:col-span-8 col-span-12 text-[var(--primary-color)] text-[.9rem] mt-2 font-[600] flex gap-y-1 flex-col'>
+        <h5 className='text-[1.1rem] mb-4'>Account Details</h5>
 
         {/* Bank Field with Copy Button */}
-        <div className='flex flex-col gap-y-1'>
+        <div className='flex flex-col mb-2 gap-y-1'>
           <Label text='Bank' />
-          <p className='flex w-[300px] justify-between gap-x-24'>
+          <p className='flex w-[400px] justify-between gap-x-24'>
             <span className='flex'>Equity Bank Uganda (USD)</span>
             <span className='text-gray-400 cursor-pointer flex items-center gap-1'>
               <Copy
@@ -106,7 +177,6 @@ export default function BankTransferPaymentMethod() {
                 className="cursor-pointer text-gray-500 hover:text-black"
                 onClick={() => handleCopy('bank', 'Equity Bank Uganda (USD)')}
               />
-              {/* Show 'Copied' if this field was just copied */}
               {copiedField === 'bank' && (
                 <span className='text-gray-700 text-[.6rem] font-[200]'>Copied</span>
               )}
@@ -115,7 +185,7 @@ export default function BankTransferPaymentMethod() {
         </div>
 
         {/* Account Number Field with Copy Button */}
-        <div className='flex flex-col gap-y-1'>
+        <div className='flex flex-col mb-2 gap-y-1'>
           <Label text='Account Number' />
           <p className='flex w-[300px] justify-between gap-x-24'>
             <span>1037201522025</span>
@@ -125,7 +195,6 @@ export default function BankTransferPaymentMethod() {
                 className="cursor-pointer text-gray-500 hover:text-black"
                 onClick={() => handleCopy('accountNumber', '1037201522025')}
               />
-              {/* Show 'Copied' if this field was just copied */}
               {copiedField === 'accountNumber' && (
                 <span className='text-gray-700 text-[.6rem] font-[200]'>Copied</span>
               )}
@@ -142,63 +211,61 @@ export default function BankTransferPaymentMethod() {
         </div>
 
         {/* Upload and Continue Buttons Section */}
-        <div className='flex gap-4 md:flex-row flex-col'>
-
-          {/* Upload Proof of Payment Button */}
-          <div className='w-[300px]'>
+        <div className='flex gap-4 md:flex-row flex-col pt-8'>
+          <div className='md:w-[300px] w-full'>
             <Button
-              label={selectedFile ? 'File Selected' : 'Upload Proof of Payment'}
+              label={isUploading ? 'Uploading...' : (selectedFile ? 'File Selected' : 'Upload Proof of Payment')}
               style={{ fontSize: "13px" }}
-              image={<ArrowUp />}
-              onClick={triggerFileSelect} // When clicked, open file selector
+              image={isUploading ? null : <ArrowUp />}
+              onClick={triggerFileSelect}
+              disabled={isLoading || isUploading}
             />
-            {/* File instructions */}
-            <p className={`${selectedFile ? 'text-green-500' : 'text-gray-700 text-sm font-[00] mt-1'}`}>{message}</p>
-
-            {/* Hidden File Input */}
+            <p className={`${selectedFile ? 'text-green-500' : isUploading ? 'text-blue-500' : 'text-gray-700 text-sm font-[00] mt-1'}`}>
+              {isUploading ? 'Uploading...' : message}
+            </p>
             <input
               type="file"
               ref={fileInputRef}
               style={{ display: 'none' }}
               onChange={handleFileChange}
               accept=".pdf,.jpg,.jpeg,.png"
+              disabled={isUploading}
             />
           </div>
 
-          {/* Disabled Continue Button */}
-          <div className='w-[300px] md:w-[200px]'>
+          <div className='md:w-[200px] w-full'>
             <Button
-              label='Continue'
-              buttonVariant={selectedFile ? 'primary' : 'disabled'}
-              image={selectedFile ? <ArrowUp /> : <img src={disabledArrow} />}
-              onClick={selectedFile ? handleContinue : null} />
+              label={isLoading ? 'Processing...' : 'Continue'}
+              buttonVariant={selectedFile && !isLoading && !isUploading ? 'primary' : 'disabled'}
+              image={selectedFile && !isLoading && !isUploading ? <ArrowUp /> : <img src={disabledArrow} alt="disabled" />}
+              onClick={handleContinue}
+              disabled={!selectedFile || isLoading || isUploading}
+            />
           </div>
         </div>
       </div>
 
-      {/* receipt */}
-      <div className='lg:col-span-4 col-span-12'>
-        <Receipt 
-        value1={receiverName} 
-        value2={receiverNumber} 
-        value3={bank} 
-        value4={narration} 
-        label1={`Receiver ${receivingCurrency} Account Name`}
-        label2={`Receiver ${receivingCurrency} Account Number`}
-        label3={`Receiver ${receivingCurrency} Bank`}
-        />
-        
+      {/* Receipt Component - Shows transaction summary */}
+      <div className='lg:col-span-4 col-span-12 lg:absolute top-25 right-10'>
+        <Receipt />
       </div>
 
-      {showMal && <TransactionPinModal
-        onContinue={handlePinEntered}
-        onCancel={() => setShowModal(false)}
-        title='Enter Pin'
-        message='Enter your trasaction pin to validate the transaction' />}
+      {showModal && (
+        <TransactionPinModal
+          onContinue={handlePinEntered}
+          onCancel={() => setShowModal(false)}
+          title='Enter Pin'
+          message='Enter your transaction pin to validate the transaction'
+          loading={isLoading}
+        />
+      )}
 
-        <div>
-          {showTransactionStatus && <TransactionStatusModal currentStep={1} onClose={handleTransactionStatusClose}/>}
-        </div>
+      {showTransactionStatus && (
+        <TransactionStatusModal
+          currentStep={1}
+          onClose={handleTransactionStatusClose}
+        />
+      )}
     </div>
   );
 }

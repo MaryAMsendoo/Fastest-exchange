@@ -1,21 +1,32 @@
-import React, { useState } from 'react';
+// src/components/TransferDetailsCard.js
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Button from '../atoms/Button';
 import ArrowUp from '../atoms/ArrowUp';
-import usdFlag from "../../assets/USD.png";
-import ugxFlag from "../../assets/uga.png";
-import nigerianFlag from "../../assets/NG.png";
+import usdFlag from "../../assets/svg/usd.svg";
+import ugxFlag from "../../assets/svg/ugx.svg";
+import nigerianFlag from "../../assets/svg/ngn.svg";
 import swapSymbol from "../../assets/swapsymbol.png";
-import { useDeliveryContext } from '../auth/DeliveryContext';
+import { useSwap } from '../../context/SwapContext';
 
 const countries = {
-  USD: { flag: <img src={usdFlag} alt="US" />, name: 'United States', symbol: 'USD' },
-  UGX: { flag: <img src={ugxFlag} alt='UGX' />, name: 'Uganda', symbol: 'UGX' },
-  NG: { flag: <img src={nigerianFlag} alt='NG' />, name: 'Nigeria', symbol: 'NG' },
+  USD: { flag: <img src={usdFlag} alt="US" className='w-9' />, name: 'United States', symbol: 'USD' },
+  UGX: { flag: <img src={ugxFlag} alt='UGX' className='w-9' />, name: 'Uganda', symbol: 'UGX' },
+  NGN: { flag: <img src={nigerianFlag} alt='NGN' className='w-9' />, name: 'Nigeria', symbol: 'NGN' },
 };
 
-function CurrencySelector({ currency, onCurrencyChange, disabled = false }) {
+function CurrencySelector({
+  currency,
+  onCurrencyChange,
+  disabled = false,
+  excludeCurrency = null
+}) {
   const [isOpen, setIsOpen] = useState(false);
   const currentCountry = countries[currency];
+
+  const availableCurrencies = Object.entries(countries).filter(
+    ([code]) => code !== excludeCurrency
+  );
 
   const handleCurrencySelect = (currencyCode) => {
     onCurrencyChange(currencyCode);
@@ -24,9 +35,9 @@ function CurrencySelector({ currency, onCurrencyChange, disabled = false }) {
 
   if (disabled) {
     return (
-      <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-lg px-3 py-2">
+      <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-full px-6 p4-2">
         <span className="text-lg">{currentCountry?.flag}</span>
-        <span className="text-sm font-medium text-gray-700">{currency}</span>
+        <span className="text-[1rem] font-medium text-gray-700">{currency}</span>
       </div>
     );
   }
@@ -34,11 +45,13 @@ function CurrencySelector({ currency, onCurrencyChange, disabled = false }) {
   return (
     <div className="relative">
       <button
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1"
+        className="flex items-center gap-2 bg-white border border-gray-200 rounded-full px-6 py-3 text-[1.3rem] font-[600] text-[#555D68] hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1"
+        disabled={disabled}
       >
-        <span className="text-lg">{currentCountry?.flag}</span>
-        <span>{currency}</span>
+        <span className="">{currentCountry?.flag}</span>
+        <span className=''>{currency}</span>
         <svg
           className={`w-4 h-4 transition-transform ${isOpen ? 'rotate-180' : ''}`}
           fill="none"
@@ -51,8 +64,9 @@ function CurrencySelector({ currency, onCurrencyChange, disabled = false }) {
 
       {isOpen && (
         <div className="absolute right-0 top-full mt-2 w-48 bg-white border border-gray-200 rounded-md shadow-lg z-10">
-          {Object.entries(countries).map(([code, country]) => (
+          {availableCurrencies.map(([code, country]) => (
             <button
+              type="button"
               key={code}
               onClick={() => handleCurrencySelect(code)}
               className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 first:rounded-t-md last:rounded-b-md"
@@ -68,97 +82,413 @@ function CurrencySelector({ currency, onCurrencyChange, disabled = false }) {
 }
 
 export default function TransferDetailsCard({
-  initialSendAmount = 1,
-  initialSendCurrency = 'USD',
-  initialReceiveCurrency = 'UGX',
-  exchangeRate = 0.00027,
-  fees = 0.5,
   onContinue = () => { },
   className = ''
 }) {
-  const [sendAmount, setSendAmount] = useState(initialSendAmount);
-  const [sendCurrency, setSendCurrency] = useState(initialSendCurrency);
-  const [receiveCurrency, setReceiveCurrency] = useState(initialReceiveCurrency);
+  const {
+    conversion,
+    calculateConversionDebounced,
+    loading,
+    rateError,
+    refreshRate,
+    clearError,
+    initialize,
+    updateConversion
+  } = useSwap();
 
-  // Get saveFormData from context
-  const { saveFormData } = useDeliveryContext();
+  const navigate = useNavigate();
 
-  const calculateReceiveAmount = () => {
-    if (!sendAmount || isNaN(sendAmount)) return 0;
-    if (sendCurrency === 'USD' && receiveCurrency === 'UGX') {
-      return (sendAmount / exchangeRate).toFixed(2);
+  // Use conversion data directly from context
+  const sendAmount = conversion.amountSent;
+  const sendCurrency = conversion.currencyFrom;
+  const receiveCurrency = conversion.currencyTo;
+  const [inputValue, setInputValue] = useState('');
+  const initialQuoteRequested = useRef(false);
+  const amountInputRef = useRef(null);
+  const lastSyncedValuesRef = useRef({
+    amount: sendAmount,
+    to: receiveCurrency
+  });
+
+  // Initialize on component mount
+  useEffect(() => {
+    const init = async () => {
+      try {
+        await initialize();
+      } catch (error) {
+        console.error('Initialization error:', error);
+      }
+    };
+    init();
+  }, [initialize]);
+
+  useEffect(() => {
+    if (initialQuoteRequested.current) return;
+    initialQuoteRequested.current = true;
+
+    const defaultAmount = sendAmount && sendAmount > 0 ? sendAmount : 1;
+    setInputValue(formatInputValue(defaultAmount.toString()));
+    calculateConversionDebounced(defaultAmount, sendCurrency, receiveCurrency, { immediate: true, force: true });
+  }, [sendAmount, sendCurrency, receiveCurrency, calculateConversionDebounced]);
+
+  // Sync input value with context amount
+  useEffect(() => {
+    if (sendAmount > 0) {
+      const isFocused = amountInputRef.current === document.activeElement;
+      setInputValue(
+        isFocused
+          ? sendAmount.toString()
+          : formatInputValue(sendAmount.toString())
+      );
+    } else {
+      setInputValue('');
     }
-    // Default: multiply by mock rate
-    return (sendAmount * 1336.13).toFixed(2);
+  }, [sendAmount]);
+
+  // Clear error when currencies change
+  useEffect(() => {
+    clearError();
+  }, [sendCurrency, receiveCurrency, clearError]);
+
+  // Initial calculation after initialization and whenever currencies change externally
+  useEffect(() => {
+    const previous = lastSyncedValuesRef.current;
+    const currenciesChanged =
+      previous.from !== sendCurrency ||
+      previous.to !== receiveCurrency;
+    const amountChanged = previous.amount !== sendAmount;
+
+    lastSyncedValuesRef.current = {
+      amount: sendAmount,
+      from: sendCurrency,
+      to: receiveCurrency
+    };
+
+    if (sendAmount <= 0) {
+      return;
+    }
+
+    if (currenciesChanged) {
+      calculateConversionDebounced(sendAmount, sendCurrency, receiveCurrency, { immediate: true, force: true });
+      return;
+    }
+
+    const isInputFocused = amountInputRef.current === document.activeElement;
+    if (amountChanged && !isInputFocused) {
+      calculateConversionDebounced(sendAmount, sendCurrency, receiveCurrency, { delay: 600, skipIfSame: true });
+    }
+  }, [sendAmount, sendCurrency, receiveCurrency, calculateConversionDebounced]);
+
+  // Handle currency swap
+  const handleSwapCurrencies = () => {
+    clearError();
+
+    const typedAmount = parseInputValue(inputValue);
+    const nextSendAmount = conversion.amountReceived && conversion.amountReceived > 0
+      ? conversion.amountReceived
+      : (typedAmount || sendAmount || 0);
+
+    const sanitizedAmount = Number.isFinite(nextSendAmount) ? nextSendAmount : 0;
+
+    if (sanitizedAmount > 0) {
+      setInputValue(formatInputValue(sanitizedAmount.toString()));
+    } else {
+      setInputValue('');
+    }
+
+    updateConversion({
+      amountSent: sanitizedAmount,
+      amountReceived: 0,
+      totalAmount: 0,
+      fees: 0,
+      rate: 0,
+      currencyFrom: receiveCurrency,
+      currencyTo: sendCurrency
+    });
+
+    calculateConversionDebounced(
+      sanitizedAmount,
+      receiveCurrency,
+      sendCurrency,
+      { immediate: true, force: true }
+    );
   };
 
-  const formatAmount = (value) =>
-    new Intl.NumberFormat('en-US', {
+  // Handle currency changes
+  const handleSendCurrencyChange = (newCurrency) => {
+    clearError();
+    const amount = parseInputValue(inputValue) || sendAmount || 0;
+
+    let nextReceiveCurrency = receiveCurrency;
+    if (receiveCurrency === newCurrency) {
+      const availableOptions = Object.keys(countries).filter(code => code !== newCurrency);
+      nextReceiveCurrency = availableOptions[0] || receiveCurrency;
+    }
+
+    updateConversion({
+      currencyFrom: newCurrency,
+      currencyTo: nextReceiveCurrency,
+      amountSent: amount
+    });
+
+    calculateConversionDebounced(amount, newCurrency, nextReceiveCurrency, { immediate: true, force: true });
+  };
+
+  const handleReceiveCurrencyChange = (newCurrency) => {
+    clearError();
+    const amount = parseInputValue(inputValue) || sendAmount || 0;
+
+    let nextSendCurrency = sendCurrency;
+    if (sendCurrency === newCurrency) {
+      const availableOptions = Object.keys(countries).filter(code => code !== newCurrency);
+      nextSendCurrency = availableOptions[0] || sendCurrency;
+    }
+
+    updateConversion({
+      currencyFrom: nextSendCurrency,
+      currencyTo: newCurrency,
+      amountSent: amount
+    });
+
+    calculateConversionDebounced(amount, nextSendCurrency, newCurrency, { immediate: true, force: true });
+  };
+
+  // Validate input to accept only numbers and decimal point
+  const validateNumberInput = (value) => {
+    // Allow empty value
+    if (value === '') return true;
+
+    const numberRegex = /^(\d+)?([.]?\d{0,2})?$/;
+    return numberRegex.test(value);
+  };
+
+  // Format input value for display
+  const formatInputValue = (value) => {
+    if (!value || value === '') return '';
+
+    // Remove any non-digit characters except decimal point
+    const cleanValue = value.replace(/[^\d.]/g, '');
+
+    // Split integer and decimal parts
+    const parts = cleanValue.split('.');
+    const integerPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+    if (parts.length > 1) {
+      return `${integerPart}.${parts[1]}`;
+    }
+
+    return integerPart;
+  };
+
+  // Parse input value to number
+  const parseInputValue = (value) => {
+    if (!value || value === '') return 0;
+
+    // Remove commas and convert to number
+    const numberValue = value.replace(/,/g, '');
+    return parseFloat(numberValue) || 0;
+  };
+
+  // Handle amount change with validation
+  const handleAmountChange = (event) => {
+    const { value: rawValue } = event.target;
+    const sanitizedValue = rawValue.replace(/,/g, '');
+
+    if (!validateNumberInput(sanitizedValue)) {
+      return;
+    }
+
+    setInputValue(sanitizedValue);
+
+    const amount = parseInputValue(sanitizedValue);
+
+    if (amount > 0) {
+      updateConversion({
+        amountSent: amount,
+        currencyFrom: sendCurrency,
+        currencyTo: receiveCurrency
+      });
+
+      calculateConversionDebounced(amount, sendCurrency, receiveCurrency, { delay: 600, skipIfSame: true });
+    } else {
+      clearError();
+      updateConversion({
+        amountSent: 0,
+        amountReceived: 0,
+        rate: 0,
+        fees: 0,
+        totalAmount: 0
+      });
+      calculateConversionDebounced(0, sendCurrency, receiveCurrency, { delay: 0, force: true });
+    }
+  };
+
+  // Handle final input formatting
+  const handleInputBlur = () => {
+    if (inputValue && inputValue !== '') {
+      const formattedValue = formatInputValue(inputValue);
+      setInputValue(formattedValue);
+    }
+  };
+
+  const handleInputFocus = () => {
+    if (!inputValue || inputValue === '') return;
+
+    const rawValue = parseInputValue(inputValue);
+    if (rawValue > 0) {
+      setInputValue(rawValue.toString());
+    }
+  };
+
+  // Format amount with proper currency formatting
+  const formatAmount = (value) => {
+    if (!value || value <= 0) return '0.00';
+    return new Intl.NumberFormat('en-US', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(value);
-
-  const receiveAmount = calculateReceiveAmount();
-
-  // Custom handler to save data and continue
-  const handleContinue = () => {
-    const formValues = {
-      amountSending: sendAmount.toString(),
-      amountReceiving: receiveAmount.toString(),
-      sendingCurrency: sendCurrency,
-      receivingCurrency: receiveCurrency,
-    };
-
-    console.log('Values:', formValues);
-    // Save form data using context method
-    saveFormData("swap", formValues);
-    onContinue();
   };
 
+  const formatRate = (rate) => {
+    if (!rate || rate <= 0) return '0.00';
+    return new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 6,
+    }).format(rate);
+  };
+
+  const handleContinue = () => {
+    if (conversion.amountReceived > 0 && conversion.rate > 0) {
+      navigate('/dashboard/swap/delivery-method');
+      onContinue();
+    }
+  };
+
+  // Check if continue button should be enabled
+  const isContinueEnabled =
+    conversion.amountReceived > 0 &&
+    conversion.rate > 0;
+
   return (
-    <div className={`bg-white overflow-x-hidden rounded-lg py-6 md:mx-0 max-w-md mx-auto ${className}`}>
+    <div className={`bg-white overflow-x-hidden rounded-lg py-6 md:mr-20 max-w-full mx-auto ${className}`}>
+      {/* Error Display */}
+      {rateError && (
+        <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
+          <div className="flex justify-between items-center">
+            <span className="flex-1">{rateError}</span>
+            <button
+              type="button"
+              onClick={refreshRate}
+              className="ml-2 px-3 py-1 bg-red-600 text-white text-sm rounded hover:bg-red-700 whitespace-nowrap"
+              disabled={loading}
+            >
+              {loading ? 'Retrying...' : 'Retry'}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* You are Sending */}
       <div className="mb-6 bg-gray-100 rounded-lg p-4">
-        <div className="text-sm text-gray-600 mb-3">You are Sending</div>
+        <div className="text-[1rem] font-[600] text-gray-600 mb-3">You are Sending</div>
         <div className="flex items-center gap-2 mb-4 flex-wrap">
           <input
             type="text"
-            value={sendAmount}
-            onChange={(e) => setSendAmount(parseFloat(e.target.value) || 0)}
+            ref={amountInputRef}
+            value={inputValue}
+            onChange={handleAmountChange}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+              }
+            }}
+            onFocus={handleInputFocus}
+            onBlur={handleInputBlur}
             className="text-3xl font-[500] text-gray-900 bg-transparent border-none outline-none flex-1 min-w-[0]"
-            min="0"
-            step="0.01"
+            placeholder="0.00"
+            inputMode="decimal"
           />
-          <CurrencySelector currency={sendCurrency} onCurrencyChange={setSendCurrency} />
+          <CurrencySelector
+            currency={sendCurrency}
+            onCurrencyChange={handleSendCurrencyChange}
+            excludeCurrency={receiveCurrency}
+          />
         </div>
+        {sendAmount <= 0 && inputValue !== '' && (
+          <p className="text-red-500 text-sm mt-1">Please enter an amount greater than 0</p>
+        )}
       </div>
 
       {/* Exchange Rate Info */}
       <div className="flex items-center mb-6">
         <div className="flex items-center gap-4">
-          <div className="w-6 h-7 rounded-full flex items-center justify-center">
-            <img src={swapSymbol} alt="swap" />
-          </div>
+          <button
+            type="button"
+            onClick={handleSwapCurrencies}
+            className="w-20 h-20 flex items-center justify-center hover:rounded-full cursor-pointer hover:bg-gray-100 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+            title="Swap currencies"
+          >
+            <img src={swapSymbol} alt="swap" className="w-10 h-32" />
+          </button>
           <div className="text-sm text-gray-600">
-            <div>Fees: {fees} {sendCurrency}</div>
-            <div>Rate: 1 {sendCurrency} = {(1 / exchangeRate).toFixed(2)} {receiveCurrency}</div>
+            {/* {loading ? (
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                Loading rates...
+              </div>
+            ) : */}
+             {conversion.rate > 0 ? ( 
+              <>
+                <div className="font-[600]"><span className='font-medium'>Rate: 1 </span>{sendCurrency} = {formatRate(conversion.rate)} {receiveCurrency}</div>
+                {conversion.fees > 0 && (
+                  <div className="text-xl text-gray-400 mt-1">
+                    Fees: <span className='font-[700]'>{formatAmount(conversion.fees)} {sendCurrency}</span>
+                  </div>
+                )}
+                {conversion.provider && conversion.provider !== 'system' && (
+                  <div className="text-xs text-gray-400 mt-1">
+                    Rate provided by {conversion.provider}
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="text-gray-500">Enter amount to see rate</div>
+            )}
           </div>
         </div>
       </div>
 
       {/* Beneficiary will Receive */}
       <div className="bg-gray-100 rounded-lg p-4 mb-6">
-        <div className="text-sm text-gray-600 mb-2">Beneficiary will Receive</div>
+        <div className="text-[1rem] font-[600] text-gray-600 mb-2">Beneficiary will Receive</div>
         <div className="flex items-center justify-between">
           <div className="text-2xl font-[500] text-gray-900">
-            {formatAmount(receiveAmount)}
+
+            {formatAmount(conversion.amountReceived)}
+
           </div>
-          <CurrencySelector currency={receiveCurrency} onCurrencyChange={setReceiveCurrency} />
+          <CurrencySelector
+            currency={receiveCurrency}
+            onCurrencyChange={handleReceiveCurrencyChange}
+            excludeCurrency={sendCurrency}
+          />
         </div>
+
       </div>
 
-      {/* Updated Button to use handleContinue */}
-      <Button onClick={handleContinue} label='Continue' image={<ArrowUp />} />
+      <div className='md:w-[300px]'>
+        <Button
+          onClick={handleContinue}
+          label="Continue"
+          image={<ArrowUp />}
+          disabled={!isContinueEnabled}
+        />
+        {!isContinueEnabled && (
+          <p className="text-red-500 text-sm mt-2 text-center">
+            Please enter a valid amount to continue
+          </p>
+        )}
+      </div>
     </div>
   );
 }

@@ -7,20 +7,20 @@ export default function Security() {
     const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
 
     return (
-        <div className='pr-8'>
+        <div className='pr-'>
             <div>
                 <h2 className='text-[1.5rem] font-[600] pt-2 mb-4 text-[var(--primary-color)]'>Security Settings</h2>
             </div>
 
             {/* settings */}
-            <div className='text-[.8rem] px-4 md:px-1 text-gray-600 font-[600]'>
+            <div className='text-[.9rem] px-4 text-gray-600 font-[600]'>
 
-                <NavLink to='email-verification'
+                <NavLink to=''
                     className='py-5 relative border-b border-[#EFEFEF] flex justify-between cursor-pointer'
                 >
                     <p>Email Verification</p>
                     <span><img src={nextIcon} alt="open for option" /></span>
-                    <span className='px-10 absolute right-6 top-4 py-1 text-[.6rem] bg-green-700 text-white rounded-[20px] items-center'>Verified</span>
+                    <span className='px-5 absolute right-6 top-4 py-1 text-[.6rem] bg-green-700 text-white rounded-[20px] items-center'>Verified</span>
                 </NavLink>
 
                 <NavLink to='ID'
@@ -28,7 +28,7 @@ export default function Security() {
                 >
                     <p>ID Document</p>
                     <span><img src={nextIcon} alt="open for option" /></span>
-                    <span className='px-8 absolute right-6 top-4 py-1 text-[.6rem] bg-red-700 text-white rounded-[20px] items-center'>Unverified</span>
+                    <span className='px-5 absolute right-6 top-4 py-1 text-[.6rem] bg-red-700 text-white rounded-[20px] items-center'>Unverified</span>
                 </NavLink>
 
                 <div className='py-5 border-b border-[#EFEFEF] flex justify-between items-center'>

@@ -8,9 +8,9 @@ export default function About() {
             <div className=''>
                 <div>
                     <h2 className='text-[1.5rem] mt-4 font-[600] pt-2 text-[var(--primary-color)]'>About Fastest</h2>
-                    <p className='text-gray-600 text-[.8rem] mb-4'>Find information about Fastest here</p>
+                    <p className='text-gray-600 text-[.9rem] mb-4'>Find information about Fastest here</p>
                 </div>
-                <div className='text-[.8rem] px-4 md:px-1 text-gray-600 font-[600]'>
+                <div className='text-[.9rem] px-4 md:px-1 text-gray-600 font-[600]'>
                     <NavLink to='#'
                         className='py-5 border-b border-[#EFEFEF] flex justify-between cursor-pointer'>
                         <p>Terms and Conditions</p>

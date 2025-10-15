@@ -1,8 +1,9 @@
 import { AlertCircle } from 'lucide-react'
 import React from 'react'
-import nigeria from "../assets/NG.png";
-import ugx from "../assets/ugx.png";
-import cameroom from "../assets/cam.png";
+import nigeria from "../assets/svg/ngn.svg";
+import ugx from "../assets/svg/ugx.svg";
+import cameroom from "../assets/svg/xaf.svg";
+import danger from "../assets/svg/danger.svg";
 import { Outlet } from 'react-router-dom';
 
 
@@ -14,17 +15,17 @@ const DeliveryMethod = () => {
   ]
 
   return (
-    <div className='md:pt-6 pt-10 px-[2.5%]'>
+    <div className='pt-10'>
 
       {/* delivery methods descriptions */}
-      <div className='bg-pink-50 md:w-md mt-8 mb-12 rounded p-4 flex flex-col'>
+      <div className='bg-pink-50 md:w-md mt-8 mb-12 rounded p-5 flex flex-col'>
         <div className='flex gap-x-2 text-[.9rem] text-red-700'>
-          <AlertCircle className='mt-2 md:mt-0' />
-          <span className='text-gray-700 font-[600]'>Here are the delivery methods for our various countries</span>
+          <img src={danger} alt="Warning" />
+          <span className='text-black font-bold'>Here are the delivery methods for our various countries</span>
         </div>
         <div className='flex flex-col gap-y-6 mt-6'>
           {countries.map((country, index) => (
-            <div key={`${country.name}-${country.currency}`} className='text-gray-700 font-[600]'>
+            <div key={`${country.name}-${country.currency}`} className='text-black-700 font-[700]'>
               <div className='flex gap-x-2'>
                 <img src={country.flag} alt={country.currency} />
                 <span>{country.name}</span>

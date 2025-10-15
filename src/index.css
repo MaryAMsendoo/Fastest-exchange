@@ -3,17 +3,22 @@
 :root{
     --primary-color: #002455;
     --secondary-color: #D61F7E;
+    --black-color: #000000;
+    --white-color: #FFFFFF;
+    --gray1-color: #515151;
+    --gray2-color: #70798D;
+    --gray3-color: #BDBDBD;
 }
 
 @font-face {
     font-family: 'Satoshi';
-    src: url('./assets/fonts/Satoshi-Regular.ttf') format('truetype');
+    src: url('./assets/fonts/Satoshi-Regular.otf') format('opentype');
     font-weight: 400;
   }
   
   @font-face {
     font-family: 'Satoshi';
-    src: url('./assets/fonts/Satoshi-Bold.ttf') format('truetype');
+    src: url('./assets/fonts/Satoshi-Bold.otf') format('opentype');
     font-weight: 700;
   }
   
@@ -21,3 +26,31 @@
     font-family: 'Satoshi', sans-serif;
   }
   
+
+/* loading spinner */
+
+.spinner .segment1 {
+  animation: spin 1.2s linear infinite;
+}
+
+.spinner .segment2 {
+  animation: spin-reverse 1.2s linear infinite;
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes spin-reverse {
+  0% {
+    transform: rotate(360deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}

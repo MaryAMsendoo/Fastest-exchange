@@ -1,72 +1,98 @@
-// src/context/UserContext.js
-import React, { createContext, useState, useContext, useEffect } from 'react';
-import mockUser from '../MockUser';
+import React, { createContext, useState, useContext, useCallback } from "react";
+import api, { TokenManager } from "../../services/api";
 
-// Create the context
 const UserContext = createContext();
 
-// Create a provider component
 export const UserProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  // On mount, check localStorage for user data
-  useEffect(() => {
-    const storedUser = localStorage.getItem('user');
-    if (storedUser) {
-      setUser(JSON.parse(storedUser));
-      setIsAuthenticated(true);
-    }
-  }, []);
-
-  // Login function
-  const login = (email, password) => {
-    if (email === mockUser.email && password === mockUser.password) {
-      setUser(mockUser);
-      setIsAuthenticated(true);
-      localStorage.setItem('user', JSON.stringify(mockUser));
-      return true;
-    }
-    return false;
-  };
-
-  // Logout function
-  const logout = () => {
-    setUser(null);
-    setIsAuthenticated(false);
-    localStorage.removeItem('user');
-  };
-
-  // Function to update user data
-  const updateUser = (updatedUserData) => {
-    if (!user) {
-      console.warn('Attempted to update user data when no user is logged in');
-      return false;
-    }
-
+  const fetchUser = useCallback(async (email) => {
+    setLoading(true);
     try {
-      const newUserData = { ...user, ...updatedUserData };
-      setUser(newUserData);
-      localStorage.setItem('user', JSON.stringify(newUserData));
-      return true;
-    } catch (error) {
-      console.error('Error updating user data:', error);
-      return false;
+      console.log("Fetching user with email:", email);
+
+
+      let res;
+      try {
+        // email parameter
+        res = await api.get("/get-user/", { params: { email } });
+      } catch (err) {
+        console.log("First attempt failed, trying with different parameter name");
+        res = await api.get("/get-user/", { params: { user_email: email } });
+      }
+
+      console.log("User fetch response:", res.data);
+
+      // Handle the actual response structure from your backend
+      if (res.data?.user) {
+        setUser(res.data);
+        setIsAuthenticated(true);
+        TokenManager.setUserEmail(email);
+        return res.data;
+      } else {
+        console.warn("User fetch successful but no user data found:", res.data);
+        setIsAuthenticated(false);
+        return null;
+      }
+    } catch (err) {
+      console.error("Error fetching user:", err);
+      setUser(null);
+      setIsAuthenticated(false);
+
+      // Provide more specific error message
+      if (err.response?.status === 404) {
+        throw new Error("User not found with this email");
+      } else if (err.response?.status === 401) {
+        throw new Error("Authentication failed. Please login again.");
+      } else {
+        throw new Error("Failed to fetch user data. Please try again.");
+      }
+    } finally {
+      setLoading(false);
     }
+  }, [setLoading, setUser, setIsAuthenticated]);
+
+  const login = useCallback((userData) => {
+    if (userData) {
+      setUser(userData);
+      if (userData.email) {
+        TokenManager.setUserEmail(userData.email);
+      }
+    }
+    setIsAuthenticated(true);
+  }, [setUser, setIsAuthenticated]);
+
+  const logout = useCallback(async () => {
+    try {
+      await api.post("/auth/logout");
+    } catch (err) {
+      console.warn("Logout request failed");
+    } finally {
+      TokenManager.clear();
+      setUser(null);
+      setIsAuthenticated(false);
+    }
+  }, [setUser, setIsAuthenticated]);
+
+  const value = {
+    user,
+    isAuthenticated,
+    loading,
+    login,
+    logout,
+    fetchUser,
+    setUser,
   };
 
   return (
-    <UserContext.Provider value={{ user, isAuthenticated, login, logout, setUser, updateUser }}>
-      {children}
-    </UserContext.Provider>
+    <UserContext.Provider value={value}>{children}</UserContext.Provider>
   );
 };
 
-// Custom hook to use the context
 export const useUser = () => {
   const context = useContext(UserContext);
-  if (!context) {
-    throw new Error('useUser must be used within a UserProvider');
-  }
+  if (!context) throw new Error("useUser must be used within a UserProvider");
   return context;
 };

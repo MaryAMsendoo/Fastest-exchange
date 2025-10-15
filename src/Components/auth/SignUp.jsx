@@ -11,10 +11,12 @@ export default function SignUp() {
             <RegNavbar />
             <div className='grid md:grid-cols-2 gap-x-4'>
                 {/* the left side of the screen */}
-                <SignUpTitle h1={h1} />
+              <div className='md:block hidden'>
+                  <SignUpTitle h1={h1} />
+              </div>
 
                 {/* the right side of the screen */}
-                <div className='flex w-full items-center px-[10%] justify-center'>
+                <div className='flex w-full items-center justify-center'>
                     <SignUpForm />
                 </div>
             </div>

@@ -1,28 +1,67 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import api from '../services/api';
 
 const usePost = (url) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [response, setResponse] = useState(null);
+  const isMounted = useRef(true);
 
-  const mutate = async (data) => {
-    setLoading(true);
-    setError(null);
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
+
+  const mutate = async (data, config = {}) => {
+    if (isMounted.current) {
+      setLoading(true);
+      setError(null);
+    }
+
     try {
-      const res = await api.post(url, data);
-      setResponse(res.data);
+      const res = await api.post(url, data, {
+        ...config,
+        headers: {
+          'Content-Type': 'application/json', 
+          ...config.headers,
+        },
+      });
+
+      if (isMounted.current) {
+        setResponse(res.data);
+      }
+
       return res.data;
     } catch (err) {
-      const message = err.response?.data?.message || 'Request failed';
-      setError(message);
-      throw new Error(message);
+      // api handles error
+      const errorMessage = err.response?.data?.detail || 
+                          err.response?.data?.message || 
+                          err.message || 
+                          'Request failed';
+
+      if (isMounted.current) {
+        setError(errorMessage);
+      }
+
+      // Re-throw the original error so components can handle it if needed
+      throw err;
     } finally {
-      setLoading(false);
+      if (isMounted.current) {
+        setLoading(false);
+      }
     }
   };
 
-  return { mutate, loading, error, response };
+  const reset = () => {
+    if (isMounted.current) {
+      setError(null);
+      setResponse(null);
+    }
+  };
+
+  return { mutate, loading, error, response, reset };
 };
 
 export default usePost;

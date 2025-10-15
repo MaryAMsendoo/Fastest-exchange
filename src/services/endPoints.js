@@ -4,7 +4,7 @@
 import axios from "axios";
 import api from "./api";
 
-const BASE_URL = "http://192.168.68.70:8000";
+const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 // AUTH ENDPOINTS
 export const refreshToken = (refreshToken) => {
@@ -33,3 +33,13 @@ export const getExchangeRates = (params = {}) =>
 
 export const getTransactions = (params = {}) =>
   axios.get(`${BASE_URL}/api/transactions`, { params });
+
+
+// Add other endpoints as needed
+export const signUp = (email) => {
+  return api.post('/auth/signup', { email });
+};
+
+export const resendMail = (email) => {
+  return api.post('/auth/resend-mail', { email });
+};

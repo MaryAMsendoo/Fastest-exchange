@@ -23,7 +23,7 @@ export default function LanguageDropdown() {
         <div className="relative inline-block text-left">
             <button
                 onClick={toggleDropdown}
-                className="flex items-center gap-1 px-4 py-2 text-sm"
+                className="flex items-center gap-1 px-4 py-2 text-[1.1rem"
             >
                 <img src={selected.flag} alt={selected.code} className="w-[14px] h-[14px]" />
                 <span className='font-[700] text-[.8rem]'>{selected.code}</span>

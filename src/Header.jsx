@@ -1,4 +1,3 @@
-/** @format */
 import React, { useState, useEffect, useRef } from "react";
 import { useLocation, Link } from "react-router-dom";
 import { User, Share2, CheckCircle } from "lucide-react";
@@ -8,9 +7,12 @@ const Header = () => {
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const profileRef = useRef(null);
   const location = useLocation();
-  const { user } = useUser();
-    const [currentTime, setCurrentTime] = useState(new Date().toLocaleTimeString());
-
+  const { user, isAuthenticated, logout } = useUser();
+  const [currentDateTime, setCurrentDateTime] = useState({
+    date: "",
+    time: ""
+  });
+  
   const toggleProfileMenu = () => setShowProfileMenu((prev) => !prev);
 
   useEffect(() => {
@@ -23,45 +25,72 @@ const Header = () => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const pathSegments = location.pathname.split("/").filter(Boolean);
-  const showBreadcrumb = location.pathname !== "/swap";
+  // Format date to match "Thursday. 14 October 2025."
+  const formatDate = (date) => {
+    const weekday = date.toLocaleDateString('en-US', { weekday: 'long' });
+    const day = date.getDate();
+    const month = date.toLocaleDateString('en-US', { month: 'long' });
+    const year = date.getFullYear();
+    
+    return `${weekday}. ${day} ${month} ${year}.`;
+  };
 
-  // updatin current time
+  // Update current date and time
   useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentTime(new Date().toLocaleTimeString());
-    }, 1000);
+    const updateDateTime = () => {
+      const now = new Date();
+      setCurrentDateTime({
+        date: formatDate(now),
+        time: now.toLocaleTimeString()
+      });
+    };
 
+    // Update immediately
+    updateDateTime();
+    
+    // Update every second
+    const interval = setInterval(updateDateTime, 1000);
     return () => clearInterval(interval);
   }, []);
 
+  // Display name based on the API response structure
+  const getUserDisplayName = () => {
+    if (!user) return "Guest";
+    
+    if (user.complete_signup && user.complete_signup.first_name) {
+      return `${user.complete_signup.first_name}`.trim();
+    }
+    
+    if (user.first_name) {
+      return `${user.first_name} ${user.last_name || ''}`.trim();
+    }
+    
+    if (user.firstName) {
+      return `${user.firstName} ${user.lastName || ''}`.trim();
+    }
+    
+    if (user.email) return user.email.split("@")[0];
+    
+    return "Guest";
+  };
 
-  // Add safety check for user
-  if (!user) {
-    return (
-      <header className="bg-white shadow fixed top-0 left-4 right-0 pl-14 md:pl-80 pr-3 pt-3 pb-2 ">
-        <div className="flex flex-row justify-between md:items-start gap-2">
-          <div className="flex flex-col">
-            <span className="font-semibold text-base text-gray-900">
-              Loading...
-            </span>
-          </div>
-        </div>
-      </header>
-    );
-  }
+  const pathSegments = location.pathname.split("/").filter(Boolean);
+  const showBreadcrumb = location.pathname !== "/swap";
 
   return (
-    <header className="bg-white shadow fixed top-0 left-4 right-0 pl-14 md:pl-80 pr-3 pt-3 pb-2 ">
+    <header className="bg-white fixed top-0 left-4 right-0 pl-14 md:pl-80 pr-3 pt-3 mb-4 ">
       <div className="flex flex-row justify-between md:items-start gap-2">
         {/* Left Side */}
         <div className="flex flex-col">
-          <span className="font-semibold text-base text-gray-900">
-            Hi {user.firstName}
+          <span className="font-semibold text-[1.5rem] text-gray-900">
+            Hi {getUserDisplayName()}
           </span>
-          <span className="text-xs text-gray-500">{currentTime}</span>
+          <div className="flex flex-row gap-2">
+            <span className="text-sm text-gray-500">{currentDateTime.date}</span>
+            <span className="text-sm text-gray-500 font-[600]">{currentDateTime.time}</span>
+          </div>
 
-          {/* Breadcrumb on mobile too */}
+          {/* Breadcrumb */}
           {showBreadcrumb && (
             <div className="flex items-center flex-wrap space-x-2 text-sm mt-1">
               {pathSegments.map((segment, idx) => {
@@ -72,10 +101,10 @@ const Header = () => {
                 const isLast = idx === pathSegments.length - 1;
 
                 return (
-                  <span key={path} className="flex items-center space-x-2">
+                  <span key={path} className="flex font-[500] text-[1rem] items-center space-x-2">
                     {idx > 0 && <span className="text-gray-400">{">"}</span>}
                     {isLast ? (
-                      <span className="text-[#002455] font-medium">
+                      <span className="text-[#002455]">
                         {label}
                       </span>
                     ) : (
@@ -90,35 +119,78 @@ const Header = () => {
           )}
         </div>
 
-        {/* Right Side */}
-        <div className="flex items-center space-x-4 pr-8 self-start md:self-auto mt-2 md:mt-0" ref={profileRef}>
-          <div className="relative">
-            <div
-              onClick={toggleProfileMenu}
-              className={`cursor-pointer bg-[#E6E9EE] rounded-full h-8 w-8 flex items-center justify-center transition ring-offset-2 ${showProfileMenu ? 'ring-2 ring-blue-500' : ''}`}
-            >
-              <User className="h-5 w-5 text-gray-700" />
-            </div>
-
-            {showProfileMenu && (
-              <div className="absolute right-0 mt-2 w-50 bg-white shadow-lg  rounded-md py-2 z-50">
-                <div className="px-4 py-2 flex items-center space-x-2 text-sm text-gray-700">
-                  <User className="w-4 h-4 " />
-                  <span>{user.firstName} {user.lastName || ''}</span>
-                  {user.isVerified && <CheckCircle className="w-4 h-4 text-green-500" />}
-                </div>
-                <hr className="my-1 text-gray-200" />
-                <Link
-                  to="/dashboard/refferals"
-                  className="px-4 py-2 flex items-center text-sm text-gray-700 hover:bg-gray-100"
-                >
-                  <Share2 className="w-4 h-4 mr-2" />
-                  Referrals
-                </Link>
+        {/* Right Side - Only show if user is authenticated */}
+        {isAuthenticated && (
+          <div
+            className="flex items-center space-x-4 pr-8 self-start md:self-auto mt-2 md:mt-0"
+            ref={profileRef}
+          >
+            <div className="relative">
+              <div
+                onClick={toggleProfileMenu}
+                className={`cursor-pointer bg-[#E6E9EE] rounded-full h-8 w-8 flex items-center justify-center transition ring-offset-2 ${showProfileMenu ? "ring-2 ring-blue-500" : ""
+                  }`}
+              >
+                <User className="h-5 w-5 text-gray-700" />
               </div>
-            )}
+
+              {showProfileMenu && (
+                <div className="absolute right-0 mt-2 w-60 bg-white shadow-lg rounded-md py-2 z-50 border border-gray-200">
+                  <div className="px-4 py-3 border-b border-gray-100">
+                    <div className="flex items-center space-x-3">
+                      <div className="bg-[#E6E9EE] rounded-full h-10 w-10 flex items-center justify-center">
+                        <User className="h-5 w-5 text-gray-700" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-gray-900 truncate">
+                          {getUserDisplayName()}
+                        </p>
+                        {user.email && (
+                          <p className="text-xs text-gray-500 truncate">
+                            {user.email}
+                          </p>
+                        )}
+                      </div>
+                      {user.email && (
+                        <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="py-1">
+                    <Link
+                      to="/dashboard/profile"
+                      className="flex items-center px-4 py-2 text-[1rem] text-gray-700 hover:bg-gray-50"
+                      onClick={() => setShowProfileMenu(false)}
+                    >
+                      <User className="w-4 h-4 mr-3" />
+                      Profile Settings
+                    </Link>
+
+                    <Link
+                      to="dashboard/swap/refferals"
+                      className="flex items-center px-4 py-2 text-[1rem] text-gray-700 hover:bg-gray-50"
+                      onClick={() => setShowProfileMenu(false)}
+                    >
+                      <Share2 className="w-4 h-4 mr-3" />
+                      Referrals
+                    </Link>
+
+                    {(user.isAdmin || (user.complete_signup && user.complete_signup.is_staff)) && (
+                      <Link
+                        to="/admin"
+                        className="flex items-center px-4 py-2 text-[1rem] text-gray-700 hover:bg-gray-50"
+                        onClick={() => setShowProfileMenu(false)}
+                      >
+                        Admin Panel
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </header>
   );
