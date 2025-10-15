@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useUser } from '../auth/UserContext';
 import { TokenManager } from "../../services/api";
-import Loading from '../atoms/Loading';
+import Loader from '../atoms/Loader';
 
 const decodeBase64 = (value) => {
   if (typeof globalThis !== "undefined" && typeof globalThis.atob === "function") {
@@ -101,7 +101,7 @@ const AppInitializer = ({ children }) => {
   }, [fetchUser]);
 
   if (!initialized) {
-    return <Loading /> 
+    return <Loader /> 
   }
 
   return children;

@@ -7,7 +7,7 @@ import Modal from '../Components/atoms/Modal';
 import { useVerifyKYC } from '../hooks/useKYC';
 import { KYC_DOC_TYPES, validateIdNumber } from '../services/KYCService';
 import { useUser } from '../Components/auth/UserContext';
-import Loading from '../Components/atoms/Loading'; // Import your Loading component
+import Loader from '../Components/atoms/Loader';
 
 export default function EnterIdNumber() {
     const params = useParams();
@@ -309,7 +309,7 @@ export default function EnterIdNumber() {
             </p>
 
             {/* Show Loading component when submitting */}
-            {loading && <Loading />}
+            {loading && <Loader />}
 
             <form onSubmit={handleSubmit}>
                 <div className='w-sm space-y-4'>

@@ -8,8 +8,8 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import SignUpTitle from '../atoms/SignUpTitle';
 import { useUser } from './UserContext';
 import usePost from '../../hooks/usePost';
-import Loading from '../atoms/Loading';
 import { toastSuccess, toastError } from '../../services/toastService';
+import Loader from '../atoms/Loader';
 
 function CreatePin() {
   const [step, setStep] = useState('create');
@@ -163,7 +163,7 @@ function CreatePin() {
       <RegNavbar />
       
       {/* Loading overlay - same as other components */}
-      {loading && <Loading />}
+      {loading && <Loader />}
       
       <div className='grid md:grid-cols-2'>
         <div className='md:block hidden'>
@@ -198,7 +198,7 @@ function CreatePin() {
           {(step === 'create' && pin.length === 4) || (step === 'confirm' && confirmPin.length === 4) ? (
             <div className="mt-8 w-[180px]">
               <Button
-                label={loading ? <Loading /> : "Continue"}
+                label={loading ? <Loader /> : "Continue"}
                 buttonVariant="primary"
                 onClick={handleContinue}
                 disabled={loading || !isTokenValid}

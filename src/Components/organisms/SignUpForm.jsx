@@ -5,8 +5,8 @@ import Button from '../atoms/Button';
 import { NavLink, useNavigate } from 'react-router-dom';
 import usePost from '../../hooks/usePost';
 import arrowrotate from '../../assets/arrowrotate.png';
-import Loading from '../atoms/Loading';
 import { toastError, toastSuccess } from '../../services/toastService';
+import Loader from '../atoms/Loader';
 
 export default function SignUpForm() {
   const [email, setEmail] = useState('');
@@ -58,7 +58,7 @@ export default function SignUpForm() {
       className='flex flex-col justify-center w-full px-[10%] h-[80vh] items-center relative'
     >
       {/* Loading overlay */}
-      {loading && <Loading />}
+      {loading && <Loader />}
       
       <div className='flex gap-3 flex-col w-full'>
         <div className='text-center flex flex-col gap-2'>
@@ -91,7 +91,7 @@ export default function SignUpForm() {
 
       <div className='w-full mt-6 flex flex-col gap-3'>
         <Button
-          label={loading ? <Loading /> : 'Continue with Email'}
+          label={loading ? <Loader /> : 'Continue with Email'}
           image={!loading && <img src={arrowrotate} alt='Next' />}
           buttonVariant='primary'
           type='submit'

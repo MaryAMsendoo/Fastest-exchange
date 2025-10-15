@@ -11,7 +11,6 @@ import TransactionStatusModal from '../Components/molecules/TransactionStatusMod
 import { useNavigate } from 'react-router-dom';
 import { useSwap } from '../context/SwapContext';
 import { toast } from 'react-toastify';
-import usePost from '../hooks/usePost';
 
 export default function BankTransferPaymentMethod() {
   const {
@@ -33,7 +32,7 @@ export default function BankTransferPaymentMethod() {
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
 
-  // Set payment method when component mounts
+  // Setting payment method when component mounts
   useEffect(() => {
     setPaymentMethod('bank-transfer');
   }, [setPaymentMethod]);

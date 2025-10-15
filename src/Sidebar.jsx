@@ -1,7 +1,7 @@
 /** @format */
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Settings, Menu, User2, X, LogOut, LogOutIcon } from "lucide-react";
+import { Menu, X, LogOut} from "lucide-react";
 import fastestlogo from './assets/fastestnav.png';
 import swapicon from "./assets/svg/menu/swap.svg";
 import exchangeicon from './assets/svg/menu/rates.svg';
