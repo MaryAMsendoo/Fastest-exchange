@@ -7,7 +7,7 @@ import Modal from '../Components/atoms/Modal';
 import { useVerifyKYC } from '../hooks/useKYC';
 import { KYC_DOC_TYPES, validateIdNumber } from '../services/KYCService';
 import { useUser } from '../Components/auth/UserContext';
-import Loader from '../Components/atoms/Loader';
+import Loader from '../components/atoms/Loader';
 
 export default function EnterIdNumber() {
     const params = useParams();

@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { exchangeRateService } from '../services/exchangeRateService';
 import ExchangeRateModal from '../components/molecules/ExchangeRateModal';
 import { getCurrencyIcon } from '../utils/currencyIcons';
-import Loader from '../Components/atoms/Loader';
+import Loader from '../components/atoms/Loader';
 
 export default function ExchangeRates() {
   const [rates, setRates] = useState([]);
