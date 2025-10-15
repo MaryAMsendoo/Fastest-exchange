@@ -1,4 +1,4 @@
-// src/components/ExchangeRates.js
+// src/components/ExchangeRates.jsx
 import React, { useState, useEffect } from 'react';
 import { exchangeRateService } from '../services/exchangeRateService';
 import ExchangeRateModal from '../components/molecules/ExchangeRateModal';

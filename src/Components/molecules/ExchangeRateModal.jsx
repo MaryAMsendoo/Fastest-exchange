@@ -1,4 +1,4 @@
-// src/components/molecules/ExchangeRateModal.js
+// src/components/molecules/ExchangeRateModal.jsx
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { exchangeRateService } from '../../services/exchangeRateService';
 import Loading from '../atoms/Loading';
