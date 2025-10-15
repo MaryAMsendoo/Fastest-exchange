@@ -1,10 +1,8 @@
 // src/components/DeliveryLayout.js
 import React, { useState, useEffect } from 'react';
-import { Banknote,Landmark, LogOut } from 'lucide-react';
+import { Banknote, Landmark, LogOut, PanelLeftOpen } from 'lucide-react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useSwap } from '../context/SwapContext';
-import cash from "../assets/svg/cash.svg";
-import money from "../assets/svg/money.svg";
 
 
 export default function DeliveryLayout() {
@@ -68,22 +66,12 @@ export default function DeliveryLayout() {
     setDeliveryMethod(method);
   };
 
-   // ✅ ADD THIS DEBUG
-  useEffect(() => {
-    console.log('DeliveryLayout - Conversion data:', conversion);
-    console.log('DeliveryLayout - amountReceived:', conversion.amountReceived);
-    console.log('DeliveryLayout - rate:', conversion.rate);
-  }, [conversion]);
-
   useEffect(() => {
     const hideRoutes = [
       '/dashboard/swap/delivery-method/bank-transfer',
       '/dashboard/swap/delivery-method/mobile-money',
       '/dashboard/swap/delivery-method/cash',
-    //   '/dashboard/swap/delivery-method/bank-transfer/payment-method',
-    //   '/dashboard/swap/delivery-method/mobile-money/payment-method',
-    //   '/dashboard/swap/delivery-method/cash/payment-method',
-   ];
+    ];
 
     if (hideRoutes.includes(pathname)) {
       setShowDeliveryMethods(false);
@@ -93,59 +81,60 @@ export default function DeliveryLayout() {
   }, [pathname]);
 
   return (
-    <div className='md:pt-10 pt-20 px-[2.5%]'>
-           {showDeliveryMethods && (
+    <div className='md:pt-0 pt-5 px-[2.5%]'>
+      {showDeliveryMethods && (
         <div className=''>
-          <h2 className='text-[var(--primary-color)] text-5xl font-bold pt-14'>{heading}</h2>
-          <p className='text-gray-400 text-[.9rem] pt-4'>{message}</p>
+          <h2 className='text-[var(--primary-color)] md:text-5xl text-4xl font-bold pt-8 
+          '>{heading}</h2>
+          <p className='text-gray-400 text-[1rem] pt-2 pb-4'>{message}</p>
 
           {/* Delivery method selection */}
-          <div className='md:w-[70%] grid md:grid-cols-3 grid-cols-1 gap-6 text-[.9rem] text-[var(--primary-color)] font-[600] mt-3'>
-            <NavLink 
+          <div className='lg:w-[55%] md:[80%] grid md:grid-cols-3 grid-cols-2 gap-2 text-[.9rem] text-[var(--primary-color)] font-[600] mt-3'>
+            <NavLink
               to='bank-transfer'
               onClick={() => handleDeliveryMethodSelect('bank-transfer')}
             >
               {({ isActive }) => (
-                <div className={`flex gap-2 p-3 rounded-sm cursor-pointer border-2 items-center justify-center transition-colors text-center ${isActive
-                    ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
-                    : 'border-gray-200 hover:bg-gray-100'
+                <div className={`flex px-2 gap-1 py-3 rounded-lg cursor-pointer border-2 items-center justify-center transition-colors text-center whitespace-nowrap ${isActive
+                  ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
+                  : 'border-gray-200 hover:bg-gray-100'
                   }`}>
-                  <Landmark /> 
-                  <h5 className={isActive ? 'text-white' : 'text-gray-600'}>
+                  <Landmark className={`${isActive? "text-[#2BD5FF]": "text-[var(--primary-color)]"}`}/>
+                  <h5 className={`${isActive ? 'text-white' : 'text-gray-600'} truncate`}>
                     Bank Transfer
                   </h5>
                 </div>
               )}
             </NavLink>
 
-            <NavLink 
+            <NavLink
               to='mobile-money'
               onClick={() => handleDeliveryMethodSelect('mobile-money')}
             >
               {({ isActive }) => (
-                <div className={`flex gap-2 p-3 rounded-sm cursor-pointer border-2 items-center justify-center transition-colors text-center ${isActive
-                    ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
-                    : 'border-gray-200 hover:bg-gray-100'
+                <div className={`flex gap-2 px-2 py-3 rounded-lg cursor-pointer border-2 items-center justify-center transition-colors text-center whitespace-nowrap ${isActive
+                  ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
+                  : 'border-gray-200 hover:bg-gray-100'
                   }`}>
-                  <img src={money} alt="" />
-                  <h5 className={isActive ? 'text-white' : 'text-gray-600'}>
+                  <PanelLeftOpen className={`${isActive? "text-[#2BD5FF]": "text-[var(--primary-color)]"}`}/>
+                  <h5 className={`${isActive ? 'text-white' : 'text-gray-600'} truncate`}>
                     Mobile Money
                   </h5>
                 </div>
               )}
             </NavLink>
 
-            <NavLink 
+            <NavLink
               to='cash'
               onClick={() => handleDeliveryMethodSelect('cash')}
             >
               {({ isActive }) => (
-                <div className={`flex gap-2 p-3 rounded-sm cursor-pointer border-2 items-center justify-center transition-colors text-center ${isActive
-                    ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
-                    : 'border-gray-200 hover:bg-gray-100'
+                <div className={`flex gap-2 px-2 py-3 rounded-lg cursor-pointer border-2 items-center justify-center transition-colors text-center whitespace-nowrap ${isActive
+                  ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
+                  : 'border-gray-200 hover:bg-gray-100'
                   }`}>
-                  <img src={cash} alt="" />
-                  <h5 className={isActive ? 'text-white' : 'text-gray-600'}>
+                  <Banknote  className={`${isActive? "text-[#2BD5FF]": "text-[var(--primary-color)]"}`}/>
+                  <h5 className={`${isActive ? 'text-white' : 'text-gray-600'} truncate`}>
                     Cash
                   </h5>
                 </div>

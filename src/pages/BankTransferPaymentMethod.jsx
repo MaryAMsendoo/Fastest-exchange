@@ -54,12 +54,12 @@ export default function BankTransferPaymentMethod() {
       console.log('🔍 Validation result:', validation);
       
       if (!validation.isValid) {
-        console.log('❌ Validation errors:', validation.errors);
-        console.log('🔄 Context data lost, redirecting to swap page...');
+        console.log(' Validation errors:', validation.errors);
+        console.log(' Context data lost, redirecting to swap page...');
         
         toast.error("Session expired. Please start over from the swap page.");
         
-        // ✅ Redirect to main swap page
+        //  Redirect to main swap page
         navigate('/dashboard/swap', { 
           replace: true
         });
@@ -102,18 +102,18 @@ export default function BankTransferPaymentMethod() {
         setSelectedFile(file);
         setMessage('Uploaded successfully');
         
-        console.log('📁 File selected:', file.name, file.size, file.type);
+        console.log(' File selected:', file.name, file.size, file.type);
         
-        // ✅ Save payment proof to context with a small delay to ensure update
+        //  Save payment proof to context with a small delay to ensure update
         updateConversion({
           paymentProof: file,
           paymentProofName: file.name
         });
 
-        // ✅ Wait for context update to complete
+        //  Wait for context update to complete
         await new Promise(resolve => setTimeout(resolve, 100));
         
-        console.log('✅ File saved to context');
+        console.log(' File saved to context');
         
       } catch (error) {
         console.error('Error uploading file:', error);
@@ -133,7 +133,7 @@ export default function BankTransferPaymentMethod() {
 
   const handleContinue = () => {
     if (selectedFile) {
-      console.log('📁 Continuing with file:', selectedFile.name);
+      console.log(' Continuing with file:', selectedFile.name);
       setShowModal(true);
     } else {
       toast.error('Please upload a proof of payment first');
@@ -142,7 +142,7 @@ export default function BankTransferPaymentMethod() {
 
   const handlePinEntered = async (pin) => {
     try {
-      // ✅ Check if file is still available before proceeding
+      //  Check if file is still available before proceeding
       if (!conversion.paymentProof && !selectedFile) {
         toast.error('Payment proof is required');
         return;
@@ -179,13 +179,13 @@ export default function BankTransferPaymentMethod() {
 
   return (
     <div className='grid grid-cols-12 gap-y-3'>
-      <div className='lg:col-span-8 col-span-12 text-[var(--primary-color)] text-[.9rem] mt-10 mb- font-[600] flex gap-y-1 flex-col'>
-        <h5>Account Details</h5>
+      <div className='lg:col-span-8 col-span-12 text-[var(--primary-color)] text-[.9rem] mt-2 font-[600] flex gap-y-1 flex-col'>
+        <h5 className='text-[1.1rem] mb-4'>Account Details</h5>
 
         {/* Bank Field with Copy Button */}
-        <div className='flex flex-col gap-y-1'>
+        <div className='flex flex-col mb-2 gap-y-1'>
           <Label text='Bank' />
-          <p className='flex w-[300px] justify-between gap-x-24'>
+          <p className='flex w-[400px] justify-between gap-x-24'>
             <span className='flex'>Equity Bank Uganda (USD)</span>
             <span className='text-gray-400 cursor-pointer flex items-center gap-1'>
               <Copy
@@ -201,7 +201,7 @@ export default function BankTransferPaymentMethod() {
         </div>
 
         {/* Account Number Field with Copy Button */}
-        <div className='flex flex-col gap-y-1'>
+        <div className='flex flex-col mb-2 gap-y-1'>
           <Label text='Account Number' />
           <p className='flex w-[300px] justify-between gap-x-24'>
             <span>1037201522025</span>
@@ -227,8 +227,8 @@ export default function BankTransferPaymentMethod() {
         </div>
 
         {/* Upload and Continue Buttons Section */}
-        <div className='flex gap-4 md:flex-row flex-col'>
-          <div className='md:w-md w-full'>
+        <div className='flex gap-4 md:flex-row flex-col pt-8'>
+          <div className='md:w-[300px] w-full'>
             <Button
               label={isUploading ? 'Uploading...' : (selectedFile ? 'File Selected' : 'Upload Proof of Payment')}
               style={{ fontSize: "13px" }}
@@ -249,7 +249,7 @@ export default function BankTransferPaymentMethod() {
             />
           </div>
 
-          <div className='w-[300px]'>
+          <div className='md:w-[200px] w-full'>
             <Button
               label={isLoading ? 'Processing...' : 'Continue'}
               buttonVariant={selectedFile && !isLoading && !isUploading ? 'primary' : 'disabled'}
@@ -262,7 +262,7 @@ export default function BankTransferPaymentMethod() {
       </div>
 
       {/* Receipt Component - Shows transaction summary */}
-      <div className='lg:col-span-4 col-span-12'>
+      <div className='lg:col-span-4 col-span-12 lg:absolute top-25 right-10'>
         <Receipt />
       </div>
 

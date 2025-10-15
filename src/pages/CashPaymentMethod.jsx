@@ -136,7 +136,7 @@ export default function CashPaymentMethod() {
       </div>
 
       {/* Receipt Component */}
-      <div className="lg:col-span-4 col-span-12">
+      <div className='lg:col-span-4 col-span-12 lg:absolute top-25 right-10'>
         <Receipt />
       </div>
 

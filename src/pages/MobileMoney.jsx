@@ -97,8 +97,8 @@ const MobileMoney = () => {
   const isFormValid = formData.network && formData.number && formData.name;
 
   return (
-    <div className='md:pt-2 px-[2.5%] overflow-x-hidden'>
-      <h2 className='text-[var(--primary-color)] text-5xl font-bold'>Mobile Money</h2>
+    <div className='md:pt-8 px-[2.5%] pt-12 overflow-x-hidden'>
+      <h2 className='text-[var(--primary-color)] md:text-5xl text-4xl font-bold'>Mobile Money</h2>
       <p className='text-gray-600 text-[.9rem] pt-4'>Input beneficiary details for your selected option</p>
 
       <div>

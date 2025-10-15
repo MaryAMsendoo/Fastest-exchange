@@ -78,14 +78,14 @@ const handleSubmit = async (e) => {
   const isFormValid = formData.receiverName && formData.receiverPhone && formData.pickupLocation;
 
   return (
-    <div className='md:pt-2 pt-10 px-[2.5%] overflow-x-hidden relative'>
-      <div className='flex justify-between'>
+    <div className='md:pt-8 pt-12 px-[2.5%] overflow-x-hidden relative'>
+      <div className='flex justify-between flex-col md:flex-row'>
         <div>
-          <h2 className='text-[var(--primary-color)] text-5xl font-bold'>Cash </h2>
+          <h2 className='text-[var(--primary-color)] text-4xl md:text-5xl font-bold'>Cash </h2>
           <p className='text-gray-600 text-[.9rem] pt-4'>Input beneficiary details for your selected option</p>
         </div>
         {/* receivers information card */}
-        <div className='bg-pink-50 w-[300px] font-[600] rounded p-2 mt-5 text-sm absolute right-0 top-0'>
+        <div className='bg-pink-50 md:w-[300px] w-[220px] font-[600] rounded p-2 md:text-sm text-xs absolute right-0 top-5'>
           <p><span className='text-[var(--secondary-color)]'> Receivers will contact our agent to receive cash via: </span> hello@fastest.exchange <span className='text-[var(--secondary-color)]'>or Call:</span> +256780433930</p>
         </div>
       </div>

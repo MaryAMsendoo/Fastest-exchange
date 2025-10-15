@@ -110,7 +110,7 @@ export default function BankTransferPaymentMethod() {
           paymentProofName: file.name
         });
 
-        // ✅ Wait for context update to complete
+        // Wait for context update to complete
         await new Promise(resolve => setTimeout(resolve, 100));
         
         console.log('✅ File saved to context');
@@ -227,7 +227,7 @@ export default function BankTransferPaymentMethod() {
 
         {/* Upload and Continue Buttons Section */}
         <div className='flex gap-4 md:flex-row flex-col'>
-          <div className='w-full'>
+          <div className='md:w-[300px] w-full'>
             <Button
               label={isUploading ? 'Uploading...' : (selectedFile ? 'File Selected' : 'Upload Proof of Payment')}
               style={{ fontSize: "13px" }}
@@ -261,7 +261,7 @@ export default function BankTransferPaymentMethod() {
       </div>
 
       {/* Receipt Component - Shows transaction summary */}
-      <div className='lg:col-span-4 col-span-12'>
+      <div className='lg:col-span-4 col-span-12 lg:absolute top-25 right-10'>
         <Receipt />
       </div>
 
