@@ -35,7 +35,7 @@ const MobileMoney = () => {
 
   // Debug state updates
   useEffect(() => {
-    console.log('📊 MobileMoney - Current deliveryDetails:', conversion.deliveryDetails);
+    console.log(' MobileMoney - Current deliveryDetails:', conversion.deliveryDetails);
   }, [conversion.deliveryDetails]);
 
   const handleSubmit = async (e) => {
@@ -46,7 +46,7 @@ const MobileMoney = () => {
     setIsSubmitting(true);
     
     try {
-      // ✅ Ensure all required fields are included
+      //  Ensure all required fields are included
       const mobileData = {
         network: selectedNetwork,
         number: formData.number,
@@ -55,22 +55,22 @@ const MobileMoney = () => {
         type: 'mobile-money'
       };
       
-      console.log('💾 Saving mobile money details:', mobileData);
+      console.log(' Saving mobile money details:', mobileData);
       
-      // ✅ Save to SwapContext using updateConversion
+      //  Save to SwapContext using updateConversion
       updateConversion({
         deliveryDetails: mobileData
       });
 
-      // ✅ Wait for state to update (React state updates are asynchronous)
+      //  Wait for state to update (React state updates are asynchronous)
       await new Promise(resolve => setTimeout(resolve, 150));
       
-      // ✅ Additional safety check - verify data was saved
+      //  Additional safety check - verify data was saved
       if (conversion.deliveryDetails?.name === formData.name) {
-        console.log('✅ State update verified, navigating...');
+        console.log(' State update verified, navigating...');
         navigate('payment-method');
       } else {
-        console.log('🔄 State not updated yet, waiting...');
+        console.log(' State not updated yet, waiting...');
         // Wait a bit more and try again
         await new Promise(resolve => setTimeout(resolve, 100));
         navigate('payment-method');
@@ -179,7 +179,7 @@ const MobileMoney = () => {
             <Button
               label={isSubmitting ? 'Saving...' : 'Continue'}
               buttonVariant={isFormValid && !isSubmitting ? 'primary' : 'disabled'}
-              image={!isFormValid || isSubmitting ? <img src={disabledArrow} alt="arrow" className='w-4 h-4' /> : <ArrowUp />}
+              image={!isFormValid || isSubmitting ? <img src={disabledArrow} alt="arrow" className='w-8 h-8' /> : <ArrowUp />}
               type="submit"
               disabled={!isFormValid || isSubmitting}
             />

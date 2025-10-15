@@ -41,21 +41,21 @@ export default function CashPaymentMethod() {
         rate: conversion.rate
       });
       
-      const validation = validateSwapForSubmission();
-      console.log('🔍 Validation result:', validation);
+      // const validation = validateSwapForSubmission();
+      // console.log('🔍 Validation result:', validation);
       
-      if (!validation.isValid) {
-        console.log('❌ Validation errors:', validation.errors);
-        console.log('🔄 Context data lost, redirecting to swap page...');
+      // if (!validation.isValid) {
+      //   console.log('❌ Validation errors:', validation.errors);
+      //   console.log('🔄 Context data lost, redirecting to swap page...');
         
-        toast.error("Session expired. Please start over from the swap page.");
+      //   toast.error("Session expired. Please start over from the swap page.");
         
-        // ✅ Redirect to main swap page instead of just going back
-        navigate('/dashboard/swap', { 
-          replace: true
-        });
-        return;
-      }
+      //   // ✅ Redirect to main swap page instead of just going back
+      //   navigate('/dashboard/swap', { 
+      //     replace: true
+      //   });
+      //   return;
+      // }
       
       setIsValidating(false);
     };

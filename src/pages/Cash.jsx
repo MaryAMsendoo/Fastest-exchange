@@ -97,7 +97,7 @@ const handleSubmit = async (e) => {
             value={formData.receiverName}
             onChange={handleChange}
             type='text'
-            labelText="Receiver's Name"
+            labelText="Recipient’s Name"
             formVariant='standard'
             placeholder="e.g John Doe"
             required
@@ -107,7 +107,7 @@ const handleSubmit = async (e) => {
             name="receiverPhone"
             value={formData.receiverPhone}
             onChange={handleChange}
-            labelText="Receiver's Phone Number"
+            labelText="Recipient’s Phone Number"
             type='tel'
             formVariant='standard'
             placeholder="e.g. +256780433930"
@@ -118,7 +118,7 @@ const handleSubmit = async (e) => {
             name="pickupLocation"
             value={formData.pickupLocation}
             onChange={handleChange}
-            labelText='Pickup Location'
+            labelText='Location'
             type='text'
             formVariant='standard'
             placeholder="e.g. Main Branch Kampala"
@@ -129,7 +129,7 @@ const handleSubmit = async (e) => {
             name="additionalInstructions"
             value={formData.additionalInstructions}
             onChange={handleChange}
-            labelText='Additional Instructions'
+            labelText='Narration'
             type='text'
             formVariant='standard'
             placeholder="e.g. Ask for ID verification"
@@ -140,7 +140,7 @@ const handleSubmit = async (e) => {
             <Button
               label={isSubmitting ? 'Saving...' : 'Continue'}
               buttonVariant={isFormValid && !isSubmitting ? 'primary' : 'disabled'}
-              image={!isFormValid || isSubmitting ? <img src={disabledArrow} alt="arrow" className='w-4 h-4' /> : <ArrowUp />}
+              image={!isFormValid || isSubmitting ? <img src={disabledArrow} alt="arrow" className='w-8 h-8' /> : <ArrowUp />}
               type="submit"
               disabled={!isFormValid || isSubmitting}
             />
