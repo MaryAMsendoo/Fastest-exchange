@@ -70,17 +70,22 @@ export default function Receipt() {
       case 'cash':
         return [
           { 
-            label: 'Pickup Location', 
+            label: 'Location', 
             value: deliveryDetails.location || 'N/A' 
           },
           { 
-            label: 'Recipient Name', 
+            label: 'Recipient’s Name', 
             value: deliveryDetails.recipientName || 'N/A' 
           },
+          {
+            label: 'Recipient’s Phone Number', 
+            value: deliveryDetails.recipientPhone || 'N/A'
+          },
           { 
-            label: 'Additional Info', 
+            label: 'Narration', 
             value: deliveryDetails.additionalInfo || 'No additional info' 
           }
+
         ];
       
       default:

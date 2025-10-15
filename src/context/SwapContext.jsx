@@ -472,7 +472,7 @@ const createSwap = useCallback(async (transactionPin) => {
     return mockResponse.data;
 
   } catch (error) {
-    console.error('🔴 FULL Error creating swap:', error);   
+    console.error(' FULL Error creating swap:', error);   
     // Handle PIN verification errors specifically
     if (error.response?.status === 401 || error.response?.status === 400) {
       setRateError('Invalid PIN. Please try again.');

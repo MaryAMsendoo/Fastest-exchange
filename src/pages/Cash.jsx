@@ -24,7 +24,7 @@ export default function Cash() {
 
   // Debug state updates
   useEffect(() => {
-    console.log('📊 Cash - Current deliveryDetails:', conversion.deliveryDetails);
+    console.log(' Cash - Current deliveryDetails:', conversion.deliveryDetails);
   }, [conversion.deliveryDetails]);
 
   const handleChange = (e) => {
@@ -36,44 +36,44 @@ export default function Cash() {
   };
 
   // In Cash.js - Update handleSubmit with additional safety
+// In Cash.js - Update the handleSubmit function
 const handleSubmit = async (e) => {
   e.preventDefault();
   
-  if (isSubmitting) return; // Prevent double submission
+  if (isSubmitting) return;
   
   setIsSubmitting(true);
   
   try {
-    console.log('💾 Saving cash pickup details:', formData);
+    console.log('Saving cash pickup details:', formData);
+    
+    // Transform the field names to match what Receipt.js expects
+    const deliveryDetails = {
+      recipientName: formData.receiverName,
+      recipientPhone: formData.receiverPhone,
+      location: formData.pickupLocation,
+      additionalInfo: formData.additionalInstructions
+    };
+    
+    console.log('Transformed delivery details:', deliveryDetails);
     
     // Save to SwapContext using updateConversion
     updateConversion({
-      deliveryDetails: {
-        ...formData,
-        type: 'cash'
-      }
+      deliveryDetails: deliveryDetails
     });
 
-    // ✅ Wait for state to update (React state updates are asynchronous)
-    await new Promise(resolve => setTimeout(resolve, 150));
+    // Wait for state to update
+    await new Promise(resolve => setTimeout(resolve, 200));
     
-    // ✅ Additional safety check - verify data was saved
-    if (conversion.deliveryDetails?.receiverName === formData.receiverName) {
-      console.log('✅ State update verified, navigating...');
-      navigate('payment-method');
-    } else {
-      console.log('🔄 State not updated yet, waiting...');
-      // Wait a bit more and try again
-      await new Promise(resolve => setTimeout(resolve, 100));
-      navigate('payment-method');
-    }
+    console.log('Navigation to payment method...');
+    navigate('payment-method');
+    
   } catch (error) {
     console.error('Error submitting form:', error);
   } finally {
     setIsSubmitting(false);
   }
 }
-
   // Check if all required fields are filled
   const isFormValid = formData.receiverName && formData.receiverPhone && formData.pickupLocation;
 

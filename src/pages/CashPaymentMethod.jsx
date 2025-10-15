@@ -34,28 +34,12 @@ export default function CashPaymentMethod() {
     const checkValidation = () => {
       setIsValidating(true);
       
-      console.log('🔍 Cash Payment Validation Debug:', {
+      console.log('Cash Payment Validation Debug:', {
         deliveryMethod: conversion.deliveryMethod,
         deliveryDetails: conversion.deliveryDetails,
         amountSent: conversion.amountSent,
         rate: conversion.rate
       });
-      
-      // const validation = validateSwapForSubmission();
-      // console.log('🔍 Validation result:', validation);
-      
-      // if (!validation.isValid) {
-      //   console.log('❌ Validation errors:', validation.errors);
-      //   console.log('🔄 Context data lost, redirecting to swap page...');
-        
-      //   toast.error("Session expired. Please start over from the swap page.");
-        
-      //   // ✅ Redirect to main swap page instead of just going back
-      //   navigate('/dashboard/swap', { 
-      //     replace: true
-      //   });
-      //   return;
-      // }
       
       setIsValidating(false);
     };
