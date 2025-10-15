@@ -12,19 +12,19 @@ export default function Swap() {
   };
 
   // redirect to login if not authenticated
-  // useEffect(() => {
-  //   if (!loading && !isAuthenticated) {
-  //     navigate("/login", { replace: true });
-  //   }
-  // }, [loading, isAuthenticated, navigate]);
+  useEffect(() => {
+    if (!loading && !isAuthenticated) {
+      navigate("/login", { replace: true });
+    }
+  }, [loading, isAuthenticated, navigate]);
 
-  // if (loading) {
-  //   return (
-  //     <div className="flex items-center justify-center h-screen">
-  //       <p>Checking authentication...</p>
-  //     </div>
-  //   );
-  // }
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <p>Checking authentication...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="pt-10 px-[2.5%]">
