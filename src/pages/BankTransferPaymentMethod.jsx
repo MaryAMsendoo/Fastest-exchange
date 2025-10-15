@@ -32,7 +32,7 @@ export default function BankTransferPaymentMethod() {
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
 
-  // Setting payment method when component mounts
+  // Set payment method when component mounts
   useEffect(() => {
     setPaymentMethod('bank-transfer');
   }, [setPaymentMethod]);
