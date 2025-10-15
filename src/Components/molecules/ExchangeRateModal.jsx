@@ -3,6 +3,8 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { exchangeRateService } from '../../services/exchangeRateService';
 import close from "../../assets/closesymbol.png";
 import { getCurrencyIcon } from '../../utils/currencyIcons';
+import Loader from '../atoms/Loader';
+
 
 const ANIMATION_DURATION = 220;
 
@@ -146,7 +148,8 @@ export default function ExchangeRateModal({ heading, currencyText, closeModal, s
         {/* Loading State */}
         {loading && (
           <div className="flex justify-center py-4 items-center">
-            {/* <Loading size="small" /> */} <p>Loading...</p>
+
+            <Loader size="small" />
             <span className="ml-2 text-gray-600">Loading real-time data...</span>
           </div>
         )}

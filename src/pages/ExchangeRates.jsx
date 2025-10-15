@@ -5,7 +5,6 @@ import { getCurrencyIcon } from '../utils/currencyIcons';
 import Loader from '../Components/atoms/Loader';
 import ExchangeRateModal from '../Components/molecules/ExchangeRateModal';
 
-
 export default function ExchangeRates() {
   const [rates, setRates] = useState([]);
   const [loading, setLoading] = useState(true);
