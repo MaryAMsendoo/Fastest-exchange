@@ -1,9 +1,9 @@
 // src/components/ExchangeRates.js
 import React, { useState, useEffect } from 'react';
 import { exchangeRateService } from '../services/exchangeRateService';
-import Loading from '../components/atoms/Loading';
 import ExchangeRateModal from '../components/molecules/ExchangeRateModal';
 import { getCurrencyIcon } from '../utils/currencyIcons';
+import Loading from '../components/atoms/Loading';
 
 export default function ExchangeRates() {
   const [rates, setRates] = useState([]);
