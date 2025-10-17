@@ -22,6 +22,7 @@ import PaymentMethodLayout from "../pages/PaymentMethodLayout";
 import Referrals from "../pages/Refferals";
 import AccountSetting from "../pages/AccountSetting";
 import KycRequirementModal from "../Components/organisms/KycRequirementModal";
+import CreatePinPage from "../pages/CreatePin";
 
 const DashboardRouting = () => {
   return (
@@ -67,6 +68,7 @@ const DashboardRouting = () => {
             <Route path="transactions" element={<TransactionHistory />} />
             <Route path="transactions/download" element={<DownloadStatement />} />
             <Route path="settings/*" element={<SettingsRoutes />} />
+            <Route path="create-pin" element={<CreatePinPage />} />
             <Route path="logout" element={<Logout />} />
           </Routes>
         </div>
