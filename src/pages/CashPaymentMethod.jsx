@@ -86,6 +86,7 @@ export default function CashPaymentMethod() {
             </span>{" "}
             hello@fastest.exchange{" "}
             <span className="text-[var(--secondary-color)]">
+              <br />
               or Call:
             </span>{" "}
             +256780433930

@@ -2,8 +2,40 @@
 import React, { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react';
 import { exchangeRateService } from '../services/exchangeRateService';
 import api from '../services/api';
+import { createTransaction } from '../services/endPoints';
+import { toastSuccess, toastError } from '../services/toastService';
 
 const SwapContext = createContext();
+
+const toNumericValue = (value) => {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? value : 0;
+  }
+
+  if (typeof value === 'string') {
+    const cleaned = value.replace(/,/g, '').trim();
+    if (cleaned === '') {
+      return 0;
+    }
+
+    const parsed = Number.parseFloat(cleaned);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  if (value instanceof Number) {
+    const coerced = Number(value);
+    return Number.isFinite(coerced) ? coerced : 0;
+  }
+
+  return 0;
+};
+
+const roundToTwoDecimals = (value) => {
+  const numeric = toNumericValue(value);
+  return Math.round(numeric * 100) / 100;
+};
+
+const formatTwoDecimalString = (value) => roundToTwoDecimals(value).toFixed(2);
 
 export function SwapProvider({ children }) {
   const [conversion, setConversion] = useState({
@@ -29,9 +61,11 @@ export function SwapProvider({ children }) {
   const [loading, setLoading] = useState(false);
   const [rateError, setRateError] = useState(null);
   const [availablePairs, setAvailablePairs] = useState([]);
+  const [adminRates, setAdminRates] = useState([]);
   const [transactionHistory, setTransactionHistory] = useState([]);
   const calculationTimeoutRef = useRef(null);
   const lastConversionRequestRef = useRef(null);
+  const adminRatesFetchInFlightRef = useRef(false);
 
   // Fetch available currency pairs
   const fetchCurrencyPairs = useCallback(async () => {
@@ -46,11 +80,137 @@ export function SwapProvider({ children }) {
     }
   }, []);
 
+  const extractRatesArray = (payload) => {
+    if (!payload) return [];
+    if (Array.isArray(payload)) return payload;
+    if (typeof payload !== 'object') return [];
+
+    const candidates = [
+      payload.results,
+      payload.data?.results,
+      payload.data?.data,
+      payload.data?.items,
+      payload.data,
+      payload.items,
+    ];
+
+    const directMatch = candidates.find(Array.isArray);
+    if (Array.isArray(directMatch)) {
+      return directMatch;
+    }
+
+    const nestedMatch = Object.values(payload).find(Array.isArray);
+    return Array.isArray(nestedMatch) ? nestedMatch : [];
+  };
+
+  const fetchAdminRates = useCallback(async () => {
+    if (adminRatesFetchInFlightRef.current) {
+      return adminRates;
+    }
+
+    try {
+      adminRatesFetchInFlightRef.current = true;
+      const response = await exchangeRateService.getAdminRates();
+      const ratesPayload = response?.data ?? [];
+      const normalizedRates = extractRatesArray(ratesPayload);
+      const sanitizedRates = Array.isArray(normalizedRates) ? normalizedRates : [];
+      setAdminRates(sanitizedRates);
+      return sanitizedRates;
+    } catch (error) {
+      console.error('Error fetching admin exchange rates:', error);
+      setAdminRates([]);
+      return [];
+    } finally {
+      adminRatesFetchInFlightRef.current = false;
+    }
+  }, [adminRates]);
+
+  const getAdminRateForPair = useCallback(
+    (fromCurrency, toCurrency, ratesOverride) => {
+      if (!fromCurrency || !toCurrency) {
+        return null;
+      }
+
+      const list = Array.isArray(ratesOverride) ? ratesOverride : adminRates;
+      if (!Array.isArray(list) || list.length === 0) {
+        return null;
+      }
+
+      const normalize = (value) => (value?.toString?.().trim().toUpperCase()) || '';
+
+      const normalizedFrom = normalize(fromCurrency);
+      const normalizedTo = normalize(toCurrency);
+
+      return list.find((rate) => {
+        const rateFrom = normalize(rate?.currency_from);
+        const rateTo = normalize(rate?.currency_to);
+        return rateFrom === normalizedFrom && rateTo === normalizedTo;
+      }) || null;
+    },
+    [adminRates]
+  );
+
   // Get current exchange rate
   const fetchExchangeRate = useCallback(async (fromCurrency, toCurrency, amount = 1) => {
     try {
       setLoading(true);
       setRateError(null);
+
+      const normalizeCurrency = (value) => (value?.toString?.().trim().toUpperCase()) || '';
+      const normalizedFrom = normalizeCurrency(fromCurrency);
+      const normalizedTo = normalizeCurrency(toCurrency);
+
+      let availableAdminRates = adminRates;
+      if (!Array.isArray(availableAdminRates) || availableAdminRates.length === 0) {
+        availableAdminRates = await fetchAdminRates();
+      }
+
+      let adminRateEntry = getAdminRateForPair(normalizedFrom, normalizedTo, availableAdminRates);
+
+      if (!adminRateEntry) {
+        const reverseEntry = getAdminRateForPair(normalizedTo, normalizedFrom, availableAdminRates);
+        if (reverseEntry) {
+          const parsedReverseRate = parseFloat(
+            reverseEntry?.rate ??
+            reverseEntry?.mid_rate ??
+            reverseEntry?.exchange_rate ??
+            reverseEntry?.rate_value ??
+            0
+          );
+
+          if (Number.isFinite(parsedReverseRate) && parsedReverseRate > 0) {
+            adminRateEntry = {
+              ...reverseEntry,
+              rate: 1 / parsedReverseRate,
+            };
+          }
+        }
+      }
+
+      if (adminRateEntry) {
+        const parsedAdminRate = parseFloat(
+          adminRateEntry?.rate ??
+          adminRateEntry?.mid_rate ??
+          adminRateEntry?.exchange_rate ??
+          adminRateEntry?.rate_value ??
+          0
+        );
+
+        if (Number.isFinite(parsedAdminRate) && parsedAdminRate > 0) {
+          const rawFees = parseFloat(adminRateEntry?.fees ?? adminRateEntry?.fee ?? 0);
+          const fees = Number.isFinite(rawFees) && rawFees > 0 ? rawFees : 0;
+          const receivedAmount = amount * parsedAdminRate;
+
+          return {
+            rate: parsedAdminRate,
+            receivedAmount,
+            fees,
+            rateId: adminRateEntry?.id ?? adminRateEntry?.uuid ?? `admin_${normalizedFrom}_${normalizedTo}`,
+            expiresAt: adminRateEntry?.expires_at ?? adminRateEntry?.updated_at ?? adminRateEntry?.updatedAt ?? null,
+            provider: adminRateEntry?.provider ?? 'admin-rates'
+          };
+        }
+      }
 
       const params = {
         from_currency: fromCurrency,
@@ -106,10 +266,16 @@ export function SwapProvider({ children }) {
         const mockRates = {
           'USD-UGX': 3800,
           'USD-NGN': 1500,
+          'USD-XAF': 600,
           'UGX-USD': 0.00026,
           'NGN-USD': 0.00067,
+          'XAF-USD': 0.001667,
           'UGX-NGN': 0.40,
           'NGN-UGX': 2.50,
+          'UGX-XAF': 0.158,
+          'XAF-UGX': 6.329,
+          'NGN-XAF': 0.40,
+          'XAF-NGN': 2.50,
         };
 
         const pair = `${fromCurrency}-${toCurrency}`;
@@ -133,8 +299,16 @@ export function SwapProvider({ children }) {
       const fallbackRates = {
         'USD-UGX': 3800,
         'USD-NGN': 1500,
+        'USD-XAF': 600,
         'UGX-USD': 0.00026,
         'NGN-USD': 0.00067,
+        'XAF-USD': 0.001667,
+        'UGX-NGN': 0.40,
+        'NGN-UGX': 2.50,
+        'UGX-XAF': 0.158,
+        'XAF-UGX': 6.329,
+        'NGN-XAF': 0.40,
+        'XAF-NGN': 2.50,
       };
 
       const pair = `${fromCurrency}-${toCurrency}`;
@@ -152,7 +326,7 @@ export function SwapProvider({ children }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [adminRates, fetchAdminRates, getAdminRateForPair]);
 
   // Check if a currency pair is available
   const isPairAvailable = useCallback((fromCurrency, toCurrency) => {
@@ -168,10 +342,12 @@ export function SwapProvider({ children }) {
       clearTimeout(calculationTimeoutRef.current);
     }
 
-    if (!amount || amount <= 0 || !fromCurrency || !toCurrency) {
+    const normalizedAmount = roundToTwoDecimals(amount);
+
+    if (!normalizedAmount || normalizedAmount <= 0 || !fromCurrency || !toCurrency) {
       setConversion(prev => ({
         ...prev,
-        amountSent: amount || 0,
+        amountSent: normalizedAmount || 0,
         currencyFrom: fromCurrency,
         currencyTo: toCurrency,
         amountReceived: 0,
@@ -186,13 +362,13 @@ export function SwapProvider({ children }) {
     if (fromCurrency === toCurrency) {
       setConversion(prev => ({
         ...prev,
-        amountSent: amount,
+        amountSent: normalizedAmount,
         currencyFrom: fromCurrency,
         currencyTo: toCurrency,
-        amountReceived: amount,
+        amountReceived: normalizedAmount,
         rate: 1,
         fees: 0,
-        totalAmount: amount
+        totalAmount: normalizedAmount
       }));
       return;
     }
@@ -204,28 +380,30 @@ export function SwapProvider({ children }) {
       // Update context with new currencies/amount
       setConversion(prev => ({
         ...prev,
-        amountSent: amount,
+        amountSent: normalizedAmount,
         currencyFrom: fromCurrency,
         currencyTo: toCurrency
       }));
 
-      const rateData = await fetchExchangeRate(fromCurrency, toCurrency, amount);
+      const rateData = await fetchExchangeRate(fromCurrency, toCurrency, normalizedAmount);
 
       if (!rateData || rateData.rate === 0) {
         throw new Error('No rate data available');
       }
 
-      const finalReceivedAmount = rateData.receivedAmount - rateData.fees;
+      const normalizedFees = roundToTwoDecimals(rateData.fees);
+      const normalizedTotalAmount = roundToTwoDecimals(rateData.receivedAmount);
+      const finalReceivedAmount = roundToTwoDecimals(Math.max(0, rateData.receivedAmount - rateData.fees));
 
       setConversion(prev => ({
         ...prev,
-        amountSent: amount,
+        amountSent: normalizedAmount,
         currencyFrom: fromCurrency,
         currencyTo: toCurrency,
-        amountReceived: Math.max(0, finalReceivedAmount),
+        amountReceived: finalReceivedAmount,
         rate: rateData.rate,
-        fees: rateData.fees,
-        totalAmount: rateData.receivedAmount,
+        fees: normalizedFees,
+        totalAmount: normalizedTotalAmount,
         rateId: rateData.rateId,
         expiresAt: rateData.expiresAt,
         provider: rateData.provider
@@ -237,7 +415,7 @@ export function SwapProvider({ children }) {
 
       setConversion(prev => ({
         ...prev,
-        amountSent: amount,
+        amountSent: normalizedAmount,
         currencyFrom: fromCurrency,
         currencyTo: toCurrency,
         amountReceived: 0,
@@ -274,8 +452,9 @@ export function SwapProvider({ children }) {
     };
 
     const config = normalizeOptions(options);
+    const normalizedAmount = roundToTwoDecimals(amount);
     const args = {
-      amount,
+      amount: normalizedAmount,
       fromCurrency,
       toCurrency
     };
@@ -315,17 +494,21 @@ export function SwapProvider({ children }) {
 
   // Refresh rate for current pair
   const refreshRate = useCallback(async () => {
+    await fetchAdminRates();
     return calculateConversion(
       conversion.amountSent,
       conversion.currencyFrom,
       conversion.currencyTo
     );
-  }, [conversion, calculateConversion]);
+  }, [conversion, calculateConversion, fetchAdminRates]);
 
   // Initialize - fetch available pairs on mount
   const initialize = useCallback(async () => {
-    await fetchCurrencyPairs();
-  }, [fetchCurrencyPairs]);
+    await Promise.allSettled([
+      fetchCurrencyPairs(),
+      fetchAdminRates()
+    ]);
+  }, [fetchCurrencyPairs, fetchAdminRates]);
 
   // Clear error
   const clearError = useCallback(() => {
@@ -334,10 +517,34 @@ export function SwapProvider({ children }) {
 
   // Update specific conversion fields
   const updateConversion = useCallback((updates) => {
-    setConversion(prev => ({
-      ...prev,
-      ...updates
-    }));
+    if (!updates || typeof updates !== 'object') {
+      return;
+    }
+
+    setConversion(prev => {
+      const pending = { ...updates };
+
+      if (Object.prototype.hasOwnProperty.call(pending, 'amountSent') && pending.amountSent !== undefined && pending.amountSent !== null) {
+        pending.amountSent = roundToTwoDecimals(pending.amountSent);
+      }
+
+      if (Object.prototype.hasOwnProperty.call(pending, 'amountReceived') && pending.amountReceived !== undefined && pending.amountReceived !== null) {
+        pending.amountReceived = roundToTwoDecimals(pending.amountReceived);
+      }
+
+      if (Object.prototype.hasOwnProperty.call(pending, 'totalAmount') && pending.totalAmount !== undefined && pending.totalAmount !== null) {
+        pending.totalAmount = roundToTwoDecimals(pending.totalAmount);
+      }
+
+      if (Object.prototype.hasOwnProperty.call(pending, 'fees') && pending.fees !== undefined && pending.fees !== null) {
+        pending.fees = roundToTwoDecimals(pending.fees);
+      }
+
+      return {
+        ...prev,
+        ...pending
+      };
+    });
   }, []);
 
   // Set delivery method
@@ -382,7 +589,7 @@ export function SwapProvider({ children }) {
   const setSendAmount = useCallback((amount) => {
     setConversion(prev => ({
       ...prev,
-      amountSent: amount
+      amountSent: roundToTwoDecimals(amount)
     }));
   }, []);
 
@@ -404,6 +611,7 @@ export function SwapProvider({ children }) {
   const createSwap = useCallback(async (transactionPin) => {
     try {
       setLoading(true);
+      setRateError(null);
 
       if (!conversion.amountSent || !conversion.currencyFrom || !conversion.currencyTo) {
         throw new Error('Missing conversion details');
@@ -418,10 +626,17 @@ export function SwapProvider({ children }) {
       }
 
       // USE DIRECT API CALL IN CONTEXT (not usePost hook)
+      const normalizedAmountSent = roundToTwoDecimals(conversion.amountSent);
+      const normalizedAmountReceived = roundToTwoDecimals(conversion.amountReceived);
+      const normalizedTotalAmount = roundToTwoDecimals(conversion.totalAmount);
+      const normalizedFees = roundToTwoDecimals(conversion.fees);
+
+      const amountSentString = formatTwoDecimalString(normalizedAmountSent);
+      const amountReceivedString = formatTwoDecimalString(normalizedAmountReceived);
       const pinData = {
         pin: transactionPin,
         transactionType: 'swap',
-        amount: conversion.amountSent.toString(),
+        amount: amountSentString,
         currencyFrom: conversion.currencyFrom,
         currencyTo: conversion.currencyTo
       };
@@ -430,55 +645,136 @@ export function SwapProvider({ children }) {
       await api.post('/verify-pin', pinData);
       console.log('PIN verified successfully');
 
-      // CONTINUE WITH SWAP CREATION (PIN verified)
-      const swapData = {
-        amount_sent: conversion.amountSent,
-        currency_from: conversion.currencyFrom,
-        currency_to: conversion.currencyTo,
-        amount_received: conversion.amountReceived,
-        exchange_rate: conversion.rate,
-        fees: conversion.fees,
-        rate_id: conversion.rateId,
+      const toStringSafe = (value) => {
+        if (value === null || value === undefined) {
+          return '';
+        }
+        return typeof value === 'string' ? value : String(value);
+      };
+
+      const transactionData = {
         delivery_method: conversion.deliveryMethod,
         delivery_details: conversion.deliveryDetails,
         payment_method: conversion.paymentMethod,
-        transaction_pin: transactionPin, // Already verified
-        payment_proof: conversion.paymentProof,
+        rate_id: conversion.rateId,
+        fees: normalizedFees,
+        total_amount: normalizedTotalAmount,
+        provider: conversion.provider,
+        amount_sent: normalizedAmountSent,
+        amount_received: normalizedAmountReceived,
+      };
+
+      const metadata = {
         payment_proof_name: conversion.paymentProofName,
-        created_at: new Date().toISOString(),
-        rate_expires_at: conversion.expiresAt,
-        provider: conversion.provider
+        transaction_pin: transactionPin,
+        transactionData: transactionData,
       };
 
-      // TODO: Replace with actual swap creation API call
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      const methodCandidates = [
+        conversion.paymentMethod,
+        conversion.deliveryDetails?.type,
+        conversion.deliveryMethod,
+      ];
 
-      const mockResponse = {
-        data: {
-          id: `swap_${Date.now()}`,
-          status: 'pending',
-          ...swapData
-        }
+      const rawTransactionType = methodCandidates
+        .map((candidate) => candidate?.toString?.().trim())
+        .find((candidate) => candidate);
+
+      const transactionTypeMap = {
+        'bank-transfer': 'BANK_TRANSFER',
+        'mobile-money': 'MOBILE_MONEY',
+        cash: 'CASH',
       };
+
+      const transactionType = transactionTypeMap[rawTransactionType?.toLowerCase?.()] ||
+        (rawTransactionType
+          ? rawTransactionType.replace(/[^a-z0-9]+/gi, '_').toUpperCase()
+          : 'SWAP');
+
+      const notesCandidates = [
+        conversion.deliveryDetails?.narration,
+        conversion.deliveryDetails?.additionalInfo,
+        conversion.deliveryDetails?.additionalInstructions,
+        conversion.deliveryDetails?.notes,
+      ];
+
+      const resolvedNotes = notesCandidates
+        .map((value) => (typeof value === 'string' ? value.trim() : ''))
+        .find((value) => value.length > 0) || '';
+
+      const basePayload = {
+        transaction_type: transactionType,
+        amount_sent: amountSentString,
+        currency_from: conversion.currencyFrom,
+        amount_received: amountReceivedString,
+        currency_to: conversion.currencyTo,
+        exchange_rate: toStringSafe(conversion.rate),
+        transaction_data: JSON.stringify(transactionData),
+        metadata: JSON.stringify(metadata),
+        notes: resolvedNotes,
+      };
+
+      let payloadToSend = basePayload;
+
+      const hasPaymentProof = (
+        typeof File !== 'undefined' && conversion.paymentProof instanceof File
+      ) || (
+        typeof Blob !== 'undefined' && conversion.paymentProof instanceof Blob
+      );
+
+      if (hasPaymentProof) {
+        const formData = new FormData();
+        Object.entries(basePayload).forEach(([key, value]) => {
+          if (value !== undefined && value !== null) {
+            formData.append(key, value);
+          }
+        });
+        formData.append('payment_proof', conversion.paymentProof);
+        payloadToSend = formData;
+      }
+
+      const response = await api.post('/transactions/create/', payloadToSend);
+      const responseData = response?.data?.data ?? response?.data ?? response;
+
+      const transactionId = responseData?.id
+        || responseData?.transaction_id
+        || responseData?.transaction?.id
+        || `swap_${Date.now()}`;
+
+      const transactionStatus = responseData?.status
+        || responseData?.transaction_status
+        || responseData?.transaction?.status
+        || 'pending';
 
       setConversion(prev => ({
         ...prev,
-        transactionId: mockResponse.data.id,
-        transactionStatus: 'pending',
-        createdAt: new Date().toISOString()
+        transactionId,
+        transactionStatus,
+        createdAt: responseData?.created_at ?? new Date().toISOString()
       }));
 
-      setTransactionHistory(prev => [mockResponse.data, ...prev]);
+      if (responseData) {
+        setTransactionHistory(prev => [responseData, ...prev]);
+      }
 
-      return mockResponse.data;
+      toastSuccess('Transaction submitted successfully.');
+
+      return responseData;
 
     } catch (error) {
       console.error(' FULL Error creating swap:', error);
       // Handle PIN verification errors specifically
       if (error.response?.status === 401 || error.response?.status === 400) {
-        setRateError('Invalid PIN. Please try again.');
+        setRateError('Invalid transaction.');
+        toastError('Invalid transaction.');
+        // window.location.href = "/dashboard";
       } else {
-        setRateError(error.message || 'Failed to create swap');
+        const message = error.response?.data?.detail
+          || error.response?.data?.message
+          || error.message
+          || 'Failed to create swap';
+        setRateError(message);
+        // toastError(message);
       }
 
       throw error;
@@ -617,6 +913,7 @@ export function SwapProvider({ children }) {
     loading,
     rateError,
     availablePairs,
+    adminRates,
     transactionHistory,
 
     // Conversion Actions

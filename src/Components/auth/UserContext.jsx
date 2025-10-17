@@ -1,5 +1,6 @@
 import React, { createContext, useState, useContext, useCallback } from "react";
 import api, { TokenManager } from "../../services/api";
+import { toastInfo } from "../../services/toastService";
 
 const UserContext = createContext();
 
@@ -27,9 +28,42 @@ export const UserProvider = ({ children }) => {
 
       // Handle the actual response structure from your backend
       if (res.data?.user) {
+        const hasPin = Boolean(res.data?.user?.has_pin ?? res.data?.has_pin);
+
+        console.log("User found. Has PIN:", hasPin);
+
         setUser(res.data);
         setIsAuthenticated(true);
         TokenManager.setUserEmail(email);
+
+  if (!hasPin && typeof window !== "undefined") {
+          const alreadyOnCreatePin = window.location?.pathname?.includes("/create-pin");
+
+          if (!alreadyOnCreatePin) {
+            toastInfo("Please create your PIN to continue.");
+
+            const pinToken =
+              res.data?.user?.pin_token ||
+              res.data?.pin_token ||
+              res.data?.user?.create_pin_token ||
+              res.data?.create_pin_token ||
+              res.data?.user?.pinToken ||
+              res.data?.pinToken;
+
+            const params = new URLSearchParams();
+            if (pinToken) params.set("token", pinToken);
+            if (email) params.set("email", email);
+
+            const destination = params.toString()
+              ? `/dashboard/create-pin?${params.toString()}`
+              : "/dashboard/create-pin";
+
+            setTimeout(() => {
+              window.location.href = destination;
+            }, 400);
+          }
+        }
+
         return res.data;
       } else {
         console.warn("User fetch successful but no user data found:", res.data);

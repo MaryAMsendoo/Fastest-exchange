@@ -11,7 +11,7 @@ export default function DocumentType() {
         nigeria: [
             // { type: "Voter ID", value: 'voter-id', apiType: 'PVC' },
             // { type: 'International Passport', value: 'passport', apiType: 'PASSPORT' },
-            { type: "National ID", value: 'national-id', apiType: 'NIN' },
+            { type: "NIN", value: 'national-id', apiType: 'NIN' },
         ],
         uganda: [
             { type: 'National ID', value: 'national-id', apiType: 'NIN' },
@@ -42,7 +42,7 @@ export default function DocumentType() {
 
     return (
         <div className='py-[2%] px-4'>
-            <h1 className='text-[#002455] md:text-[1.5rem] text-[1.3rem] font-[700]'>ID Verification - {countryName}</h1>
+            <h1 className='text-[#002455] pt-6 md:text-[1.5rem] text-[1.3rem] font-[700]'>ID Verification - {countryName}</h1>
             <p className='text-[1rem] text-[var(--primary-color)] font-[500] mb-4'>Select Document Type</p>
 
             <div className='text-[.1rem] font-[500] text-gray-700'>

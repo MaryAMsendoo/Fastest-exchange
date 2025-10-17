@@ -34,6 +34,10 @@ export const getExchangeRates = (params = {}) =>
 export const getTransactions = (params = {}) =>
   api.get('/api/transactions/', { params });
 
+export const createTransaction = (transactionPayload) =>
+  api.post('/transactions/create/', transactionPayload);
+
+
 
 // Add other endpoints as needed
 export const signUp = (email) => {

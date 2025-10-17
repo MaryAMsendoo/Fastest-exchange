@@ -14,7 +14,7 @@ export default function AccountSetting() {
     <div>
       <h1 className='text-5xl font-[600] px-6 pt-6 text-[var(--primary-color)]'>Account Settings</h1>
 
-      {/* Section 1 - Personal Information */}
+      {/* Personal Information */}
       <div className='py-2 px-6 pt-4 text-[#555D68] rounded-b border-[#DAE0FD]'>
         <div className='flex justify-between'>
           <p className='text-[1rem] font-bold'>Personal Information</p>
@@ -48,7 +48,7 @@ export default function AccountSetting() {
         </div>
       </div>
 
-      {/* Section 2 - Address */}
+      {/* Address */}
       <div className='py-2 px-6 mt-4 text-[#555D68] rounded'>
         <div className='flex justify-between'>
           <p className='text-[.8rem] font-bold'>Address</p>

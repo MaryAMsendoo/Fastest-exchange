@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
-import { Download, Search } from 'lucide-react';
+import { Download, Search, X } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router-dom';
 import FlagNGN from '../assets/svg/ngn.svg';
 import FlagUSD from '../assets/svg/usd.svg';
@@ -165,6 +165,212 @@ const normaliseCountry = (value) => {
   return value.trim().toUpperCase();
 };
 
+const parseJsonValue = (value) => {
+  if (!value) {
+    return null;
+  }
+
+  if (typeof value === 'object') {
+    return value;
+  }
+
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (!trimmed) {
+      return null;
+    }
+
+    try {
+      return JSON.parse(trimmed);
+    } catch (error) {
+      return null;
+    }
+  }
+
+  return null;
+};
+
+const resolveExtendedTransactionData = (transaction) => {
+  const metadataCandidates = [
+    transaction?.metadata,
+    transaction?.meta_data,
+    transaction?.transaction_metadata,
+    transaction?.transaction_meta,
+  ];
+
+  let metadata = {};
+  for (const candidate of metadataCandidates) {
+    const parsed = parseJsonValue(candidate);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      metadata = parsed;
+      break;
+    }
+  }
+
+  const transactionDataCandidates = [
+    transaction?.transactionData,
+    transaction?.transaction_data,
+    metadata?.transactionData,
+    metadata?.transaction_data,
+  ];
+
+  let transactionData = {};
+  for (const candidate of transactionDataCandidates) {
+    const parsed = parseJsonValue(candidate);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      transactionData = parsed;
+      break;
+    }
+  }
+
+  const deliveryDetailsCandidates = [
+    transaction?.delivery_details,
+    transactionData?.delivery_details,
+    metadata?.delivery_details,
+  ];
+
+  let deliveryDetails = {};
+  for (const candidate of deliveryDetailsCandidates) {
+    const parsed = parseJsonValue(candidate);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      deliveryDetails = parsed;
+      break;
+    }
+  }
+
+  const paymentMethod =
+    transactionData?.payment_method ||
+    transaction?.payment_method ||
+    metadata?.payment_method ||
+    deliveryDetails?.type ||
+    '';
+
+  const deliveryMethod =
+    transactionData?.delivery_method ||
+    transaction?.delivery_method ||
+    metadata?.delivery_method ||
+    '';
+
+  const paymentProofName =
+    metadata?.payment_proof_name ||
+    metadata?.paymentProofName ||
+    transaction?.payment_proof_name ||
+    '';
+
+  const paymentProofUrlCandidates = [
+    metadata?.payment_proof_url,
+    metadata?.paymentProofUrl,
+    metadata?.payment_proof,
+    metadata?.paymentProof,
+    transaction?.payment_proof_url,
+    transaction?.paymentProofUrl,
+    transaction?.payment_proof,
+    transaction?.paymentProof,
+    transactionData?.payment_proof_url,
+    transactionData?.paymentProofUrl,
+    deliveryDetails?.payment_proof_url,
+    deliveryDetails?.paymentProofUrl,
+  ];
+
+  let paymentProofUrl = '';
+  for (const candidate of paymentProofUrlCandidates) {
+    if (typeof candidate === 'string' && candidate.trim()) {
+      paymentProofUrl = candidate.trim();
+      break;
+    }
+  }
+
+  const transactionPin =
+    metadata?.transaction_pin ||
+    metadata?.transactionPin ||
+    '';
+
+  return {
+    metadata,
+    transactionData,
+    deliveryDetails,
+    paymentMethod,
+    deliveryMethod,
+    paymentProofName,
+    paymentProofUrl,
+    transactionPin,
+  };
+};
+
+const resolveSenderName = (transaction) => {
+  const candidates = [
+    transaction?.sender,
+    transaction?.sender_name,
+    transaction?.senderName,
+    transaction?.customer_name,
+    transaction?.customerName,
+    transaction?.initiator,
+    transaction?.created_by,
+    transaction?.user?.full_name,
+    transaction?.user?.name,
+    transaction?.user_name,
+    transaction?.userEmail,
+    transaction?.user_email,
+    transaction?.email,
+  ];
+
+  for (const candidate of candidates) {
+    if (typeof candidate === 'string') {
+      const trimmed = candidate.trim();
+      if (trimmed) {
+        return trimmed;
+      }
+    }
+  }
+
+  return 'N/A';
+};
+
+const resolveBeneficiaryName = (transaction, deliveryDetails) => {
+  const candidates = [
+    deliveryDetails?.name,
+    deliveryDetails?.accountName,
+    deliveryDetails?.account_name,
+    deliveryDetails?.beneficiary_name,
+    deliveryDetails?.recipientName,
+    transaction?.beneficiary,
+    transaction?.beneficiary_name,
+    transaction?.receiver_name,
+    transaction?.recipient_name,
+    transaction?.customer_name,
+    transaction?.user_email,
+  ];
+
+  for (const candidate of candidates) {
+    if (typeof candidate === 'string') {
+      const trimmed = candidate.trim();
+      if (trimmed) {
+        return trimmed;
+      }
+    }
+  }
+
+  return 'N/A';
+};
+
+const formatDisplayValue = (value) => {
+  if (typeof value !== 'string') {
+    return value;
+  }
+
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return trimmed;
+  }
+
+  if (!/[-_]/.test(trimmed)) {
+    return trimmed;
+  }
+
+  const normalised = trimmed.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return normalised.toUpperCase();
+};
+
 const buildTransactionModel = (transaction, index) => {
   const statusInfo = normaliseStatus(
     transaction?.status ??
@@ -181,6 +387,10 @@ const buildTransactionModel = (transaction, index) => {
     transaction?.target_currency ??
     transaction?.amount_currency;
 
+  const extendedData = resolveExtendedTransactionData(transaction);
+  const senderName = resolveSenderName(transaction);
+  const beneficiaryName = resolveBeneficiaryName(transaction, extendedData.deliveryDetails);
+
   return {
     id:
       transaction?.id ??
@@ -196,21 +406,25 @@ const buildTransactionModel = (transaction, index) => {
       transaction?.transaction_type ??
       transaction?.title ??
       `Transaction ${index + 1}`,
+    sender: senderName,
     beneficiary:
-      transaction?.beneficiary ??
-      transaction?.beneficiary_name ??
-      transaction?.receiver_name ??
-      transaction?.recipient_name ??
-      transaction?.customer_name ??
-      transaction?.user_email ??
-      'N/A',
+      beneficiaryName,
     amount: formatAmount(
       transaction?.amount ??
         transaction?.amount_local ??
         transaction?.amount_sent ??
+        transaction?.value ??
+        transaction?.total_amount ??
+        extendedData.transactionData?.total_amount,
+      resolvedCurrency
+    ),
+    amountReceived: formatAmount(
+      transaction?.amount ??
+        transaction?.amount_local ??
         transaction?.amount_received ??
         transaction?.value ??
-        transaction?.total_amount,
+        transaction?.total_amount ??
+        extendedData.transactionData?.total_amount,
       resolvedCurrency
     ),
     date: formatDate(
@@ -227,8 +441,25 @@ const buildTransactionModel = (transaction, index) => {
         transaction?.destination_country ??
         transaction?.receiver_country ??
         transaction?.beneficiary_country ??
-        transaction?.source_country
+        transaction?.currency_from
     ),
+    countryReceived: normaliseCountry(
+      transaction?.country ??
+        transaction?.destination_country ??
+        transaction?.receiver_country ??
+        transaction?.beneficiary_country ??
+        transaction?.currency_to
+    ),
+    currency_to: transaction?.currency_to || '',
+    currency_from: transaction?.currency_from || '',
+    paymentMethod: extendedData.paymentMethod,
+    deliveryMethod: extendedData.deliveryMethod,
+    deliveryDetails: extendedData.deliveryDetails,
+    transactionData: extendedData.transactionData,
+    metadata: extendedData.metadata,
+    paymentProofName: extendedData.paymentProofName,
+    paymentProofUrl: extendedData.paymentProofUrl,
+    transactionPin: extendedData.transactionPin,
   };
 };
 
@@ -269,6 +500,336 @@ function StatusBadge({ status, intent }) {
   const resolvedIntent = intent || status;
 
   return <span className={`text-sm font-medium ${getStatusStyle(resolvedIntent)}`}>• {status}</span>;
+}
+
+const IMAGE_PREVIEW_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg'];
+
+const getFileExtension = (value) => {
+  if (!value || typeof value !== 'string') {
+    return '';
+  }
+
+  const withoutQuery = value.split('#')[0].split('?')[0];
+  const segments = withoutQuery.split('.');
+  if (segments.length <= 1) {
+    return '';
+  }
+
+  return segments.pop().toLowerCase();
+};
+
+const isLikelyUrl = (value) => {
+  if (typeof value !== 'string') {
+    return null;
+  }
+
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  if (trimmed.startsWith('data:') || trimmed.startsWith('blob:')) {
+    return trimmed;
+  }
+
+  try {
+    if (typeof window !== 'undefined' && window.location) {
+      new URL(trimmed, window.location.origin);
+    } else {
+      new URL(trimmed, 'http://localhost');
+    }
+    return trimmed;
+  } catch (error) {
+    return null;
+  }
+};
+
+function PaymentProofPreview({ url, name }) {
+  const [imageError, setImageError] = useState(false);
+  const validUrl = useMemo(() => isLikelyUrl(url), [url]);
+
+  useEffect(() => {
+    setImageError(false);
+  }, [validUrl]);
+
+  const extension = useMemo(() => getFileExtension(validUrl), [validUrl]);
+  const isImage = IMAGE_PREVIEW_EXTENSIONS.includes(extension);
+  const isPdf = extension === 'pdf';
+  const linkLabel = name ? `${name}` : 'Open file';
+
+  if (!validUrl || imageError) {
+    return (
+      <div className="space-y-2">
+        <p className="text-sm text-gray-500">Preview not available</p>
+        {validUrl ? (
+          <a
+            href={validUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm font-medium text-[var(--primary-color)] underline"
+          >
+            {linkLabel}
+          </a>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (isImage) {
+    return (
+      <div className="space-y-2">
+        <img
+          src={validUrl}
+          alt={name ? `Payment proof preview for ${name}` : 'Payment proof preview'}
+          className="max-h-64 w-full rounded-lg border border-gray-200 bg-gray-50 object-contain"
+          onError={() => setImageError(true)}
+          loading="lazy"
+        />
+        <a
+          href={validUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-sm font-medium text-[var(--primary-color)] underline"
+        >
+          {linkLabel}
+        </a>
+      </div>
+    );
+  }
+
+  if (isPdf) {
+    return (
+      <div className="space-y-2">
+        <object
+          data={validUrl}
+          type="application/pdf"
+          className="h-64 w-full rounded-lg border border-gray-200"
+        >
+          <p className="text-sm text-gray-500">Preview not available</p>
+        </object>
+        <a
+          href={validUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-sm font-medium text-[var(--primary-color)] underline"
+        >
+          {linkLabel}
+        </a>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      <p className="text-sm text-gray-500">Preview not available</p>
+      <a
+        href={validUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-sm font-medium text-[var(--primary-color)] underline"
+      >
+        {linkLabel}
+      </a>
+    </div>
+  );
+}
+
+function TransactionDetailsModal({ transaction, onClose }) {
+  const modalTransaction = transaction;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return undefined;
+    }
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        onClose?.();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
+  if (!modalTransaction) {
+    return null;
+  }
+
+  const formatLabel = (key) =>
+    key
+      .replace(/[_-]+/g, ' ')
+      .replace(/([a-z])([A-Z])/g, '$1 $2')
+      .replace(/^\w|\s\w/g, (char) => char.toUpperCase());
+
+  const formatDetailValue = (value) => {
+    if (typeof value === 'number') {
+      return value.toLocaleString();
+    }
+
+    if (typeof value === 'boolean') {
+      return value ? 'Yes' : 'No';
+    }
+
+    if (typeof value === 'string') {
+      const formatted = formatDisplayValue(value);
+      return formatted ?? value;
+    }
+
+    return String(value);
+  };
+
+  const buildDetailsList = (data, excludeKeys = []) => {
+    if (!data || typeof data !== 'object') {
+      return [];
+    }
+
+    return Object.entries(data)
+      .filter(([key]) => !excludeKeys.includes(key))
+      .filter(([, value]) => value !== undefined && value !== null && value !== '')
+      .filter(([, value]) => typeof value !== 'object')
+      .map(([key, value]) => ({
+        label: formatLabel(key),
+        value: formatDetailValue(value),
+      }));
+  };
+
+  const ensureItem = (items, label, value) => {
+    if (value === undefined || value === null || value === '') {
+      return;
+    }
+
+    const exists = items.some((item) => item.label.toLowerCase() === label.toLowerCase());
+    if (!exists) {
+      items.unshift({ label, value: formatDetailValue(value) });
+    }
+  };
+
+  const summaryItems = [
+    { label: 'Transaction ID', value: modalTransaction.id },
+    { label: 'Type', value: modalTransaction.reason },
+    { label: 'Status', value: modalTransaction.status },
+    { label: 'Date', value: modalTransaction.date },
+    { label: 'Sender', value: modalTransaction.sender },
+    { label: 'Beneficiary', value: modalTransaction.beneficiary },
+    { label: 'Amount Sent', value: modalTransaction.currency_from + modalTransaction.amount },
+    { label: 'Amount Received', value: modalTransaction.currency_to + modalTransaction.amountReceived },
+  ].filter(({ value }) => value !== undefined && value !== null && value !== '');
+
+  const paymentItems = buildDetailsList(modalTransaction.transactionData, ['delivery_details']);
+  ensureItem(paymentItems, 'Delivery Method', modalTransaction.deliveryMethod);
+  ensureItem(paymentItems, 'Payment Method', modalTransaction.paymentMethod);
+
+  const deliveryItems = buildDetailsList(modalTransaction.deliveryDetails);
+  const metadataItems = buildDetailsList(modalTransaction.metadata, [
+    'transactionData',
+    'transaction_data',
+    'delivery_details',
+    'transaction_pin',
+    'transactionPin',
+    'payment_proof_name',
+    'paymentProofName',
+  ]);
+
+  const extraMetadata = [
+    // { label: 'Transaction PIN', value: modalTransaction.transactionPin },
+    { label: 'Payment Proof', value: modalTransaction.paymentProofName },
+  ]
+    .filter(({ value }) => value !== undefined && value !== null && value !== '')
+    .map(({ label, value }) => ({ label, value: formatDetailValue(value) }));
+
+  const hasMetadata = metadataItems.length > 0 || extraMetadata.length > 0;
+
+  const handleBackdropClick = (event) => {
+    if (event.target === event.currentTarget) {
+      onClose?.();
+    }
+  };
+
+  const renderDetails = (items) => (
+    <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      {items.map(({ label, value }, index) => (
+        <div key={`${label}-${index}`} className="rounded-lg border border-gray-200 p-4">
+          <dt className="text-xs font-semibold uppercase tracking-wide text-gray-500">{label}</dt>
+          <dd className="mt-1 text-sm text-gray-900 break-words">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+      role="dialog"
+      aria-modal="true"
+      onClick={handleBackdropClick}
+    >
+      <div className="flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+        <div className="flex items-start justify-between border-b border-gray-200 px-6 py-5">
+          <div>
+            <h3 className="text-lg font-semibold text-[#1a365d]">Transaction Details</h3>
+            <p className="mt-1 text-sm text-gray-500">{modalTransaction.reason}</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <StatusBadge status={modalTransaction.status} intent={modalTransaction.statusGroup} />
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-full p-1 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
+              aria-label="Close details"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+
+        <div className="max-h-[80vh] overflow-y-auto px-6 py-6">
+          {summaryItems.length > 0 && (
+            <section className="space-y-4">
+              <h4 className="text-sm font-semibold uppercase tracking-wide text-gray-500">Summary</h4>
+              {renderDetails(summaryItems)}
+            </section>
+          )}
+
+          {(modalTransaction.paymentProofUrl || modalTransaction.paymentProofName) && (
+            <section className="mt-8 space-y-4">
+              <h4 className="text-sm font-semibold uppercase tracking-wide text-gray-500">Payment Proof</h4>
+              <div className="space-y-2 rounded-lg border border-gray-200 p-4">
+                <PaymentProofPreview
+                  url={modalTransaction.paymentProofUrl}
+                  name="Downloaded Payment Proof"
+                />
+                {/* {modalTransaction.paymentProofName && (
+                  <p className="text-sm text-gray-600 break-words">{modalTransaction.paymentProofName}</p>
+                )} */}
+              </div>
+            </section>
+          )}
+
+          {/* {paymentItems.length > 0 && (
+            <section className="mt-8 space-y-4">
+              <h4 className="text-sm font-semibold uppercase tracking-wide text-gray-500">Payment Details</h4>
+              {renderDetails(paymentItems)}
+            </section>
+          )} */}
+
+          {deliveryItems.length > 0 && (
+            <section className="mt-8 space-y-4">
+              <h4 className="text-sm font-semibold uppercase tracking-wide text-gray-500">Delivery Details</h4>
+              {renderDetails(deliveryItems)}
+            </section>
+          )}
+
+          {/* {hasMetadata && (
+            <section className="mt-8 space-y-4">
+              <h4 className="text-sm font-semibold uppercase tracking-wide text-gray-500">Metadata</h4>
+              {renderDetails([...metadataItems, ...extraMetadata])}
+            </section>
+          )} */}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 // Pagination hook
@@ -318,9 +879,14 @@ export default function TransactionHistory() {
   const [activeTab, setActiveTab] = useState('All');
   const [selectedTransactions, setSelectedTransactions] = useState(new Set());
   const [searchTerm, setSearchTerm] = useState('');
+  const [detailModalTransaction, setDetailModalTransaction] = useState(null);
   const tabRefs = useRef([]);
   const [indicatorStyle, setIndicatorStyle] = useState({ width: 0, left: 0 });
   const { data: transactionsData, loading, error } = useGet('/api/transactions/');
+
+  const openTransactionDetails = useCallback((transaction) => {
+    setDetailModalTransaction(transaction);
+  }, []);
 
   const transactions = useMemo(() => {
     const list = getTransactionList(transactionsData);
@@ -507,13 +1073,19 @@ export default function TransactionHistory() {
                 />
               </th> */}
               <th className="text-left py-3 px-4 font-[600] text-black-700">
-                Reason
+                Type
+              </th>
+              <th className="text-left py-3 px-4 font-[600] text-black-700">
+                Sender
+              </th>
+              <th className="text-left py-3 px-4 font-[600] text-black-700">
+                Amount Sent
               </th>
               <th className="text-left py-3 px-4 font-[600] text-black-700">
                 Beneficiary
               </th>
               <th className="text-left py-3 px-4 font-[600] text-black-700">
-                Amount
+                Amount Received
               </th>
               <th className="text-left py-3 px-4 font-[600] text-black-700">
                 Date
@@ -526,7 +1098,7 @@ export default function TransactionHistory() {
           <tbody>
             {showEmptyState ? (
               <tr>
-                <td colSpan={6} className="py-12 px-4 text-center text-gray-500">
+                <td colSpan={7} className="py-12 px-4 text-center text-gray-500">
                   <div className="flex flex-col items-center gap-3">
                     <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-400">
                       <Search className="w-6 h-6" />
@@ -555,7 +1127,17 @@ export default function TransactionHistory() {
                   key={transaction.id}
                   className={`${
                     index % 2 === 0 ? "bg-white" : "bg-gray-50"
-                  } border-b border-gray-100 hover:bg-gray-50`}
+                  } border-b border-gray-100 hover:bg-gray-50 cursor-pointer focus-within:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-color)] focus-visible:ring-offset-2`}
+                  onClick={() => openTransactionDetails(transaction)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      openTransactionDetails(transaction);
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`View details for ${transaction.reason}`}
                 >
                   {/* <td className="py-2 px-2">
                     <input
@@ -574,18 +1156,30 @@ export default function TransactionHistory() {
                     <div className="flex items-center">
                       <CountryFlag country={transaction.country} />
                       <span className="text-black-400">
+                        {transaction.sender}
+                      </span>
+                    </div>
+                  </td>
+                  <td className="py-2 px-4 text-black-400">
+                    {transaction.currency_from ? `${transaction.currency_from} ` : ''}
+                    {transaction.amount}
+                  </td>
+                  <td className="py-2 px-4">
+                    <div className="flex items-center">
+                      <CountryFlag country={transaction.countryReceived} />
+                      <span className="text-black-400">
                         {transaction.beneficiary}
                       </span>
                     </div>
                   </td>
                   <td className="py-2 px-4 text-black-400">
-                    {transaction.amount}
+                    {transaction.currency_to ? `${transaction.currency_to} ` : ''}
+                    {transaction.amountReceived}
                   </td>
                   <td className="py-2 px-4 text-black-400">{transaction.date}</td>
                   <td className="py-2 px-4">
                     <StatusBadge status={transaction.status} intent={transaction.statusGroup} />
                   </td>
-                  <td className="font-bold pr-4 cursor-pointer">...</td>
                 </tr>
               ))
             )}
@@ -673,6 +1267,12 @@ export default function TransactionHistory() {
       </div>
 
       <Outlet />
+      {detailModalTransaction && (
+        <TransactionDetailsModal
+          transaction={detailModalTransaction}
+          onClose={() => setDetailModalTransaction(null)}
+        />
+      )}
     </div>
   );
 }

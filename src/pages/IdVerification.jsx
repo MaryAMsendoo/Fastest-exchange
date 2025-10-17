@@ -2,9 +2,9 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import openSign from "../assets/greaterthansign.png";
-import nigerianlogo from "../assets/nigerianlogo.png";
-import ugandalogo from "../assets/ugandalogo.png";
-import cameroomlogo from "../assets/cameroomlogo.png";
+import nigerianlogo from "../assets/svg/ngn.svg";
+import ugandalogo from "../assets/svg/ugx.svg";
+import cameroomlogo from "../assets/svg/xaf.svg";
 import { KYC_COUNTRIES } from '../services/KYCService';
 
 export default function IdVerification() {
@@ -37,7 +37,7 @@ export default function IdVerification() {
 
   return (
     <div className='py-[2%] px-4'>
-      <h1 className='text-[#002455] md:text-[1.5rem] text-[1rem] font-[700]'>ID Verification</h1>
+      <h1 className='text-[#002455] pt-6 md:text-[1.5rem] text-[1rem] font-[700]'>ID Verification</h1>
       <p className='text-[1rem] text-[var(--primary-color)] font-[500] mb-4'>Select Country</p>
 
       <div className='text-[.7rem] font-[500]'>

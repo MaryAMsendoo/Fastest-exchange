@@ -15,7 +15,7 @@ const DeliveryMethod = () => {
   ]
 
   return (
-    <div className='pt-10'>
+    <div className='pt-4'>
 
       {/* delivery methods descriptions */}
       <div className='bg-pink-50 md:w-md mt-8 mb-12 rounded p-5 flex flex-col'>

@@ -43,10 +43,11 @@ export default function EnterIdNumber() {
     const [formData, setFormData] = useState({
         idNumber: '',
         givenName: '',
-        surname: '', // New field for Uganda
+        surname: '',
+        lastName: '',
         documentId: '',
         dateOfBirth: '',
-        state: '' // For Nigeria PVC only
+        state: ''
     });
 
     const [error, setError] = useState('');
@@ -94,6 +95,11 @@ export default function EnterIdNumber() {
             // Additional validation for PVC - state is required
             if (apiDocType === 'PVC' && !formData.state.trim()) {
                 return 'State is required for PVC verification';
+            }
+
+            // Additional validation for Passport - last name is required
+            if (apiDocType === 'PASSPORT' && !formData.lastName.trim()) {
+                return 'Last name is required for passport verification';
             }
         } else if (countryCode === 'UG') {
             // Uganda requires all fields
@@ -144,37 +150,31 @@ export default function EnterIdNumber() {
         setError('');
 
         try {
-            let kycData = {};
+            let kycData = {
+                doc_type: apiDocType,
+                country: countryCode,
+            };
 
-            if (countryCode === 'NG') {
-                // Nigeria payload structure
-                kycData = {
-                    doc_type: apiDocType,
-                    country: countryCode,
-                    nin_number: formData.idNumber.trim(),
-                };
-
-                // Add state field for PVC verification
-                if (apiDocType === 'PVC' && formData.state.trim()) {
+            // Add the appropriate ID field based on document type
+            if (apiDocType === 'PASSPORT') {
+                kycData.passport_number = formData.idNumber.trim();
+                kycData.last_name = formData.lastName.trim();
+            } else if (apiDocType === 'PVC') {
+                kycData.nin_number = formData.idNumber.trim();
+                kycData.voters_id = formData.idNumber.trim();
+                if (formData.state.trim()) {
                     kycData.state = formData.state.trim();
                 }
+            } else {
+                kycData.nin_number = formData.idNumber.trim();
+            }
 
-                // For backward compatibility, also include voters_id for PVC
-                if (apiDocType === 'PVC') {
-                    kycData.voters_id = formData.idNumber.trim();
-                }
-
-            } else if (countryCode === 'UG') {
-                // Uganda payload structure
-                kycData = {
-                    doc_type: apiDocType,
-                    given_name: formData.givenName.trim(),
-                    surname: formData.surname.trim(),
-                    document_id: formData.documentId.trim(),
-                    country: countryCode,
-                    nin_number: formData.idNumber.trim(),
-                    date_of_birth: formData.dateOfBirth
-                };
+            // Add Uganda-specific fields
+            if (countryCode === 'UG') {
+                kycData.given_name = formData.givenName.trim();
+                kycData.surname = formData.surname.trim();
+                kycData.document_id = formData.documentId.trim();
+                kycData.date_of_birth = formData.dateOfBirth;
             }
 
             console.log('=== SENDING KYC DATA ===');
@@ -225,7 +225,7 @@ export default function EnterIdNumber() {
         } catch (error) {
             console.error('KYC verification failed:', error);
             console.error('Error response:', error.response?.data);
-            
+
             if (error.message.includes('timeout')) {
                 setError('Verification is taking longer than expected. Please try again.');
             } else {
@@ -250,7 +250,7 @@ export default function EnterIdNumber() {
 
     const getPlaceholderText = (field) => {
         if (field === 'idNumber') {
-            return countryCode === 'NG' ? 'Enter your NIN' : 'Enter your NIN';
+            return countryCode === 'NG' ? 'Input ID Number' : 'Input ID Number';
         }
 
         switch (field) {
@@ -258,6 +258,8 @@ export default function EnterIdNumber() {
                 return 'Enter your given name';
             case 'surname':
                 return 'Enter your surname';
+            case 'lastName':
+                return 'Enter your last name';
             case 'documentId':
                 return 'Enter document ID';
             case 'dateOfBirth':
@@ -273,6 +275,9 @@ export default function EnterIdNumber() {
         if (countryCode === 'NG') {
             if (apiDocType === 'PVC') {
                 return formData.idNumber.trim() && formData.state.trim();
+            }
+            if (apiDocType === 'PASSPORT') {
+                return formData.idNumber.trim() && formData.lastName.trim();
             }
             return formData.idNumber.trim();
         } else if (countryCode === 'UG') {
@@ -304,7 +309,7 @@ export default function EnterIdNumber() {
 
     return (
         <div className='py-[2%] px-4'>
-            <h1 className='text-[#002455] md:text-[1.5rem] text-[1.3rem] font-[700]'>
+            <h1 className='text-[#002455] pt-6 md:text-[1.5rem] text-[1.3rem] font-[700]'>
                 ID Verification
             </h1>
             <p className='text-[1rem] text-[var(--primary-color)] font-[500] mb-4'>
@@ -413,6 +418,23 @@ export default function EnterIdNumber() {
                         formVariant='standard'
                         inputVariant='default'
                     />
+
+                    {/* Add Last Name field for passport verification */}
+                    {(apiDocType === 'PASSPORT') && (
+                        <FormRow
+                            inputProps={{
+                                type: 'text',
+                                value: formData.lastName,
+                                onChange: handleInputChange('lastName'),
+                                placeholder: 'Enter your last name',
+                                disabled: loading
+                            }}
+                            labelText="Last Name"
+                            labelVariant='default'
+                            formVariant='standard'
+                            inputVariant='default'
+                        />
+                    )}
 
                     {displayError && (
                         <p className='text-red-600 text-sm mt-1'>{displayError}</p>

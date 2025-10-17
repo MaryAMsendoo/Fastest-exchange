@@ -143,11 +143,12 @@ api.interceptors.response.use(
 
         return api(originalRequest);
       } catch (err) {
+        console.error("Refresh token failed:", err);
         processQueue(err, null);
         TokenManager.clear();
         toastError('Session expired. Please log in again.');
         window.location.href = "/login";
-        return Promise.reject(err);
+        // return Promise.reject(err);
       } finally {
         isRefreshing = false;
       }
@@ -162,21 +163,42 @@ api.interceptors.response.use(
 
     switch (status) {
       case 403:
-        toastError('Access denied. You are not authorized.');
+        toastError(error.response?.data?.error || 'You do not have permission to perform this action.');
         break;
       case 404:
-        toastError('Requested resource not found.');
+        toastError(error.response?.data?.error || 'Requested resource not found.');
         break;
       case 500:
-        toastError('Server error. Please try again later.');
+        toastError(error.response?.data?.error || 'Server error. Please try again later.');
         break;
       default:
-        if (status && status >= 400 && status !== 400) {
-          toastError(error.message || 'Server error. Please try again later.');
-        }
+        // if (status && status >= 400 && status !== 400) {
+        //   toastError(error.message || 'Server error. Please try again later.');
+        // }
     }
     return Promise.reject(error);
   }
 );
+
+const withJsonHeader = (config = {}, data) => {
+  // Keep multipart requests untouched while ensuring JSON payloads declare their media type
+  if (data instanceof FormData) {
+    return config;
+  }
+
+  return {
+    ...config,
+    headers: {
+      "Content-Type": "application/json",
+      ...config.headers,
+    },
+  };
+};
+
+export const post = (url, data, config) => api.post(url, data, withJsonHeader(config, data));
+
+export const put = (url, data, config) => api.put(url, data, withJsonHeader(config, data));
+
+export const patch = (url, data, config) => api.patch(url, data, withJsonHeader(config, data));
 
 export default api;
