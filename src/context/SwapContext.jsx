@@ -7,6 +7,36 @@ import { toastSuccess, toastError } from '../services/toastService';
 
 const SwapContext = createContext();
 
+const toNumericValue = (value) => {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? value : 0;
+  }
+
+  if (typeof value === 'string') {
+    const cleaned = value.replace(/,/g, '').trim();
+    if (cleaned === '') {
+      return 0;
+    }
+
+    const parsed = Number.parseFloat(cleaned);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  if (value instanceof Number) {
+    const coerced = Number(value);
+    return Number.isFinite(coerced) ? coerced : 0;
+  }
+
+  return 0;
+};
+
+const roundToTwoDecimals = (value) => {
+  const numeric = toNumericValue(value);
+  return Math.round(numeric * 100) / 100;
+};
+
+const formatTwoDecimalString = (value) => roundToTwoDecimals(value).toFixed(2);
+
 export function SwapProvider({ children }) {
   const [conversion, setConversion] = useState({
     amountSent: 1,
@@ -312,10 +342,12 @@ export function SwapProvider({ children }) {
       clearTimeout(calculationTimeoutRef.current);
     }
 
-    if (!amount || amount <= 0 || !fromCurrency || !toCurrency) {
+    const normalizedAmount = roundToTwoDecimals(amount);
+
+    if (!normalizedAmount || normalizedAmount <= 0 || !fromCurrency || !toCurrency) {
       setConversion(prev => ({
         ...prev,
-        amountSent: amount || 0,
+        amountSent: normalizedAmount || 0,
         currencyFrom: fromCurrency,
         currencyTo: toCurrency,
         amountReceived: 0,
@@ -330,13 +362,13 @@ export function SwapProvider({ children }) {
     if (fromCurrency === toCurrency) {
       setConversion(prev => ({
         ...prev,
-        amountSent: amount,
+        amountSent: normalizedAmount,
         currencyFrom: fromCurrency,
         currencyTo: toCurrency,
-        amountReceived: amount,
+        amountReceived: normalizedAmount,
         rate: 1,
         fees: 0,
-        totalAmount: amount
+        totalAmount: normalizedAmount
       }));
       return;
     }
@@ -348,28 +380,30 @@ export function SwapProvider({ children }) {
       // Update context with new currencies/amount
       setConversion(prev => ({
         ...prev,
-        amountSent: amount,
+        amountSent: normalizedAmount,
         currencyFrom: fromCurrency,
         currencyTo: toCurrency
       }));
 
-      const rateData = await fetchExchangeRate(fromCurrency, toCurrency, amount);
+      const rateData = await fetchExchangeRate(fromCurrency, toCurrency, normalizedAmount);
 
       if (!rateData || rateData.rate === 0) {
         throw new Error('No rate data available');
       }
 
-      const finalReceivedAmount = rateData.receivedAmount - rateData.fees;
+      const normalizedFees = roundToTwoDecimals(rateData.fees);
+      const normalizedTotalAmount = roundToTwoDecimals(rateData.receivedAmount);
+      const finalReceivedAmount = roundToTwoDecimals(Math.max(0, rateData.receivedAmount - rateData.fees));
 
       setConversion(prev => ({
         ...prev,
-        amountSent: amount,
+        amountSent: normalizedAmount,
         currencyFrom: fromCurrency,
         currencyTo: toCurrency,
-        amountReceived: Math.max(0, finalReceivedAmount),
+        amountReceived: finalReceivedAmount,
         rate: rateData.rate,
-        fees: rateData.fees,
-        totalAmount: rateData.receivedAmount,
+        fees: normalizedFees,
+        totalAmount: normalizedTotalAmount,
         rateId: rateData.rateId,
         expiresAt: rateData.expiresAt,
         provider: rateData.provider
@@ -381,7 +415,7 @@ export function SwapProvider({ children }) {
 
       setConversion(prev => ({
         ...prev,
-        amountSent: amount,
+        amountSent: normalizedAmount,
         currencyFrom: fromCurrency,
         currencyTo: toCurrency,
         amountReceived: 0,
@@ -418,8 +452,9 @@ export function SwapProvider({ children }) {
     };
 
     const config = normalizeOptions(options);
+    const normalizedAmount = roundToTwoDecimals(amount);
     const args = {
-      amount,
+      amount: normalizedAmount,
       fromCurrency,
       toCurrency
     };
@@ -482,10 +517,34 @@ export function SwapProvider({ children }) {
 
   // Update specific conversion fields
   const updateConversion = useCallback((updates) => {
-    setConversion(prev => ({
-      ...prev,
-      ...updates
-    }));
+    if (!updates || typeof updates !== 'object') {
+      return;
+    }
+
+    setConversion(prev => {
+      const pending = { ...updates };
+
+      if (Object.prototype.hasOwnProperty.call(pending, 'amountSent') && pending.amountSent !== undefined && pending.amountSent !== null) {
+        pending.amountSent = roundToTwoDecimals(pending.amountSent);
+      }
+
+      if (Object.prototype.hasOwnProperty.call(pending, 'amountReceived') && pending.amountReceived !== undefined && pending.amountReceived !== null) {
+        pending.amountReceived = roundToTwoDecimals(pending.amountReceived);
+      }
+
+      if (Object.prototype.hasOwnProperty.call(pending, 'totalAmount') && pending.totalAmount !== undefined && pending.totalAmount !== null) {
+        pending.totalAmount = roundToTwoDecimals(pending.totalAmount);
+      }
+
+      if (Object.prototype.hasOwnProperty.call(pending, 'fees') && pending.fees !== undefined && pending.fees !== null) {
+        pending.fees = roundToTwoDecimals(pending.fees);
+      }
+
+      return {
+        ...prev,
+        ...pending
+      };
+    });
   }, []);
 
   // Set delivery method
@@ -530,7 +589,7 @@ export function SwapProvider({ children }) {
   const setSendAmount = useCallback((amount) => {
     setConversion(prev => ({
       ...prev,
-      amountSent: amount
+      amountSent: roundToTwoDecimals(amount)
     }));
   }, []);
 
@@ -567,16 +626,23 @@ export function SwapProvider({ children }) {
       }
 
       // USE DIRECT API CALL IN CONTEXT (not usePost hook)
+      const normalizedAmountSent = roundToTwoDecimals(conversion.amountSent);
+      const normalizedAmountReceived = roundToTwoDecimals(conversion.amountReceived);
+      const normalizedTotalAmount = roundToTwoDecimals(conversion.totalAmount);
+      const normalizedFees = roundToTwoDecimals(conversion.fees);
+
+      const amountSentString = formatTwoDecimalString(normalizedAmountSent);
+      const amountReceivedString = formatTwoDecimalString(normalizedAmountReceived);
       const pinData = {
         pin: transactionPin,
         transactionType: 'swap',
-        amount: conversion.amountSent.toString(),
+        amount: amountSentString,
         currencyFrom: conversion.currencyFrom,
         currencyTo: conversion.currencyTo
       };
 
       console.log('Verifying PIN...', pinData);
-  await api.post('/verify-pin', pinData);
+      await api.post('/verify-pin', pinData);
       console.log('PIN verified successfully');
 
       const toStringSafe = (value) => {
@@ -591,9 +657,11 @@ export function SwapProvider({ children }) {
         delivery_details: conversion.deliveryDetails,
         payment_method: conversion.paymentMethod,
         rate_id: conversion.rateId,
-        fees: conversion.fees,
-        total_amount: conversion.totalAmount,
+        fees: normalizedFees,
+        total_amount: normalizedTotalAmount,
         provider: conversion.provider,
+        amount_sent: normalizedAmountSent,
+        amount_received: normalizedAmountReceived,
       };
 
       const metadata = {
@@ -636,9 +704,9 @@ export function SwapProvider({ children }) {
 
       const basePayload = {
         transaction_type: transactionType,
-        amount_sent: toStringSafe(conversion.amountSent),
+        amount_sent: amountSentString,
         currency_from: conversion.currencyFrom,
-        amount_received: toStringSafe(conversion.amountReceived),
+        amount_received: amountReceivedString,
         currency_to: conversion.currencyTo,
         exchange_rate: toStringSafe(conversion.rate),
         transaction_data: JSON.stringify(transactionData),

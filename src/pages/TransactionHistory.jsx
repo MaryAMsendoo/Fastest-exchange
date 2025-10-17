@@ -257,6 +257,29 @@ const resolveExtendedTransactionData = (transaction) => {
     transaction?.payment_proof_name ||
     '';
 
+  const paymentProofUrlCandidates = [
+    metadata?.payment_proof_url,
+    metadata?.paymentProofUrl,
+    metadata?.payment_proof,
+    metadata?.paymentProof,
+    transaction?.payment_proof_url,
+    transaction?.paymentProofUrl,
+    transaction?.payment_proof,
+    transaction?.paymentProof,
+    transactionData?.payment_proof_url,
+    transactionData?.paymentProofUrl,
+    deliveryDetails?.payment_proof_url,
+    deliveryDetails?.paymentProofUrl,
+  ];
+
+  let paymentProofUrl = '';
+  for (const candidate of paymentProofUrlCandidates) {
+    if (typeof candidate === 'string' && candidate.trim()) {
+      paymentProofUrl = candidate.trim();
+      break;
+    }
+  }
+
   const transactionPin =
     metadata?.transaction_pin ||
     metadata?.transactionPin ||
@@ -269,6 +292,7 @@ const resolveExtendedTransactionData = (transaction) => {
     paymentMethod,
     deliveryMethod,
     paymentProofName,
+    paymentProofUrl,
     transactionPin,
   };
 };
@@ -434,6 +458,7 @@ const buildTransactionModel = (transaction, index) => {
     transactionData: extendedData.transactionData,
     metadata: extendedData.metadata,
     paymentProofName: extendedData.paymentProofName,
+    paymentProofUrl: extendedData.paymentProofUrl,
     transactionPin: extendedData.transactionPin,
   };
 };
@@ -475,6 +500,138 @@ function StatusBadge({ status, intent }) {
   const resolvedIntent = intent || status;
 
   return <span className={`text-sm font-medium ${getStatusStyle(resolvedIntent)}`}>• {status}</span>;
+}
+
+const IMAGE_PREVIEW_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg'];
+
+const getFileExtension = (value) => {
+  if (!value || typeof value !== 'string') {
+    return '';
+  }
+
+  const withoutQuery = value.split('#')[0].split('?')[0];
+  const segments = withoutQuery.split('.');
+  if (segments.length <= 1) {
+    return '';
+  }
+
+  return segments.pop().toLowerCase();
+};
+
+const isLikelyUrl = (value) => {
+  if (typeof value !== 'string') {
+    return null;
+  }
+
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  if (trimmed.startsWith('data:') || trimmed.startsWith('blob:')) {
+    return trimmed;
+  }
+
+  try {
+    if (typeof window !== 'undefined' && window.location) {
+      new URL(trimmed, window.location.origin);
+    } else {
+      new URL(trimmed, 'http://localhost');
+    }
+    return trimmed;
+  } catch (error) {
+    return null;
+  }
+};
+
+function PaymentProofPreview({ url, name }) {
+  const [imageError, setImageError] = useState(false);
+  const validUrl = useMemo(() => isLikelyUrl(url), [url]);
+
+  useEffect(() => {
+    setImageError(false);
+  }, [validUrl]);
+
+  const extension = useMemo(() => getFileExtension(validUrl), [validUrl]);
+  const isImage = IMAGE_PREVIEW_EXTENSIONS.includes(extension);
+  const isPdf = extension === 'pdf';
+  const linkLabel = name ? `${name}` : 'Open file';
+
+  if (!validUrl || imageError) {
+    return (
+      <div className="space-y-2">
+        <p className="text-sm text-gray-500">Preview not available</p>
+        {validUrl ? (
+          <a
+            href={validUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm font-medium text-[var(--primary-color)] underline"
+          >
+            {linkLabel}
+          </a>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (isImage) {
+    return (
+      <div className="space-y-2">
+        <img
+          src={validUrl}
+          alt={name ? `Payment proof preview for ${name}` : 'Payment proof preview'}
+          className="max-h-64 w-full rounded-lg border border-gray-200 bg-gray-50 object-contain"
+          onError={() => setImageError(true)}
+          loading="lazy"
+        />
+        <a
+          href={validUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-sm font-medium text-[var(--primary-color)] underline"
+        >
+          {linkLabel}
+        </a>
+      </div>
+    );
+  }
+
+  if (isPdf) {
+    return (
+      <div className="space-y-2">
+        <object
+          data={validUrl}
+          type="application/pdf"
+          className="h-64 w-full rounded-lg border border-gray-200"
+        >
+          <p className="text-sm text-gray-500">Preview not available</p>
+        </object>
+        <a
+          href={validUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-sm font-medium text-[var(--primary-color)] underline"
+        >
+          {linkLabel}
+        </a>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      <p className="text-sm text-gray-500">Preview not available</p>
+      <a
+        href={validUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-sm font-medium text-[var(--primary-color)] underline"
+      >
+        {linkLabel}
+      </a>
+    </div>
+  );
 }
 
 function TransactionDetailsModal({ transaction, onClose }) {
@@ -631,6 +788,21 @@ function TransactionDetailsModal({ transaction, onClose }) {
             <section className="space-y-4">
               <h4 className="text-sm font-semibold uppercase tracking-wide text-gray-500">Summary</h4>
               {renderDetails(summaryItems)}
+            </section>
+          )}
+
+          {(modalTransaction.paymentProofUrl || modalTransaction.paymentProofName) && (
+            <section className="mt-8 space-y-4">
+              <h4 className="text-sm font-semibold uppercase tracking-wide text-gray-500">Payment Proof</h4>
+              <div className="space-y-2 rounded-lg border border-gray-200 p-4">
+                <PaymentProofPreview
+                  url={modalTransaction.paymentProofUrl}
+                  name="Downloaded Payment Proof"
+                />
+                {/* {modalTransaction.paymentProofName && (
+                  <p className="text-sm text-gray-600 break-words">{modalTransaction.paymentProofName}</p>
+                )} */}
+              </div>
             </section>
           )}
 

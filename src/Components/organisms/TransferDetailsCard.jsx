@@ -208,6 +208,28 @@ export default function TransferDetailsCard({
     return Array.from(codes).sort();
   }, [adminRates, availablePairs, sendCurrency, receiveCurrency]);
 
+  const normalizeAmount = (value) => {
+    if (value === null || value === undefined || value === '') {
+      return 0;
+    }
+
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      return Math.round(value * 100) / 100;
+    }
+
+    const cleanedValue = value.toString().replace(/,/g, '').trim();
+    if (cleanedValue === '') {
+      return 0;
+    }
+
+    const parsed = Number.parseFloat(cleanedValue);
+    if (!Number.isFinite(parsed)) {
+      return 0;
+    }
+
+    return Math.round(parsed * 100) / 100;
+  };
+
   const handleDropdownToggle = (dropdownId, shouldOpen) => {
     setOpenDropdown((current) => {
       if (shouldOpen) {
@@ -248,8 +270,9 @@ export default function TransferDetailsCard({
     initialQuoteRequested.current = true;
 
     const defaultAmount = sendAmount && sendAmount > 0 ? sendAmount : 1;
-    setInputValue(formatInputValue(defaultAmount.toString()));
-    calculateConversionDebounced(defaultAmount, sendCurrency, receiveCurrency, { immediate: true, force: true });
+    const normalizedDefault = normalizeAmount(defaultAmount);
+    setInputValue(formatInputValue(normalizedDefault));
+    calculateConversionDebounced(normalizedDefault, sendCurrency, receiveCurrency, { immediate: true, force: true });
   }, [sendAmount, sendCurrency, receiveCurrency, calculateConversionDebounced]);
 
   // Sync input value with context amount
@@ -259,7 +282,7 @@ export default function TransferDetailsCard({
       setInputValue(
         isFocused
           ? sendAmount.toString()
-          : formatInputValue(sendAmount.toString())
+          : formatInputValue(sendAmount)
       );
     } else {
       setInputValue('');
@@ -277,10 +300,11 @@ export default function TransferDetailsCard({
     const currenciesChanged =
       previous.from !== sendCurrency ||
       previous.to !== receiveCurrency;
-    const amountChanged = previous.amount !== sendAmount;
+    const normalizedSendAmount = normalizeAmount(sendAmount);
+    const amountChanged = previous.amount !== normalizedSendAmount;
 
     lastSyncedValuesRef.current = {
-      amount: sendAmount,
+      amount: normalizedSendAmount,
       from: sendCurrency,
       to: receiveCurrency
     };
@@ -290,13 +314,13 @@ export default function TransferDetailsCard({
     }
 
     if (currenciesChanged) {
-      calculateConversionDebounced(sendAmount, sendCurrency, receiveCurrency, { immediate: true, force: true });
+      calculateConversionDebounced(normalizedSendAmount, sendCurrency, receiveCurrency, { immediate: true, force: true });
       return;
     }
 
     const isInputFocused = amountInputRef.current === document.activeElement;
     if (amountChanged && !isInputFocused) {
-      calculateConversionDebounced(sendAmount, sendCurrency, receiveCurrency, { delay: 600, skipIfSame: true });
+      calculateConversionDebounced(normalizedSendAmount, sendCurrency, receiveCurrency, { delay: 600, skipIfSame: true });
     }
   }, [sendAmount, sendCurrency, receiveCurrency, calculateConversionDebounced]);
 
@@ -309,10 +333,10 @@ export default function TransferDetailsCard({
       ? conversion.amountReceived
       : (typedAmount || sendAmount || 0);
 
-    const sanitizedAmount = Number.isFinite(nextSendAmount) ? nextSendAmount : 0;
+    const sanitizedAmount = normalizeAmount(nextSendAmount);
 
     if (sanitizedAmount > 0) {
-      setInputValue(formatInputValue(sanitizedAmount.toString()));
+      setInputValue(formatInputValue(sanitizedAmount));
     } else {
       setInputValue('');
     }
@@ -339,6 +363,7 @@ export default function TransferDetailsCard({
   const handleSendCurrencyChange = (newCurrency) => {
     clearError();
     const amount = parseInputValue(inputValue) || sendAmount || 0;
+    const normalizedAmount = normalizeAmount(amount);
 
     let nextReceiveCurrency = receiveCurrency;
     if (receiveCurrency === newCurrency) {
@@ -349,15 +374,16 @@ export default function TransferDetailsCard({
     updateConversion({
       currencyFrom: newCurrency,
       currencyTo: nextReceiveCurrency,
-      amountSent: amount
+      amountSent: normalizedAmount
     });
 
-    calculateConversionDebounced(amount, newCurrency, nextReceiveCurrency, { immediate: true, force: true });
+    calculateConversionDebounced(normalizedAmount, newCurrency, nextReceiveCurrency, { immediate: true, force: true });
   };
 
   const handleReceiveCurrencyChange = (newCurrency) => {
     clearError();
     const amount = parseInputValue(inputValue) || sendAmount || 0;
+    const normalizedAmount = normalizeAmount(amount);
 
     let nextSendCurrency = sendCurrency;
     if (sendCurrency === newCurrency) {
@@ -368,46 +394,36 @@ export default function TransferDetailsCard({
     updateConversion({
       currencyFrom: nextSendCurrency,
       currencyTo: newCurrency,
-      amountSent: amount
+      amountSent: normalizedAmount
     });
 
-    calculateConversionDebounced(amount, nextSendCurrency, newCurrency, { immediate: true, force: true });
+    calculateConversionDebounced(normalizedAmount, nextSendCurrency, newCurrency, { immediate: true, force: true });
+  };
+
+  const formatInputValue = (value) => {
+    if (value === null || value === undefined || value === '') {
+      return '';
+    }
+
+    const normalized = normalizeAmount(value);
+    const [integerPart, decimalPart] = normalized.toFixed(2).split('.');
+    const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return `${formattedInteger}.${decimalPart}`;
+  };
+
+  const parseInputValue = (value) => {
+    if (!value || value === '') return 0;
+
+    const numberValue = value.replace(/,/g, '');
+    return parseFloat(numberValue) || 0;
   };
 
   // Validate input to accept only numbers and decimal point
   const validateNumberInput = (value) => {
-    // Allow empty value
     if (value === '') return true;
 
     const numberRegex = /^(\d+)?([.]?\d{0,2})?$/;
     return numberRegex.test(value);
-  };
-
-  // Format input value for display
-  const formatInputValue = (value) => {
-    if (!value || value === '') return '';
-
-    // Remove any non-digit characters except decimal point
-    const cleanValue = value.replace(/[^\d.]/g, '');
-
-    // Split integer and decimal parts
-    const parts = cleanValue.split('.');
-    const integerPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-
-    if (parts.length > 1) {
-      return `${integerPart}.${parts[1]}`;
-    }
-
-    return integerPart;
-  };
-
-  // Parse input value to number
-  const parseInputValue = (value) => {
-    if (!value || value === '') return 0;
-
-    // Remove commas and convert to number
-    const numberValue = value.replace(/,/g, '');
-    return parseFloat(numberValue) || 0;
   };
 
   // Handle amount change with validation
@@ -422,15 +438,16 @@ export default function TransferDetailsCard({
     setInputValue(sanitizedValue);
 
     const amount = parseInputValue(sanitizedValue);
+    const normalizedAmount = normalizeAmount(amount);
 
-    if (amount > 0) {
+    if (normalizedAmount > 0) {
       updateConversion({
-        amountSent: amount,
+        amountSent: normalizedAmount,
         currencyFrom: sendCurrency,
         currencyTo: receiveCurrency
       });
 
-      calculateConversionDebounced(amount, sendCurrency, receiveCurrency, { delay: 600, skipIfSame: true });
+      calculateConversionDebounced(normalizedAmount, sendCurrency, receiveCurrency, { delay: 600, skipIfSame: true });
     } else {
       clearError();
       updateConversion({
@@ -463,11 +480,12 @@ export default function TransferDetailsCard({
 
   // Format amount with proper currency formatting
   const formatAmount = (value) => {
-    if (!value || value <= 0) return '0.00';
+    const normalized = normalizeAmount(value);
+    if (normalized <= 0) return '0.00';
     return new Intl.NumberFormat('en-US', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
-    }).format(value);
+    }).format(normalized);
   };
 
   const formatRate = (rate) => {
@@ -480,6 +498,18 @@ export default function TransferDetailsCard({
 
   const handleContinue = () => {
     if (conversion.amountReceived > 0 && conversion.rate > 0) {
+      const normalizedSent = normalizeAmount(parseInputValue(inputValue) || sendAmount || 0);
+      const normalizedReceived = normalizeAmount(conversion.amountReceived);
+      const normalizedTotal = normalizeAmount(conversion.totalAmount);
+      const normalizedFees = normalizeAmount(conversion.fees);
+
+      updateConversion({
+        amountSent: normalizedSent,
+        amountReceived: normalizedReceived,
+        totalAmount: normalizedTotal,
+        fees: normalizedFees
+      });
+
       navigate('/dashboard/swap/delivery-method');
       onContinue();
     }

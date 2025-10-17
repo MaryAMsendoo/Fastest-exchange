@@ -319,7 +319,7 @@ navigate('/dashboard/swap/payment-method');
       </div>
 
       {/* Validate Account Button */}
-      <div className='w-full md:w-[220px]'>
+      {/* <div className='w-full md:w-[220px]'>
         <Button
           type='button'
           label={isFetchingAccountName ? 'Validating…' : 'Validate account'}
@@ -328,7 +328,7 @@ navigate('/dashboard/swap/payment-method');
           disabled={!canValidateAccount}
           className='w-full h-[52px] md:h-[56px] border border-[var(--primary-color)] text-[var(--primary-color)] font-normal shadow-sm text-sm md:text-base'
         />
-      </div>
+      </div> */}
     </div>
   </div>
 

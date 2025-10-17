@@ -1,9 +1,52 @@
 // src/components/Receipt.js
-import React from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { SendIcon } from 'lucide-react';
 import Button from '../atoms/Button';
 import { useSwap } from '../../context/SwapContext'; 
 import { useNavigate } from 'react-router-dom';
+import useGet from '../../hooks/useGet';
+
+const getBankCode = (bank) => bank?.bankCode ?? bank?.bank_code ?? bank?.code ?? bank?.bank_id ?? '';
+const getBankName = (bank) => bank?.bankName ?? bank?.bank_name ?? bank?.name ?? bank?.BankName ?? 'Unnamed Bank';
+
+const buildBankCodeMap = (banksData) => {
+  if (!banksData) {
+    return new Map();
+  }
+
+  const potentialLists = [
+    banksData?.raw_data?.data?.data?.bankList,
+    banksData?.raw_data?.data?.bankList,
+    banksData?.data?.data?.bankList,
+    banksData?.data?.bankList,
+    banksData?.bankList,
+    Array.isArray(banksData) ? banksData : null
+  ];
+
+  const sourceList = potentialLists.find(Array.isArray);
+
+  if (!Array.isArray(sourceList)) {
+    return new Map();
+  }
+
+  const map = new Map();
+
+  sourceList.forEach((bank) => {
+    const code = getBankCode(bank);
+    if (!code) {
+      return;
+    }
+
+    const normalizedCode = String(code).trim();
+    if (!normalizedCode || map.has(normalizedCode)) {
+      return;
+    }
+
+    map.set(normalizedCode, getBankName(bank));
+  });
+
+  return map;
+};
 
 export default function Receipt() {
   const { conversion } = useSwap();
@@ -19,6 +62,50 @@ export default function Receipt() {
   const sendingCurrency = conversion?.currencyFrom || '';
   const receivingCurrency = conversion?.currencyTo || '';
   const deliveryDetails = conversion?.deliveryDetails || {};
+  const bankCode = deliveryDetails?.bank || '';
+  const contextBankName = deliveryDetails?.bankName || '';
+  const shouldFetchBankName = conversion?.deliveryMethod === 'bank-transfer' && !!bankCode && !contextBankName;
+
+  const {
+    data: banksData,
+    loading: loadingBanks,
+    error: bankFetchError,
+    refetch: refetchBanks
+  } = useGet('/banks/', {}, [], { manual: true });
+
+  useEffect(() => {
+    if (shouldFetchBankName && !banksData && !loadingBanks && !bankFetchError) {
+      refetchBanks().catch(() => {});
+    }
+  }, [shouldFetchBankName, banksData, loadingBanks, bankFetchError, refetchBanks]);
+
+  const banksByCode = useMemo(() => buildBankCodeMap(banksData), [banksData]);
+
+  const resolvedBankName = useMemo(() => {
+    if (contextBankName) {
+      return contextBankName;
+    }
+
+    const normalizedCode = bankCode ? String(bankCode).trim() : '';
+    if (!normalizedCode) {
+      return 'N/A';
+    }
+
+    const nameFromMap = banksByCode.get(normalizedCode);
+    if (nameFromMap) {
+      return nameFromMap;
+    }
+
+    if (loadingBanks && shouldFetchBankName) {
+      return 'Loading bank name...';
+    }
+
+    if (bankFetchError && shouldFetchBankName) {
+      return 'Bank info unavailable';
+    }
+
+    return normalizedCode;
+  }, [contextBankName, bankCode, banksByCode, loadingBanks, bankFetchError, shouldFetchBankName]);
 
   // Get dynamic labels and values based on delivery method
   const getDeliveryFields = () => {
@@ -35,7 +122,7 @@ export default function Receipt() {
           },
           { 
             label: `Receiver ${receivingCurrency} Bank`, 
-            value: deliveryDetails.bank || 'N/A' 
+            value: resolvedBankName 
           },
           { 
             label: 'Narration', 
@@ -50,15 +137,15 @@ export default function Receipt() {
         };
         return [
           { 
-            label: `Receiver ${receivingCurrency} MOMO Name`, 
+            label: `Receiver ${receivingCurrency} Name`, 
             value: deliveryDetails.name || 'N/A' 
           },
           { 
-            label: `Receiver ${receivingCurrency} MOMO Number`, 
+            label: `Receiver ${receivingCurrency} Number`, 
             value: deliveryDetails.number || 'N/A' 
           },
           { 
-            label: `Receiver ${receivingCurrency} MOMO Network`, 
+            label: `Receiver ${receivingCurrency} Network`, 
             value: networkMap[deliveryDetails.network] || deliveryDetails.network || 'N/A' 
           },
           { 
