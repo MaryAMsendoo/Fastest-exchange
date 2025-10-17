@@ -66,7 +66,7 @@ const handleSubmit = async (e) => {
     await new Promise(resolve => setTimeout(resolve, 200));
     
     console.log('Navigation to payment method...');
-    navigate('payment-method');
+navigate('/dashboard/swap/payment-method');
     
   } catch (error) {
     console.error('Error submitting form:', error);

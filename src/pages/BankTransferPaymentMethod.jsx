@@ -17,9 +17,9 @@ export default function BankTransferPaymentMethod() {
     conversion,
     updateConversion,
     setPaymentMethod,
-    createSwap, 
+    createSwap,
     loading,
-    validateSwapForSubmission 
+    validateSwapForSubmission
   } = useSwap();
 
   const [copiedField, setCopiedField] = useState('');
@@ -41,14 +41,14 @@ export default function BankTransferPaymentMethod() {
   useEffect(() => {
     const checkValidation = () => {
       setIsValidating(true);
-      
+
       console.log('🔍 Bank Transfer Payment Validation Debug:', {
         deliveryMethod: conversion.deliveryMethod,
         deliveryDetails: conversion.deliveryDetails,
         amountSent: conversion.amountSent,
         rate: conversion.rate
       });
-      
+
       setIsValidating(false);
     };
 
@@ -67,7 +67,7 @@ export default function BankTransferPaymentMethod() {
     const file = e.target.files[0];
     if (file) {
       setIsUploading(true);
-      
+
       try {
         const allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
         if (!allowedTypes.includes(file.type)) {
@@ -84,9 +84,9 @@ export default function BankTransferPaymentMethod() {
 
         setSelectedFile(file);
         setMessage('Uploaded successfully');
-        
+
         console.log(' File selected:', file.name, file.size, file.type);
-        
+
         //  Save payment proof to context with a small delay to ensure update
         updateConversion({
           paymentProof: file,
@@ -95,9 +95,9 @@ export default function BankTransferPaymentMethod() {
 
         //  Wait for context update to complete
         await new Promise(resolve => setTimeout(resolve, 100));
-        
+
         console.log(' File saved to context');
-        
+
       } catch (error) {
         console.error('Error uploading file:', error);
         setMessage('Error uploading file');
@@ -130,7 +130,7 @@ export default function BankTransferPaymentMethod() {
         toast.error('Payment proof is required');
         return;
       }
-      
+
       // Use the createSwap function from SwapContext instead of usePost
       await createSwap(pin);
       setShowModal(false);
@@ -162,13 +162,13 @@ export default function BankTransferPaymentMethod() {
 
   return (
     <div className='grid grid-cols-12 gap-y-3'>
-      <div className='lg:col-span-8 col-span-12 text-[var(--primary-color)] text-[.9rem] mt-2 font-[600] flex gap-y-1 flex-col'>
+      <div className='lg:col-span-8 col-span-12 text-[var(--primary-color)] text-[.9rem] font-[600] flex flex-col'>
         <h5 className='text-[1.1rem] mb-4'>Account Details</h5>
 
         {/* Bank Field with Copy Button */}
-        <div className='flex flex-col mb-2 gap-y-1'>
+        <div className='flex flex-col gap-y-1'>
           <Label text='Bank' />
-          <p className='flex w-[400px] justify-between gap-x-24'>
+          <p className='flex w-[300px] justify-between gap-x-24'>
             <span className='flex'>Equity Bank Uganda (USD)</span>
             <span className='text-gray-400 cursor-pointer flex items-center gap-1'>
               <Copy
@@ -184,7 +184,7 @@ export default function BankTransferPaymentMethod() {
         </div>
 
         {/* Account Number Field with Copy Button */}
-        <div className='flex flex-col mb-2 gap-y-1'>
+        <div className='flex flex-col gap-y-1 pt-6'>
           <Label text='Account Number' />
           <p className='flex w-[300px] justify-between gap-x-24'>
             <span>1037201522025</span>
@@ -202,7 +202,7 @@ export default function BankTransferPaymentMethod() {
         </div>
 
         {/* Account Name Display */}
-        <div className='flex flex-col gap-y-1'>
+        <div className='flex flex-col gap-y-1 pt-6'>
           <Label text='Account Name' />
           <p className='flex w-[300px] justify-between gap-x-24'>
             <span>GANDARIA VENTURES LIMITED</span>
@@ -210,8 +210,8 @@ export default function BankTransferPaymentMethod() {
         </div>
 
         {/* Upload and Continue Buttons Section */}
-        <div className='flex gap-4 md:flex-row flex-col pt-8'>
-          <div className='md:w-[300px] w-full'>
+        <div className='flex gap-4 md:flex-row flex-col pt-8 mb-9'>
+          <div className='md:w-[280px] w-full'>
             <Button
               label={isUploading ? 'Uploading...' : (selectedFile ? 'File Selected' : 'Upload Proof of Payment')}
               style={{ fontSize: "13px" }}
@@ -232,7 +232,7 @@ export default function BankTransferPaymentMethod() {
             />
           </div>
 
-          <div className='md:w-[200px] w-full'>
+          <div className='md:w-[180px] w-full'>
             <Button
               label={isLoading ? 'Processing...' : 'Continue'}
               buttonVariant={selectedFile && !isLoading && !isUploading ? 'primary' : 'disabled'}

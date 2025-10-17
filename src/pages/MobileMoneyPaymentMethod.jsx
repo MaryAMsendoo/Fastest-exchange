@@ -42,7 +42,7 @@ export default function BankTransferPaymentMethod() {
     const checkValidation = () => {
       setIsValidating(true);
       
-      console.log('🔍 Bank Transfer Payment Validation Debug:', {
+      console.log(' Bank Transfer Payment Validation Debug:', {
         deliveryMethod: conversion.deliveryMethod,
         deliveryDetails: conversion.deliveryDetails,
         amountSent: conversion.amountSent,
@@ -101,9 +101,9 @@ export default function BankTransferPaymentMethod() {
         setSelectedFile(file);
         setMessage('Uploaded successfully');
         
-        console.log('📁 File selected:', file.name, file.size, file.type);
+        console.log(' File selected:', file.name, file.size, file.type);
         
-        // ✅ Save payment proof to context with a small delay to ensure update
+        // Save payment proof to context with a small delay to ensure update
         updateConversion({
           paymentProof: file,
           paymentProofName: file.name
@@ -112,7 +112,7 @@ export default function BankTransferPaymentMethod() {
         // Wait for context update to complete
         await new Promise(resolve => setTimeout(resolve, 100));
         
-        console.log('✅ File saved to context');
+        console.log('File saved to context');
         
       } catch (error) {
         console.error('Error uploading file:', error);
@@ -132,7 +132,7 @@ export default function BankTransferPaymentMethod() {
 
   const handleContinue = () => {
     if (selectedFile) {
-      console.log('📁 Continuing with file:', selectedFile.name);
+      console.log(' Continuing with file:', selectedFile.name);
       setShowModal(true);
     } else {
       toast.error('Please upload a proof of payment first');
@@ -141,7 +141,7 @@ export default function BankTransferPaymentMethod() {
 
   const handlePinEntered = async (pin) => {
     try {
-      // ✅ Check if file is still available before proceeding
+      // Check if file is still available before proceeding
       if (!conversion.paymentProof && !selectedFile) {
         toast.error('Payment proof is required');
         return;
@@ -177,7 +177,7 @@ export default function BankTransferPaymentMethod() {
 
   return (
     <div className='grid grid-cols-12 gap-y-3'>
-      <div className='lg:col-span-8 col-span-12 text-[var(--primary-color)] text-[.9rem] mt-10 mb-9 font-[600] flex gap-y-6 flex-col'>
+      <div className='lg:col-span-8 col-span-12 text-[var(--primary-color)] text-[.9rem] font-[600] flex gap-y-6 flex-col'>
         <h5>Account Details</h5>
 
         {/* Bank Field with Copy Button */}
@@ -225,8 +225,8 @@ export default function BankTransferPaymentMethod() {
         </div>
 
         {/* Upload and Continue Buttons Section */}
-        <div className='flex gap-4 md:flex-row flex-col'>
-          <div className='md:w-[300px] w-full'>
+        <div className='flex gap-4 md:flex-row flex-col pt-4 mb-9'>
+          <div className='md:w-[280px] w-full'>
             <Button
               label={isUploading ? 'Uploading...' : (selectedFile ? 'File Selected' : 'Upload Proof of Payment')}
               style={{ fontSize: "13px" }}
@@ -247,7 +247,7 @@ export default function BankTransferPaymentMethod() {
             />
           </div>
 
-          <div className='w-[300px] md:w-[200px]'>
+          <div className='w-[300px] md:w-[180px]'>
             <Button
               label={isLoading ? 'Processing...' : 'Continue'}
               buttonVariant={selectedFile && !isLoading && !isUploading ? 'primary' : 'disabled'}

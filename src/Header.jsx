@@ -159,7 +159,7 @@ const Header = () => {
 
                   <div className="py-1">
                     <Link
-                      to="/dashboard/profile"
+                      to="/dashboard/settings"
                       className="flex items-center px-4 py-2 text-[1rem] text-gray-700 hover:bg-gray-50"
                       onClick={() => setShowProfileMenu(false)}
                     >
@@ -168,7 +168,7 @@ const Header = () => {
                     </Link>
 
                     <Link
-                      to="dashboard/swap/refferals"
+                      to="/dashboard/referrals"
                       className="flex items-center px-4 py-2 text-[1rem] text-gray-700 hover:bg-gray-50"
                       onClick={() => setShowProfileMenu(false)}
                     >

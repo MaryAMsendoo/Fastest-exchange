@@ -6,7 +6,7 @@ import Button from "../Components/atoms/Button";
 import ArrowUp from '../Components/atoms/ArrowUp';
 import disabledArrow from "../assets/disabledarrow.png";
 import { useNavigate } from 'react-router-dom';
-import { useSwap } from '../context/SwapContext'; 
+import { useSwap } from '../context/SwapContext';
 
 const MobileMoney = () => {
   const [selectedNetwork, setSelectedNetwork] = useState('mtn');
@@ -40,11 +40,11 @@ const MobileMoney = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     if (isSubmitting) return; // Prevent double submission
-    
+
     setIsSubmitting(true);
-    
+
     try {
       //  Ensure all required fields are included
       const mobileData = {
@@ -54,9 +54,9 @@ const MobileMoney = () => {
         narration: formData.narration,
         type: 'mobile-money'
       };
-      
+
       console.log(' Saving mobile money details:', mobileData);
-      
+
       //  Save to SwapContext using updateConversion
       updateConversion({
         deliveryDetails: mobileData
@@ -64,16 +64,16 @@ const MobileMoney = () => {
 
       //  Wait for state to update (React state updates are asynchronous)
       await new Promise(resolve => setTimeout(resolve, 150));
-      
+
       //  Additional safety check - verify data was saved
       if (conversion.deliveryDetails?.name === formData.name) {
         console.log(' State update verified, navigating...');
-        navigate('payment-method');
+        navigate('/dashboard/swap/payment-method/mobile-money');
       } else {
         console.log(' State not updated yet, waiting...');
         // Wait a bit more and try again
         await new Promise(resolve => setTimeout(resolve, 100));
-        navigate('payment-method');
+        navigate('/dashboard/swap/payment-method');
       }
     } catch (error) {
       console.error('Error submitting form:', error);
@@ -84,11 +84,21 @@ const MobileMoney = () => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData({
-      ...formData,
-      [name]: value
-    });
+
+    if (name === 'number') {
+      const numbersOnly = value.replace(/\D/g, '');
+      setFormData({
+        ...formData,
+        [name]: numbersOnly
+      });
+    } else {
+      setFormData({
+        ...formData,
+        [name]: value
+      });
+    }
   }
+
 
   const handleNetworkSelection = (network) => {
     setSelectedNetwork(network);
@@ -142,7 +152,7 @@ const MobileMoney = () => {
               name="number"
               value={formData.number}
               onChange={handleChange}
-              type='number'
+              type='text'
               labelText='Mobile Money Number'
               formVariant='standard'
               placeholder="e.g. 080234433333"

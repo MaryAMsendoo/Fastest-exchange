@@ -66,7 +66,7 @@ export default function CashPaymentMethod() {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
           <p className="text-gray-600">Checking your details...</p>
         </div>
       </div>
@@ -75,8 +75,8 @@ export default function CashPaymentMethod() {
 
   return (
     <div className='grid grid-cols-12 gap-y-3'>
-      <div className='lg:col-span-8 col-span-12 text-[var(--primary-color)] text-[.9rem] mt-6 mb-9 font-[600] flex gap-y-6 flex-col'>
-        <h5>How to complete cash pickup</h5>
+      <div className='lg:col-span-8 col-span-12 text-[var(--primary-color)] text-[.9rem] mt- mb-9 font-[600] flex gap-y-6 flex-col'>
+        <h5>How to make payment using cash</h5>
 
         <div>
           <Label text="Step 1" />
@@ -107,7 +107,7 @@ export default function CashPaymentMethod() {
         </div>
 
         {/* Continue Button */}
-        <div className="w-[300px]">
+        <div className="w-[280px]">
           <Button
             label={loading ? 'Processing...' : 'Complete Transaction'}
             buttonVariant="primary"

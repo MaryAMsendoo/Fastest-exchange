@@ -345,7 +345,8 @@ export function SwapProvider({ children }) {
     setConversion(prev => ({
       ...prev,
       deliveryMethod: method,
-      deliveryDetails: details
+      deliveryDetails: details,
+      paymentMethod: null
     }));
   }, []);
 
@@ -400,157 +401,157 @@ export function SwapProvider({ children }) {
   }, []);
 
   // Create a new swap transaction
-const createSwap = useCallback(async (transactionPin) => {
-  try {
-    setLoading(true);
-    
-    if (!conversion.amountSent || !conversion.currencyFrom || !conversion.currencyTo) {
-      throw new Error('Missing conversion details');
+  const createSwap = useCallback(async (transactionPin) => {
+    try {
+      setLoading(true);
+
+      if (!conversion.amountSent || !conversion.currencyFrom || !conversion.currencyTo) {
+        throw new Error('Missing conversion details');
+      }
+
+      if (!conversion.deliveryMethod) {
+        throw new Error('Delivery method not selected');
+      }
+
+      if (!transactionPin) {
+        throw new Error('Transaction PIN is required');
+      }
+
+      // USE DIRECT API CALL IN CONTEXT (not usePost hook)
+      const pinData = {
+        pin: transactionPin,
+        transactionType: 'swap',
+        amount: conversion.amountSent.toString(),
+        currencyFrom: conversion.currencyFrom,
+        currencyTo: conversion.currencyTo
+      };
+
+      console.log('Verifying PIN...', pinData);
+      await api.post('/verify-pin', pinData);
+      console.log('PIN verified successfully');
+
+      // CONTINUE WITH SWAP CREATION (PIN verified)
+      const swapData = {
+        amount_sent: conversion.amountSent,
+        currency_from: conversion.currencyFrom,
+        currency_to: conversion.currencyTo,
+        amount_received: conversion.amountReceived,
+        exchange_rate: conversion.rate,
+        fees: conversion.fees,
+        rate_id: conversion.rateId,
+        delivery_method: conversion.deliveryMethod,
+        delivery_details: conversion.deliveryDetails,
+        payment_method: conversion.paymentMethod,
+        transaction_pin: transactionPin, // Already verified
+        payment_proof: conversion.paymentProof,
+        payment_proof_name: conversion.paymentProofName,
+        created_at: new Date().toISOString(),
+        rate_expires_at: conversion.expiresAt,
+        provider: conversion.provider
+      };
+
+      // TODO: Replace with actual swap creation API call
+      await new Promise(resolve => setTimeout(resolve, 2000));
+
+      const mockResponse = {
+        data: {
+          id: `swap_${Date.now()}`,
+          status: 'pending',
+          ...swapData
+        }
+      };
+
+      setConversion(prev => ({
+        ...prev,
+        transactionId: mockResponse.data.id,
+        transactionStatus: 'pending',
+        createdAt: new Date().toISOString()
+      }));
+
+      setTransactionHistory(prev => [mockResponse.data, ...prev]);
+
+      return mockResponse.data;
+
+    } catch (error) {
+      console.error(' FULL Error creating swap:', error);
+      // Handle PIN verification errors specifically
+      if (error.response?.status === 401 || error.response?.status === 400) {
+        setRateError('Invalid PIN. Please try again.');
+      } else {
+        setRateError(error.message || 'Failed to create swap');
+      }
+
+      throw error;
+    } finally {
+      setLoading(false);
+    }
+  }, [conversion]);
+
+  // Validate if swap data is complete for submission
+  const validateSwapForSubmission = useCallback(() => {
+    const errors = [];
+
+    if (!conversion.amountSent || conversion.amountSent <= 0) {
+      errors.push('Amount must be greater than 0');
+    }
+
+    if (!conversion.rate || conversion.rate <= 0) {
+      errors.push('Invalid exchange rate');
     }
 
     if (!conversion.deliveryMethod) {
-      throw new Error('Delivery method not selected');
+      errors.push('Delivery method not selected');
     }
 
-    if (!transactionPin) {
-      throw new Error('Transaction PIN is required');
-    }
-
-    // USE DIRECT API CALL IN CONTEXT (not usePost hook)
-    const pinData = {
-      pin: transactionPin,
-      transactionType: 'swap',
-      amount: conversion.amountSent.toString(),
-      currencyFrom: conversion.currencyFrom,
-      currencyTo: conversion.currencyTo
-    };
-
-    console.log('Verifying PIN...', pinData);
-    await api.post('/verify-pin', pinData);
-    console.log('PIN verified successfully');
-
-    // CONTINUE WITH SWAP CREATION (PIN verified)
-    const swapData = {
-      amount_sent: conversion.amountSent,
-      currency_from: conversion.currencyFrom,
-      currency_to: conversion.currencyTo,
-      amount_received: conversion.amountReceived,
-      exchange_rate: conversion.rate,
-      fees: conversion.fees,
-      rate_id: conversion.rateId,
-      delivery_method: conversion.deliveryMethod,
-      delivery_details: conversion.deliveryDetails,
-      payment_method: conversion.paymentMethod,
-      transaction_pin: transactionPin, // Already verified
-      payment_proof: conversion.paymentProof,
-      payment_proof_name: conversion.paymentProofName,
-      created_at: new Date().toISOString(),
-      rate_expires_at: conversion.expiresAt,
-      provider: conversion.provider
-    };
-
-    // TODO: Replace with actual swap creation API call
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    
-    const mockResponse = {
-      data: {
-        id: `swap_${Date.now()}`,
-        status: 'pending',
-        ...swapData
+    // ADD VALIDATION FOR DIFFERENT DELIVERY METHODS
+    if (conversion.deliveryMethod === 'bank-transfer') {
+      if (!conversion.deliveryDetails?.bank) {
+        errors.push('Bank name is required');
       }
+      if (!conversion.deliveryDetails?.accountNumber) {
+        errors.push('Account number is required');
+      }
+      if (!conversion.deliveryDetails?.accountName) {
+        errors.push('Account name is required');
+      }
+    }
+
+    // ADD VALIDATION FOR MOBILE MONEY
+    if (conversion.deliveryMethod === 'mobile-money') {
+      if (!conversion.deliveryDetails?.network) {
+        errors.push('Mobile network is required');
+      }
+      if (!conversion.deliveryDetails?.number) {
+        errors.push('Mobile money number is required');
+      }
+      if (!conversion.deliveryDetails?.name) {
+        errors.push('Mobile money account name is required');
+      }
+    }
+
+    // ADD VALIDATION FOR CASH (if you have it)
+    if (conversion.deliveryMethod === 'cash') {
+      if (!conversion.deliveryDetails?.receiverName) {
+        errors.push('Receiver name is required');
+      }
+      if (!conversion.deliveryDetails?.receiverPhone) {
+        errors.push('Receiver phone number is required');
+      }
+      if (!conversion.deliveryDetails?.pickupLocation) {
+        errors.push('Pickup location is required');
+      }
+    }
+
+    // Check if rate is expired
+    if (conversion.expiresAt && new Date(conversion.expiresAt) < new Date()) {
+      errors.push('Exchange rate has expired. Please refresh.');
+    }
+
+    return {
+      isValid: errors.length === 0,
+      errors
     };
-
-    setConversion(prev => ({
-      ...prev,
-      transactionId: mockResponse.data.id,
-      transactionStatus: 'pending',
-      createdAt: new Date().toISOString()
-    }));
-
-    setTransactionHistory(prev => [mockResponse.data, ...prev]);
-
-    return mockResponse.data;
-
-  } catch (error) {
-    console.error(' FULL Error creating swap:', error);   
-    // Handle PIN verification errors specifically
-    if (error.response?.status === 401 || error.response?.status === 400) {
-      setRateError('Invalid PIN. Please try again.');
-    } else {
-      setRateError(error.message || 'Failed to create swap');
-    }
-    
-    throw error;
-  } finally {
-    setLoading(false);
-  }
-}, [conversion]);
-
-  // Validate if swap data is complete for submission
-const validateSwapForSubmission = useCallback(() => {
-  const errors = [];
-
-  if (!conversion.amountSent || conversion.amountSent <= 0) {
-    errors.push('Amount must be greater than 0');
-  }
-
-  if (!conversion.rate || conversion.rate <= 0) {
-    errors.push('Invalid exchange rate');
-  }
-
-  if (!conversion.deliveryMethod) {
-    errors.push('Delivery method not selected');
-  }
-
-  // ADD VALIDATION FOR DIFFERENT DELIVERY METHODS
-  if (conversion.deliveryMethod === 'bank-transfer') {
-    if (!conversion.deliveryDetails?.bank) {
-      errors.push('Bank name is required');
-    }
-    if (!conversion.deliveryDetails?.accountNumber) {
-      errors.push('Account number is required');
-    }
-    if (!conversion.deliveryDetails?.accountName) {
-      errors.push('Account name is required');
-    }
-  }
-
-  // ADD VALIDATION FOR MOBILE MONEY
-  if (conversion.deliveryMethod === 'mobile-money') {
-    if (!conversion.deliveryDetails?.network) {
-      errors.push('Mobile network is required');
-    }
-    if (!conversion.deliveryDetails?.number) {
-      errors.push('Mobile money number is required');
-    }
-    if (!conversion.deliveryDetails?.name) {
-      errors.push('Mobile money account name is required');
-    }
-  }
-
-  // ADD VALIDATION FOR CASH (if you have it)
-  if (conversion.deliveryMethod === 'cash') {
-  if (!conversion.deliveryDetails?.receiverName) {
-    errors.push('Receiver name is required');
-  }
-  if (!conversion.deliveryDetails?.receiverPhone) {
-    errors.push('Receiver phone number is required');
-  }
-  if (!conversion.deliveryDetails?.pickupLocation) {
-    errors.push('Pickup location is required');
-  }
-}
-
-  // Check if rate is expired
-  if (conversion.expiresAt && new Date(conversion.expiresAt) < new Date()) {
-    errors.push('Exchange rate has expired. Please refresh.');
-  }
-
-  return {
-    isValid: errors.length === 0,
-    errors
-  };
-}, [conversion]);
+  }, [conversion]);
 
   // Reset the entire swap context
   const resetSwap = useCallback(() => {
@@ -596,19 +597,19 @@ const validateSwapForSubmission = useCallback(() => {
   // Get time until rate expiration
   const getTimeUntilExpiration = useCallback(() => {
     if (!conversion.expiresAt) return null;
-    
+
     const now = new Date();
     const expiration = new Date(conversion.expiresAt);
     const diffMs = expiration - now;
-    
+
     if (diffMs <= 0) return 'Expired';
-    
+
     const diffMins = Math.floor(diffMs / 60000);
     const diffSecs = Math.floor((diffMs % 60000) / 1000);
-    
+
     return `${diffMins}m ${diffSecs}s`;
   }, [conversion.expiresAt]);
-  
+
 
   const value = {
     // State

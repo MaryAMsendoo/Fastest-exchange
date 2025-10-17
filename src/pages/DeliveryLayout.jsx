@@ -1,32 +1,13 @@
 // src/components/DeliveryLayout.js
 import React, { useState, useEffect } from 'react';
-import { Banknote, Landmark, LogOut, PanelLeftOpen } from 'lucide-react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Banknote, Landmark, PanelLeftOpen } from 'lucide-react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useSwap } from '../context/SwapContext';
-
 
 export default function DeliveryLayout() {
   const [showDeliveryMethods, setShowDeliveryMethods] = useState(true);
   const { pathname } = useLocation();
-  const navigate = useNavigate();
-  const { setDeliveryMethod, conversion } = useSwap();
-
-  // ADD FORMATTING FUNCTIONS
-  const formatAmount = (value) => {
-    if (!value || value <= 0) return '0.00';
-    return new Intl.NumberFormat('en-US', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(value);
-  };
-
-  const formatRate = (rate) => {
-    if (!rate || rate <= 0) return '0.00';
-    return new Intl.NumberFormat('en-US', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 6,
-    }).format(rate);
-  };
+  const { setDeliveryMethod } = useSwap();
 
   // Default heading and message
   let heading = "Delivery Method";
@@ -45,18 +26,6 @@ export default function DeliveryLayout() {
     case '/dashboard/swap/delivery-method/cash':
       heading = "Cash";
       message = "Beneficiary will receive via Cash";
-      break;
-    case '/dashboard/swap/delivery-method/bank-transfer/payment-method':
-      heading = "Payment Method";
-      message = "What is your preferred payment method?";
-      break;
-    case '/dashboard/swap/delivery-method/mobile-money/payment-method':
-      heading = "Payment Method";
-      message = "How would you like to send?";
-      break;
-    case '/dashboard/swap/delivery-method/cash/payment-method':
-      heading = "Payment Method";
-      message = "How would you like to send?";
       break;
     default:
       break;
@@ -84,8 +53,7 @@ export default function DeliveryLayout() {
     <div className='md:pt-0 pt-5 px-[2.5%]'>
       {showDeliveryMethods && (
         <div className=''>
-          <h2 className='text-[var(--primary-color)] md:text-5xl text-4xl font-bold pt-8 
-          '>{heading}</h2>
+          <h2 className='text-[var(--primary-color)] md:text-5xl text-4xl font-bold pt-8'>{heading}</h2>
           <p className='text-gray-400 text-[1rem] pt-2 pb-4'>{message}</p>
 
           {/* Delivery method selection */}
@@ -95,11 +63,12 @@ export default function DeliveryLayout() {
               onClick={() => handleDeliveryMethodSelect('bank-transfer')}
             >
               {({ isActive }) => (
-                <div className={`flex px-2 gap-1 py-3 rounded-lg cursor-pointer border-2 items-center justify-center transition-colors text-center whitespace-nowrap ${isActive
-                  ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
-                  : 'border-gray-200 hover:bg-gray-100'
-                  }`}>
-                  <Landmark className={`${isActive? "text-[#2BD5FF]": "text-[var(--primary-color)]"}`}/>
+                <div className={`flex px-2 gap-1 py-3 rounded-lg cursor-pointer border-2 items-center justify-center transition-colors text-center whitespace-nowrap ${
+                  isActive
+                    ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
+                    : 'border-gray-200 hover:bg-gray-100'
+                }`}>
+                  <Landmark className={`${isActive ? "text-[#2BD5FF]" : "text-[var(--primary-color)]"}`} />
                   <h5 className={`${isActive ? 'text-white' : 'text-gray-600'} truncate`}>
                     Bank Transfer
                   </h5>
@@ -112,11 +81,12 @@ export default function DeliveryLayout() {
               onClick={() => handleDeliveryMethodSelect('mobile-money')}
             >
               {({ isActive }) => (
-                <div className={`flex gap-2 px-2 py-3 rounded-lg cursor-pointer border-2 items-center justify-center transition-colors text-center whitespace-nowrap ${isActive
-                  ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
-                  : 'border-gray-200 hover:bg-gray-100'
-                  }`}>
-                  <PanelLeftOpen className={`${isActive? "text-[#2BD5FF]": "text-[var(--primary-color)]"}`}/>
+                <div className={`flex gap-2 px-2 py-3 rounded-lg cursor-pointer border-2 items-center justify-center transition-colors text-center whitespace-nowrap ${
+                  isActive
+                    ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
+                    : 'border-gray-200 hover:bg-gray-100'
+                }`}>
+                  <PanelLeftOpen className={`${isActive ? "text-[#2BD5FF]" : "text-[var(--primary-color)]"}`} />
                   <h5 className={`${isActive ? 'text-white' : 'text-gray-600'} truncate`}>
                     Mobile Money
                   </h5>
@@ -129,11 +99,12 @@ export default function DeliveryLayout() {
               onClick={() => handleDeliveryMethodSelect('cash')}
             >
               {({ isActive }) => (
-                <div className={`flex gap-2 px-2 py-3 rounded-lg cursor-pointer border-2 items-center justify-center transition-colors text-center whitespace-nowrap ${isActive
-                  ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
-                  : 'border-gray-200 hover:bg-gray-100'
-                  }`}>
-                  <Banknote  className={`${isActive? "text-[#2BD5FF]": "text-[var(--primary-color)]"}`}/>
+                <div className={`flex gap-2 px-2 py-3 rounded-lg cursor-pointer border-2 items-center justify-center transition-colors text-center whitespace-nowrap ${
+                  isActive
+                    ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
+                    : 'border-gray-200 hover:bg-gray-100'
+                }`}>
+                  <Banknote className={`${isActive ? "text-[#2BD5FF]" : "text-[var(--primary-color)]"}`} />
                   <h5 className={`${isActive ? 'text-white' : 'text-gray-600'} truncate`}>
                     Cash
                   </h5>

@@ -127,7 +127,7 @@ ${isActive(item.path) ? "border-r-4 border-pink-500" : "border-r-4 border-[#2BD5
                 }`}
             >
               <div className="w-8 h-8 flex items-center justify-center">
-                <LogOut className="h-7 w-7 text-[var(--secondary-color)]" />
+                <LogOut className="h-7 w-7 text-orange-600" />
               </div>
             </div>
           </div>
@@ -178,10 +178,7 @@ ${isActive(item.path) ? "border-r-4 border-pink-500" : "border-r-4 border-[#2BD5
                 }`}
             >
               <span
-                className={`font-bold cursor-pointer ${isActive("/dashboard/logout")
-                  ? "text-pink-500"
-                  : "text-gray-700 text-sm"
-                  }`}
+                className={`font-bold cursor-pointer text-orange-600`}
               >
                 Logout
               </span>

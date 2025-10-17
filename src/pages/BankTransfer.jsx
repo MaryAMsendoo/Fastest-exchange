@@ -239,7 +239,7 @@ export default function BankTransfer() {
       // Wait for state to update
       await new Promise(resolve => setTimeout(resolve, 150));
 
-      navigate('payment-method');
+navigate('/dashboard/swap/payment-method');
     } catch (error) {
       setAccountLookupError('Unable to save these details right now. Please try again.');
     } finally {

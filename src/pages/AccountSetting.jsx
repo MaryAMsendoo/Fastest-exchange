@@ -12,7 +12,7 @@ export default function AccountSetting() {
 
   return (
     <div>
-      <h1 className='text-5xl font-[600] pt-4 text-[var(--primary-color)]'>Account Settings</h1>
+      <h1 className='text-5xl font-[600] px-6 pt-6 text-[var(--primary-color)]'>Account Settings</h1>
 
       {/* Section 1 - Personal Information */}
       <div className='py-2 px-6 pt-4 text-[#555D68] rounded-b border-[#DAE0FD]'>
@@ -23,7 +23,7 @@ export default function AccountSetting() {
           </NavLink>
         </div>
 
-        <div className='flex flex-col md:flex-row gap-6 md:gap-20 md:text-[.9rem] text-[.8rem] mt-3'>
+        <div className='flex flex-col md:flex-row  gap-6 md:gap-20 md:text-[.9rem] text-[.8rem] mt-3'>
           <div className='flex flex-col gap-4'>
             <div className='flex flex-col gap-y-1'>
               <p className='text-gray-500'>First Name</p>
@@ -54,7 +54,7 @@ export default function AccountSetting() {
           <p className='text-[.8rem] font-bold'>Address</p>
         </div>
 
-        <div className='flex flex-col md:flex-row gap-6 md:gap-20 md:text-[.9rem] text-[.8rem] mt-3'>
+        <div className='flex flex-col md:flex-row gap-8 md:gap-20 md:text-[.9rem] text-[.8rem] mt-3'>
           <div className='flex flex-col gap-4'>
             <div className='flex flex-col gap-y-1'>
               <p className='text-gray-500'>Country</p>

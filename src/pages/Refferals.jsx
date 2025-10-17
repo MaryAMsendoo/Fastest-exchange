@@ -4,13 +4,13 @@ import { Copy } from 'lucide-react';
 
 export default function Referrals() {
     return (
-        <div className='pb-[3%] md:pt-[3%] pt-[6%] px-[8%]'>
+        <div className='pb-[3%] md:pt-[4%] pt-[7%] px-[8%]'>
             <div>
-                <h1 className='text-[var(--primary-color)] md:text-[1.5rem] text-[1.3rem] font-[800]'>Refferals</h1>
-                <p className='text-[.8rem] text-gray-600 mb-4'>Earn up to 3% commission</p>
+                <h1 className='text-[var(--primary-color)] md:text-[2.5rem] text-[2rem] font-[800]'>Refferals</h1>
+                <p className='text-[1rem] text-[var(--primary-color)] mb-4'>Earn up to 3% commission</p>
             </div>
 
-            <div className="grid md:grid-cols-12 gap-6 text-[.7rem] text-gray-600">
+            <div className="grid md:grid-cols-12 gap-6 text-[1rem] text-gray-600">
                 <div className="col-span-8">
                     <div className=' flex mr-8 flex-col gap-2 border-b-1 py-5 border-[#CCCCCC]'>
                         <p className='flex justify-between'><span>Total Referrals</span> <span>0</span></p>
@@ -20,17 +20,17 @@ export default function Referrals() {
                     <div className='py-4 pr-6'>
                         <p className='pb-6'>Start Earning</p>
 
-                        <p className='text-[.7rem] lowercase'>Your Referral Code</p>
+                        <p className='text-[1rem] lowercase'>Your Referral Code</p>
                         <div className='flex gap-x-6 justify-between'>
-                            <p className='font-bold'>DPTA3223</p>
+                            <p className='font-bold text-[1.1rem]'>DPTA3223</p>
                             <span><Copy size={18} /></span>
                         </div>
 
-                        <p className='text-[.7rem] lowercase mt-6'>
+                        <p className='text-[1rem] lowercase mt-6'>
                             <span>Your Referral Link</span>
                         </p>
                         <div className='flex gap-x-6 justify-between'>
-                            <p className='font-bold py-2 border-b-1 border-[#CCCCCC]'>https://fastest.exchange/ref/DPTA3223</p>
+                            <p className='font-bold text-[1.1rem] py-2 border-b-1 border-[#CCCCCC]'>https://fastest.exchange/ref/DPTA3223</p>
                             <span><Copy size={18} /></span>
                         </div>
 
@@ -41,7 +41,7 @@ export default function Referrals() {
 
 
                 <div className="md:col-span-4 col-span-8 pt-5 px-5 text-[#70798D] border-1 border-[#CCCCCC]">
-                    <div className='md:pb-2 pb-4 border-b-1 border-[#CCCCCC] text-[#002455] text-[.8rem] font-bold'>
+                    <div className='md:pb-2 pb-4 border-b-1 border-[#CCCCCC] text-[#002455] text-[1rem] font-bold'>
                         <h3>Commission <br /> History</h3>
                     </div>
 
@@ -52,7 +52,7 @@ export default function Referrals() {
                             </div>
                         </div>
 
-                        <p className='text-[.7rem] leading-[2] text-center md:pt-[4] py-10 font-800 '>Your commissions <br /> will appear here</p>
+                        <p className='text-[1rem] leading-[2] text-center md:pt-[4] py-10 font-800 '>Your commissions <br /> will appear here</p>
                     </div>
                 </div>
             </div>

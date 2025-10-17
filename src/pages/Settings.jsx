@@ -18,7 +18,7 @@ export default function Settings() {
         </div>
         <div>
           <NavLink to="account" className="text-[1.3rem] font-[900]">Account Settings</NavLink>
-          <p className='text-[.9rem] text-[400] pt-2 text-[var(--black-color)]'>Login verification, KYC, password, view submitted information</p>
+          <p className='text-[.9rem] text-[400] pt-2 text-[#515151]'>Account name, account email, account address and phone number</p>
         </div>
       </div>
 
@@ -28,7 +28,7 @@ export default function Settings() {
         </div>
         <div>
           <NavLink to="security" className="text-[1.3rem] font-[900]">Security Settings</NavLink>
-          <p className='text-[.9rem] text-black-400 pt-2 text-[var(--black-color)]'>Account name, account email, account address and phone number</p>
+          <p className='text-[.9rem] text-black-400 pt-2 text-[#515151]'>Login verification, KYC, password, view submitted information</p>
         </div>
       </div>
 
@@ -38,7 +38,7 @@ export default function Settings() {
         </div>
         <div>
           <NavLink to="about" className="text-[1.3rem] font-[900]">About Fastest</NavLink>
-          <p className='text-[.9rem] text-black-400 pt-2 text-[var(--black-color)]'>Find out more information about Fastest</p>
+          <p className='text-[.9rem] text-black-400 pt-2 text-[#515151]'>Find out more information about Fastest</p>
         </div>
       </div>
     </div>
