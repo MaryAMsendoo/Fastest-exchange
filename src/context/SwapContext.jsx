@@ -29,9 +29,11 @@ export function SwapProvider({ children }) {
   const [loading, setLoading] = useState(false);
   const [rateError, setRateError] = useState(null);
   const [availablePairs, setAvailablePairs] = useState([]);
+  const [adminRates, setAdminRates] = useState([]);
   const [transactionHistory, setTransactionHistory] = useState([]);
   const calculationTimeoutRef = useRef(null);
   const lastConversionRequestRef = useRef(null);
+  const adminRatesFetchInFlightRef = useRef(false);
 
   // Fetch available currency pairs
   const fetchCurrencyPairs = useCallback(async () => {
@@ -46,11 +48,137 @@ export function SwapProvider({ children }) {
     }
   }, []);
 
+  const extractRatesArray = (payload) => {
+    if (!payload) return [];
+    if (Array.isArray(payload)) return payload;
+    if (typeof payload !== 'object') return [];
+
+    const candidates = [
+      payload.results,
+      payload.data?.results,
+      payload.data?.data,
+      payload.data?.items,
+      payload.data,
+      payload.items,
+    ];
+
+    const directMatch = candidates.find(Array.isArray);
+    if (Array.isArray(directMatch)) {
+      return directMatch;
+    }
+
+    const nestedMatch = Object.values(payload).find(Array.isArray);
+    return Array.isArray(nestedMatch) ? nestedMatch : [];
+  };
+
+  const fetchAdminRates = useCallback(async () => {
+    if (adminRatesFetchInFlightRef.current) {
+      return adminRates;
+    }
+
+    try {
+      adminRatesFetchInFlightRef.current = true;
+      const response = await exchangeRateService.getAdminRates();
+      const ratesPayload = response?.data ?? [];
+      const normalizedRates = extractRatesArray(ratesPayload);
+      const sanitizedRates = Array.isArray(normalizedRates) ? normalizedRates : [];
+      setAdminRates(sanitizedRates);
+      return sanitizedRates;
+    } catch (error) {
+      console.error('Error fetching admin exchange rates:', error);
+      setAdminRates([]);
+      return [];
+    } finally {
+      adminRatesFetchInFlightRef.current = false;
+    }
+  }, [adminRates]);
+
+  const getAdminRateForPair = useCallback(
+    (fromCurrency, toCurrency, ratesOverride) => {
+      if (!fromCurrency || !toCurrency) {
+        return null;
+      }
+
+      const list = Array.isArray(ratesOverride) ? ratesOverride : adminRates;
+      if (!Array.isArray(list) || list.length === 0) {
+        return null;
+      }
+
+      const normalize = (value) => (value?.toString?.().trim().toUpperCase()) || '';
+
+      const normalizedFrom = normalize(fromCurrency);
+      const normalizedTo = normalize(toCurrency);
+
+      return list.find((rate) => {
+        const rateFrom = normalize(rate?.currency_from);
+        const rateTo = normalize(rate?.currency_to);
+        return rateFrom === normalizedFrom && rateTo === normalizedTo;
+      }) || null;
+    },
+    [adminRates]
+  );
+
   // Get current exchange rate
   const fetchExchangeRate = useCallback(async (fromCurrency, toCurrency, amount = 1) => {
     try {
       setLoading(true);
       setRateError(null);
+
+      const normalizeCurrency = (value) => (value?.toString?.().trim().toUpperCase()) || '';
+      const normalizedFrom = normalizeCurrency(fromCurrency);
+      const normalizedTo = normalizeCurrency(toCurrency);
+
+      let availableAdminRates = adminRates;
+      if (!Array.isArray(availableAdminRates) || availableAdminRates.length === 0) {
+        availableAdminRates = await fetchAdminRates();
+      }
+
+      let adminRateEntry = getAdminRateForPair(normalizedFrom, normalizedTo, availableAdminRates);
+
+      if (!adminRateEntry) {
+        const reverseEntry = getAdminRateForPair(normalizedTo, normalizedFrom, availableAdminRates);
+        if (reverseEntry) {
+          const parsedReverseRate = parseFloat(
+            reverseEntry?.rate ??
+            reverseEntry?.mid_rate ??
+            reverseEntry?.exchange_rate ??
+            reverseEntry?.rate_value ??
+            0
+          );
+
+          if (Number.isFinite(parsedReverseRate) && parsedReverseRate > 0) {
+            adminRateEntry = {
+              ...reverseEntry,
+              rate: 1 / parsedReverseRate,
+            };
+          }
+        }
+      }
+
+      if (adminRateEntry) {
+        const parsedAdminRate = parseFloat(
+          adminRateEntry?.rate ??
+          adminRateEntry?.mid_rate ??
+          adminRateEntry?.exchange_rate ??
+          adminRateEntry?.rate_value ??
+          0
+        );
+
+        if (Number.isFinite(parsedAdminRate) && parsedAdminRate > 0) {
+          const rawFees = parseFloat(adminRateEntry?.fees ?? adminRateEntry?.fee ?? 0);
+          const fees = Number.isFinite(rawFees) && rawFees > 0 ? rawFees : 0;
+          const receivedAmount = amount * parsedAdminRate;
+
+          return {
+            rate: parsedAdminRate,
+            receivedAmount,
+            fees,
+            rateId: adminRateEntry?.id ?? adminRateEntry?.uuid ?? `admin_${normalizedFrom}_${normalizedTo}`,
+            expiresAt: adminRateEntry?.expires_at ?? adminRateEntry?.updated_at ?? adminRateEntry?.updatedAt ?? null,
+            provider: adminRateEntry?.provider ?? 'admin-rates'
+          };
+        }
+      }
 
       const params = {
         from_currency: fromCurrency,
@@ -106,10 +234,16 @@ export function SwapProvider({ children }) {
         const mockRates = {
           'USD-UGX': 3800,
           'USD-NGN': 1500,
+          'USD-XAF': 600,
           'UGX-USD': 0.00026,
           'NGN-USD': 0.00067,
+          'XAF-USD': 0.001667,
           'UGX-NGN': 0.40,
           'NGN-UGX': 2.50,
+          'UGX-XAF': 0.158,
+          'XAF-UGX': 6.329,
+          'NGN-XAF': 0.40,
+          'XAF-NGN': 2.50,
         };
 
         const pair = `${fromCurrency}-${toCurrency}`;
@@ -133,8 +267,16 @@ export function SwapProvider({ children }) {
       const fallbackRates = {
         'USD-UGX': 3800,
         'USD-NGN': 1500,
+        'USD-XAF': 600,
         'UGX-USD': 0.00026,
         'NGN-USD': 0.00067,
+        'XAF-USD': 0.001667,
+        'UGX-NGN': 0.40,
+        'NGN-UGX': 2.50,
+        'UGX-XAF': 0.158,
+        'XAF-UGX': 6.329,
+        'NGN-XAF': 0.40,
+        'XAF-NGN': 2.50,
       };
 
       const pair = `${fromCurrency}-${toCurrency}`;
@@ -152,7 +294,7 @@ export function SwapProvider({ children }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [adminRates, fetchAdminRates, getAdminRateForPair]);
 
   // Check if a currency pair is available
   const isPairAvailable = useCallback((fromCurrency, toCurrency) => {
@@ -315,17 +457,21 @@ export function SwapProvider({ children }) {
 
   // Refresh rate for current pair
   const refreshRate = useCallback(async () => {
+    await fetchAdminRates();
     return calculateConversion(
       conversion.amountSent,
       conversion.currencyFrom,
       conversion.currencyTo
     );
-  }, [conversion, calculateConversion]);
+  }, [conversion, calculateConversion, fetchAdminRates]);
 
   // Initialize - fetch available pairs on mount
   const initialize = useCallback(async () => {
-    await fetchCurrencyPairs();
-  }, [fetchCurrencyPairs]);
+    await Promise.allSettled([
+      fetchCurrencyPairs(),
+      fetchAdminRates()
+    ]);
+  }, [fetchCurrencyPairs, fetchAdminRates]);
 
   // Clear error
   const clearError = useCallback(() => {
@@ -617,6 +763,7 @@ export function SwapProvider({ children }) {
     loading,
     rateError,
     availablePairs,
+    adminRates,
     transactionHistory,
 
     // Conversion Actions
