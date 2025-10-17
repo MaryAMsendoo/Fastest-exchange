@@ -648,12 +648,12 @@ function TransactionDetailsModal({ transaction, onClose }) {
             </section>
           )}
 
-          {hasMetadata && (
+          {/* {hasMetadata && (
             <section className="mt-8 space-y-4">
               <h4 className="text-sm font-semibold uppercase tracking-wide text-gray-500">Metadata</h4>
               {renderDetails([...metadataItems, ...extraMetadata])}
             </section>
-          )}
+          )} */}
         </div>
       </div>
     </div>
