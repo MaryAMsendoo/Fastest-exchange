@@ -1,6 +1,6 @@
 /** @format */
 import React from "react";
-import { Routes, Route, Outlet, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 
 import Sidebar from "../Components/../Sidebar";
 import Header from "../Components/../Header";
@@ -17,17 +17,14 @@ import BankTransfer from "../pages/BankTransfer"
 import DeliveryLayout from "../pages/DeliveryLayout";
 import DeliveryMethod from "../pages/DeliveryMethod";
 import MobileMoney from "../pages/MobileMoney";
-import MobileMoneyPaymentMethod from "../pages/MobileMoneyPaymentMethod";
 import Cash from "../pages/Cash";
-import CashPaymentMethod from "../pages/CashPaymentMethod";
-import BankTransferPaymentMethod from "../pages/BankTransferPaymentMethod";
+import PaymentMethodLayout from "../pages/PaymentMethodLayout";
 import Referrals from "../pages/Refferals";
-import KycRequirementModal from "../Components/organisms/KycRequirementModal";
+import AccountSetting from "../pages/AccountSetting";
 
 const DashboardRouting = () => {
   return (
     <div className="flex">
-      <KycRequirementModal />
       {/* Sidebar fixed on the left */}
       <aside>
         <div className="fixed top-0 left-0 h-screen z-20">
@@ -36,7 +33,7 @@ const DashboardRouting = () => {
       </aside>
 
       {/* Content area shifted right by sidebar width (320px) */}
-      <div className="flex flex-col md:px-[1px] md:pt-2 px-5%] flex-1 min-h-screen md:ml-[300px]">
+      <div className="flex flex-col md:px-[1px] md:pt-2 px-5%] flex-1 min-h-screen mb-20 md:ml-[300px]">
         {/* Header fixed on top */}
         <div className="fixed top-0 left-[320px] right-0 z-10">
           <Header />
@@ -46,24 +43,23 @@ const DashboardRouting = () => {
         <div className="pt-16 pb-0 flex-1 overflow-y-auto px-4">
           <Routes>
             <Route path="/" element={<Navigate to="swap" replace />} />
-            <Route path="refferals" element={<Referrals />} />
+            <Route path="referrals" element={<Referrals />} />
+            <Route path="settings" element={<SettingsRoutes />} />
+
 
             {/* swap routers */}
             <Route path="swap" element={<Swap />} />
-            {/* Delivery method routes with persistent layout */}
-            <Route path="swap/delivery-method" element={<DeliveryLayout />} >
+
+            {/* Delivery method routes - ONLY delivery selection pages */}
+            <Route path="swap/delivery-method" element={<DeliveryLayout />}>
               <Route index element={<DeliveryMethod />} />
               <Route path="bank-transfer" element={<BankTransfer />} />
-              <Route path="bank-transfer/payment-method" element={<BankTransferPaymentMethod />} />
-
               <Route path="mobile-money" element={<MobileMoney />} />
-              <Route path="mobile-money/payment-method" element={<MobileMoneyPaymentMethod />} />
               <Route path="cash" element={<Cash />} />
-              <Route path="cash/payment-method" element={<CashPaymentMethod />} />
-              {/* <Route path="payment-method" element={<PaymentMethod />} /> */}
             </Route>
 
-
+            {/* Single payment method route - handles all payment methods */}
+            <Route path="swap/payment-method" element={<PaymentMethodLayout />} />
 
             <Route path="exchange-rates" element={<ExchangeRates />} />
             <Route path="transactions" element={<TransactionHistory />} />
