@@ -6,7 +6,7 @@ import ArrowUp from '../atoms/ArrowUp';
 import usdFlag from "../../assets/svg/usd.svg";
 import ugxFlag from "../../assets/svg/ugx.svg";
 import nigerianFlag from "../../assets/svg/ngn.svg";
-import swapSymbol from "../../assets/swapsymbol.png";
+import swapSymbol from "../../assets/svg/swap.svg";
 import { useSwap } from '../../context/SwapContext';
 
 const countries = {
