@@ -1,4 +1,4 @@
-// src/components/BankTransferPaymentMethod.js
+// src/components/MobileMoneyPaymentMethod.js
 import React, { useRef, useState, useEffect } from 'react';
 import Label from '../Components/atoms/Label';
 import { Copy } from 'lucide-react';
@@ -12,7 +12,7 @@ import { useNavigate } from 'react-router-dom';
 import { useSwap } from '../context/SwapContext';
 import { toast } from 'react-toastify';
 
-export default function BankTransferPaymentMethod() {
+export default function MobileMoneyPaymentMethod() {
   const {
     conversion,
     updateConversion,
@@ -34,7 +34,7 @@ export default function BankTransferPaymentMethod() {
 
   // Set payment method when component mounts
   useEffect(() => {
-    setPaymentMethod('bank-transfer');
+    setPaymentMethod('mobile-money');
   }, [setPaymentMethod]);
 
   // Check if user has completed previous steps

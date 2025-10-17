@@ -2,6 +2,8 @@
 import React, { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react';
 import { exchangeRateService } from '../services/exchangeRateService';
 import api from '../services/api';
+import { createTransaction } from '../services/endPoints';
+import { toastSuccess, toastError } from '../services/toastService';
 
 const SwapContext = createContext();
 
@@ -550,6 +552,7 @@ export function SwapProvider({ children }) {
   const createSwap = useCallback(async (transactionPin) => {
     try {
       setLoading(true);
+      setRateError(null);
 
       if (!conversion.amountSent || !conversion.currencyFrom || !conversion.currencyTo) {
         throw new Error('Missing conversion details');
@@ -573,58 +576,135 @@ export function SwapProvider({ children }) {
       };
 
       console.log('Verifying PIN...', pinData);
-      await api.post('/verify-pin', pinData);
+  await api.post('/verify-pin', pinData);
       console.log('PIN verified successfully');
 
-      // CONTINUE WITH SWAP CREATION (PIN verified)
-      const swapData = {
-        amount_sent: conversion.amountSent,
-        currency_from: conversion.currencyFrom,
-        currency_to: conversion.currencyTo,
-        amount_received: conversion.amountReceived,
-        exchange_rate: conversion.rate,
-        fees: conversion.fees,
-        rate_id: conversion.rateId,
+      const toStringSafe = (value) => {
+        if (value === null || value === undefined) {
+          return '';
+        }
+        return typeof value === 'string' ? value : String(value);
+      };
+
+      const transactionData = {
         delivery_method: conversion.deliveryMethod,
         delivery_details: conversion.deliveryDetails,
         payment_method: conversion.paymentMethod,
-        transaction_pin: transactionPin, // Already verified
-        payment_proof: conversion.paymentProof,
+        rate_id: conversion.rateId,
+        fees: conversion.fees,
+        total_amount: conversion.totalAmount,
+        provider: conversion.provider,
+      };
+
+      const metadata = {
         payment_proof_name: conversion.paymentProofName,
-        created_at: new Date().toISOString(),
-        rate_expires_at: conversion.expiresAt,
-        provider: conversion.provider
+        transaction_pin: transactionPin,
       };
 
-      // TODO: Replace with actual swap creation API call
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      const methodCandidates = [
+        conversion.paymentMethod,
+        conversion.deliveryDetails?.type,
+        conversion.deliveryMethod,
+      ];
 
-      const mockResponse = {
-        data: {
-          id: `swap_${Date.now()}`,
-          status: 'pending',
-          ...swapData
-        }
+      const rawTransactionType = methodCandidates
+        .map((candidate) => candidate?.toString?.().trim())
+        .find((candidate) => candidate);
+
+      const transactionTypeMap = {
+        'bank-transfer': 'BANK_TRANSFER',
+        'mobile-money': 'MOBILE_MONEY',
+        cash: 'CASH',
       };
+
+      const transactionType = transactionTypeMap[rawTransactionType?.toLowerCase?.()] ||
+        (rawTransactionType
+          ? rawTransactionType.replace(/[^a-z0-9]+/gi, '_').toUpperCase()
+          : 'SWAP');
+
+      const notesCandidates = [
+        conversion.deliveryDetails?.narration,
+        conversion.deliveryDetails?.additionalInfo,
+        conversion.deliveryDetails?.additionalInstructions,
+        conversion.deliveryDetails?.notes,
+      ];
+
+      const resolvedNotes = notesCandidates
+        .map((value) => (typeof value === 'string' ? value.trim() : ''))
+        .find((value) => value.length > 0) || '';
+
+      const basePayload = {
+        transaction_type: transactionType,
+        amount_sent: toStringSafe(conversion.amountSent),
+        currency_from: conversion.currencyFrom,
+        amount_received: toStringSafe(conversion.amountReceived),
+        currency_to: conversion.currencyTo,
+        exchange_rate: toStringSafe(conversion.rate),
+        transaction_data: JSON.stringify(transactionData),
+        metadata: JSON.stringify(metadata),
+        notes: resolvedNotes,
+      };
+
+      let payloadToSend = basePayload;
+
+      const hasPaymentProof = (
+        typeof File !== 'undefined' && conversion.paymentProof instanceof File
+      ) || (
+        typeof Blob !== 'undefined' && conversion.paymentProof instanceof Blob
+      );
+
+      if (hasPaymentProof) {
+        const formData = new FormData();
+        Object.entries(basePayload).forEach(([key, value]) => {
+          if (value !== undefined && value !== null) {
+            formData.append(key, value);
+          }
+        });
+        formData.append('payment_proof', conversion.paymentProof);
+        payloadToSend = formData;
+      }
+
+      const response = await api.post('/transactions/create/', payloadToSend);
+      const responseData = response?.data?.data ?? response?.data ?? response;
+
+      const transactionId = responseData?.id
+        || responseData?.transaction_id
+        || responseData?.transaction?.id
+        || `swap_${Date.now()}`;
+
+      const transactionStatus = responseData?.status
+        || responseData?.transaction_status
+        || responseData?.transaction?.status
+        || 'pending';
 
       setConversion(prev => ({
         ...prev,
-        transactionId: mockResponse.data.id,
-        transactionStatus: 'pending',
-        createdAt: new Date().toISOString()
+        transactionId,
+        transactionStatus,
+        createdAt: responseData?.created_at ?? new Date().toISOString()
       }));
 
-      setTransactionHistory(prev => [mockResponse.data, ...prev]);
+      if (responseData) {
+        setTransactionHistory(prev => [responseData, ...prev]);
+      }
 
-      return mockResponse.data;
+      toastSuccess('Transaction submitted successfully.');
+
+      return responseData;
 
     } catch (error) {
       console.error(' FULL Error creating swap:', error);
       // Handle PIN verification errors specifically
       if (error.response?.status === 401 || error.response?.status === 400) {
         setRateError('Invalid PIN. Please try again.');
+        toastError('Invalid PIN. Please try again.');
       } else {
-        setRateError(error.message || 'Failed to create swap');
+        const message = error.response?.data?.detail
+          || error.response?.data?.message
+          || error.message
+          || 'Failed to create swap';
+        setRateError(message);
+        // toastError(message);
       }
 
       throw error;
