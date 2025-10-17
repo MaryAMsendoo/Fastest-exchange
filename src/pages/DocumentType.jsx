@@ -9,19 +9,19 @@ export default function DocumentType() {
     // Define document types for each country with API mapping
     const documentTypes = {
         nigeria: [
-            { type: "Voter ID", value: 'voter-id', apiType: 'PVC' },
-            { type: 'International Passport', value: 'passport', apiType: 'PASSPORT' },
+            // { type: "Voter ID", value: 'voter-id', apiType: 'PVC' },
+            // { type: 'International Passport', value: 'passport', apiType: 'PASSPORT' },
             { type: "National ID", value: 'national-id', apiType: 'NIN' },
         ],
         uganda: [
             { type: 'National ID', value: 'national-id', apiType: 'NIN' },
-            { type: "Driver's License", value: 'drivers-license', apiType: 'DL' },
-            { type: 'Passport', value: 'passport', apiType: 'PASSPORT' }
+            // { type: "Driver's License", value: 'drivers-license', apiType: 'DL' },
+            // { type: 'Passport', value: 'passport', apiType: 'PASSPORT' }
         ],
         cameroon: [
             { type: 'National Identity Card', value: 'national-id', apiType: 'NIN' },
-            { type: 'Passport', value: 'passport', apiType: 'PASSPORT' },
-            { type: "Driver's License", value: 'drivers-license', apiType: 'DL' }
+            // { type: 'Passport', value: 'passport', apiType: 'PASSPORT' },
+            // { type: "Driver's License", value: 'drivers-license', apiType: 'DL' }
         ]
     };
 

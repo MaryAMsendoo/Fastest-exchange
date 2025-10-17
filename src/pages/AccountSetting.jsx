@@ -73,7 +73,7 @@ export default function AccountSetting() {
             </div>
             <div className='flex flex-col gap-y-1'>
               <p className='text-gray-500'>Tax ID</p>
-              <p className='font-bold'>{getUserProperty(user, 'taxId')}</p>
+              <p className='font-bold'>{user?.complete_signup?.tax_id}</p>
             </div>
           </div>
         </div>

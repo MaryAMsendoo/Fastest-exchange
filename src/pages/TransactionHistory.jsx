@@ -5,28 +5,53 @@ import FlagNGN from '../assets/svg/ngn.svg';
 import FlagUSD from '../assets/svg/usd.svg';
 import FlagUGX from '../assets/svg/ugx.svg';
 import FlagXAF from '../assets/svg/xaf.svg';
-
-// Sample data
-const sampleTransactions = Array.from({ length: 87 }, (_, i) => ({
-  id: i + 1,
-  reason: 'Housing Allowance',
-  beneficiary: 'Gideon Ikyemum',
-  amount: '1,530.00',
-  date: '24.5.2025',
-  status: ['Processing', 'Successful', 'Failed'][Math.floor(Math.random() * 3)],
-  country: ['NG', 'US', 'CM', 'GH'][Math.floor(Math.random() * 4)]
-}));
-
+import useGet from '../hooks/useGet';
+import Loader from '../Components/atoms/Loader';
+ 
 const TABS = ['All', 'Processing', 'Completed', 'Failed'];
 
+const SUCCESS_STATES = ['success', 'successful', 'completed', 'complete', 'done', 'approved', 'paid', '2'];
+const PROCESSING_STATES = ['processing', 'processed', 'pending', 'initiated', 'initiated ', 'initiating', 'in-progress', 'in progress', 'queued', 'created', 'waiting', '0', '1'];
+const FAILURE_STATES = ['failed', 'fail', 'declined', 'rejected', 'cancelled', 'canceled', 'error', 'expired', '3'];
+
+const toTitleCase = (value) => {
+  if (!value) return '';
+  const lower = String(value).toLowerCase();
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
+};
+
+const normaliseStatus = (value) => {
+  const raw = String(value ?? '').trim().toLowerCase();
+
+  if (SUCCESS_STATES.includes(raw)) {
+    return { label: 'Successful', group: 'Successful' };
+  }
+
+  if (FAILURE_STATES.includes(raw)) {
+    return { label: 'Failed', group: 'Failed' };
+  }
+
+  if (PROCESSING_STATES.includes(raw) || !raw) {
+    return { label: 'Processing', group: 'Processing' };
+  }
+
+  const fallback = toTitleCase(raw);
+  return {
+    label: fallback || 'Processing',
+    group: 'Processing',
+  };
+};
+
 const filterTransactionsByStatus = (transactions, activeTab) => {
+  const byGroup = (group) => transactions.filter((t) => (t.statusGroup || t.status) === group);
+
   switch (activeTab) {
     case 'Processing':
-      return transactions.filter(t => t.status === 'Processing');
-      case 'Failed' :
-        return transactions.filter(t => t.status === 'Failed');
+      return byGroup('Processing');
+    case 'Failed':
+      return byGroup('Failed');
     case 'Completed':
-      return transactions.filter(t => t.status === 'Successful');
+      return byGroup('Successful');
     case 'All':
     default:
       return transactions;
@@ -59,6 +84,154 @@ const COUNTRY_NAMES = {
   UGX: 'Uganda',
 };
 
+const getTransactionList = (payload) => {
+  if (!payload) return [];
+  if (Array.isArray(payload)) return payload;
+
+  const candidates = [
+    payload?.results,
+    payload?.data?.results,
+    payload?.data?.data,
+    payload?.data?.items,
+    payload?.data,
+    payload?.items,
+    payload?.transactions,
+    payload?.raw_data?.data?.results,
+    payload?.raw_data?.data,
+    payload?.raw_data,
+  ];
+
+  const directMatch = candidates.find(Array.isArray);
+  if (Array.isArray(directMatch)) {
+    return directMatch;
+  }
+
+  const nestedMatch = Object.values(payload).find(Array.isArray);
+  return Array.isArray(nestedMatch) ? nestedMatch : [];
+};
+
+const formatDate = (value) => {
+  if (!value) return 'N/A';
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return 'N/A';
+  }
+
+  return date.toLocaleDateString();
+};
+
+const formatAmount = (value, currency) => {
+  if (value === null || value === undefined) {
+    return 'N/A';
+  }
+
+  if (typeof value === 'string' && value.trim() === '-') {
+    return 'N/A';
+  }
+
+  const numeric = Number(
+    typeof value === 'string' ? value.replace(/,/g, '') : value
+  );
+  if (!Number.isFinite(numeric)) {
+    return 'N/A';
+  }
+
+  const currencyCode = (currency || '').toUpperCase();
+
+  try {
+    if (currencyCode && currencyCode.length === 3) {
+      return new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: currencyCode,
+      }).format(numeric);
+    }
+
+    return new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(numeric);
+  } catch (error) {
+    console.error('Amount formatting failed:', error);
+    return numeric.toLocaleString();
+  }
+};
+
+const normaliseCountry = (value) => {
+  if (!value || typeof value !== 'string') {
+    return '';
+  }
+
+  return value.trim().toUpperCase();
+};
+
+const buildTransactionModel = (transaction, index) => {
+  const statusInfo = normaliseStatus(
+    transaction?.status ??
+      transaction?.transaction_status ??
+      transaction?.state ??
+      transaction?.status_label ??
+      transaction?.transactionStatus
+  );
+
+  const resolvedCurrency =
+    transaction?.currency ??
+    transaction?.currency_code ??
+    transaction?.origin_currency ??
+    transaction?.target_currency ??
+    transaction?.amount_currency;
+
+  return {
+    id:
+      transaction?.id ??
+      transaction?.transaction_id ??
+      transaction?.reference ??
+      transaction?.transaction_reference ??
+      `txn-${index + 1}`,
+    reason:
+      transaction?.reason ??
+      transaction?.details ??
+      transaction?.description ??
+      transaction?.narration ??
+      transaction?.transaction_type ??
+      transaction?.title ??
+      `Transaction ${index + 1}`,
+    beneficiary:
+      transaction?.beneficiary ??
+      transaction?.beneficiary_name ??
+      transaction?.receiver_name ??
+      transaction?.recipient_name ??
+      transaction?.customer_name ??
+      transaction?.user_email ??
+      'N/A',
+    amount: formatAmount(
+      transaction?.amount ??
+        transaction?.amount_local ??
+        transaction?.amount_sent ??
+        transaction?.amount_received ??
+        transaction?.value ??
+        transaction?.total_amount,
+      resolvedCurrency
+    ),
+    date: formatDate(
+      transaction?.created_at ??
+        transaction?.createdAt ??
+        transaction?.date ??
+        transaction?.transaction_date ??
+        transaction?.updated_at
+    ),
+    status: statusInfo.label,
+    statusGroup: statusInfo.group,
+    country: normaliseCountry(
+      transaction?.country ??
+        transaction?.destination_country ??
+        transaction?.receiver_country ??
+        transaction?.beneficiary_country ??
+        transaction?.source_country
+    ),
+  };
+};
+
 function CountryFlag({ country }) {
   const normalizedCountry = country?.toUpperCase?.() || '';
   const flagSrc = FLAG_ICONS[normalizedCountry];
@@ -79,9 +252,9 @@ function CountryFlag({ country }) {
   );
 }
 
-function StatusBadge({ status }) {
-  const getStatusStyle = (status) => {
-    switch (status) {
+function StatusBadge({ status, intent }) {
+  const getStatusStyle = (value) => {
+    switch (value) {
       case 'Processing':
         return 'text-yellow-400';
       case 'Successful':
@@ -93,11 +266,9 @@ function StatusBadge({ status }) {
     }
   };
   
-  return (
-    <span className={`text-sm font-medium ${getStatusStyle(status)}`}>
-      • {status}
-    </span>
-  );
+  const resolvedIntent = intent || status;
+
+  return <span className={`text-sm font-medium ${getStatusStyle(resolvedIntent)}`}>• {status}</span>;
 }
 
 // Pagination hook
@@ -149,6 +320,16 @@ export default function TransactionHistory() {
   const [searchTerm, setSearchTerm] = useState('');
   const tabRefs = useRef([]);
   const [indicatorStyle, setIndicatorStyle] = useState({ width: 0, left: 0 });
+  const { data: transactionsData, loading, error } = useGet('/api/transactions/');
+
+  const transactions = useMemo(() => {
+    const list = getTransactionList(transactionsData);
+    if (!Array.isArray(list)) {
+      return [];
+    }
+
+    return list.map((item, index) => buildTransactionModel(item, index));
+  }, [transactionsData]);
 
   const updateIndicator = useCallback(() => {
     const activeIndex = TABS.indexOf(activeTab);
@@ -177,7 +358,7 @@ export default function TransactionHistory() {
   
   // Filter transactions based on active tab
   const filteredTransactions = useMemo(() => {
-    const byStatus = filterTransactionsByStatus(sampleTransactions, activeTab);
+    const byStatus = filterTransactionsByStatus(transactions, activeTab);
 
     if (!searchTerm.trim()) {
       return byStatus;
@@ -199,7 +380,7 @@ export default function TransactionHistory() {
         String(field).toLowerCase().includes(lowerSearch)
       );
     });
-  }, [activeTab, searchTerm]);
+  }, [activeTab, searchTerm, transactions]);
 
   // const filteredTransactions = useMemo(() => {
   //   return filterTransactionsByStatus(apiTransactions || [], activeTab);
@@ -234,9 +415,14 @@ export default function TransactionHistory() {
   
   const allCurrentSelected = pagination.currentData.length > 0 && 
     pagination.currentData.every(t => selectedTransactions.has(t.id));
+
+  const isFilteredView = activeTab !== 'All' || Boolean(searchTerm.trim());
+  const showEmptyState = !loading && !error && pagination.currentData.length === 0;
+  const showLoader = loading;
   
   return (
     <div className="bg-white p-12 rounded-lg">
+      {showLoader && <Loader />}
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
         <h2 className="text-4xl font-bold text-[var(--primary-color)]">
@@ -298,6 +484,11 @@ export default function TransactionHistory() {
           transactions
         </div>
       )}
+      {error && (
+        <div className="mb-4 text-sm text-red-600">
+          Error loading transactions: {error}
+        </div>
+      )}
       {/* loading and error states  -- precious  */}
       {/* if (loading) return <p>Loading transactions...</p>; if (error) return{" "}
       <p className="text-red-600">Error: {error}</p>;
@@ -333,7 +524,7 @@ export default function TransactionHistory() {
             </tr>
           </thead>
           <tbody>
-            {pagination.currentData.length === 0 ? (
+            {showEmptyState ? (
               <tr>
                 <td colSpan={6} className="py-12 px-4 text-center text-gray-500">
                   <div className="flex flex-col items-center gap-3">
@@ -344,11 +535,11 @@ export default function TransactionHistory() {
                     <p className="text-sm text-gray-400 max-w-xs">
                       Try adjusting your search or switching tabs to see more transactions.
                     </p>
-                    {(searchTerm || activeTab !== "All") && (
+                    {isFilteredView && (
                       <button
                         onClick={() => {
-                          setSearchTerm("");
-                          setActiveTab("All");
+                          setSearchTerm('');
+                          setActiveTab('All');
                         }}
                         className="mt-2 px-4 py-1.5 text-sm font-medium text-[var(--primary-color)] border border-[var(--primary-color)] rounded-md transition duration-200 transform hover:bg-[var(--primary-color)] hover:text-white hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--primary-color)] active:scale-95"
                       >
@@ -392,7 +583,7 @@ export default function TransactionHistory() {
                   </td>
                   <td className="py-2 px-4 text-black-400">{transaction.date}</td>
                   <td className="py-2 px-4">
-                    <StatusBadge status={transaction.status} />
+                    <StatusBadge status={transaction.status} intent={transaction.statusGroup} />
                   </td>
                   <td className="font-bold pr-4 cursor-pointer">...</td>
                 </tr>

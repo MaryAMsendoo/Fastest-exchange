@@ -239,6 +239,9 @@ export default function EnterIdNumber() {
     const handleContinue = () => {
         setShowModal(false);
         navigate('/dashboard/settings');
+        if (typeof window !== 'undefined') {
+            window.location.reload();
+        }
     };
 
     const getDocumentLabel = () => {
@@ -432,8 +435,8 @@ export default function EnterIdNumber() {
             {showModal && (
                 <Modal
                     onContinue={handleContinue}
-                    title='Verification Submitted'
-                    message='We will notify you once verification is complete'
+                    title='Verification Complete'
+                    message='Your ID verification details have been submitted and account has been verified successfully.'
                 />
             )}
         </div>
