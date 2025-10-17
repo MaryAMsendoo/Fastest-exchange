@@ -2,9 +2,9 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import openSign from "../assets/greaterthansign.png";
-import nigerianlogo from "../assets/nigerianlogo.png";
-import ugandalogo from "../assets/ugandalogo.png";
-import cameroomlogo from "../assets/cameroomlogo.png";
+import nigerianlogo from "../assets/svg/ngn.svg";
+import ugandalogo from "../assets/svg/ugx.svg";
+import cameroomlogo from "../assets/svg/xaf.svg";
 import { KYC_COUNTRIES } from '../services/KYCService';
 
 export default function IdVerification() {

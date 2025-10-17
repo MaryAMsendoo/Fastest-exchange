@@ -1,6 +1,6 @@
 /** @format */
 import React from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Outlet, Navigate } from "react-router-dom";
 
 import Sidebar from "../Components/../Sidebar";
 import Header from "../Components/../Header";
@@ -21,11 +21,13 @@ import Cash from "../pages/Cash";
 import PaymentMethodLayout from "../pages/PaymentMethodLayout";
 import Referrals from "../pages/Refferals";
 import AccountSetting from "../pages/AccountSetting";
+import KycRequirementModal from "../Components/organisms/KycRequirementModal";
 
 const DashboardRouting = () => {
   return (
     <div className="flex">
       {/* Sidebar fixed on the left */}
+      <KycRequirementModal />
       <aside>
         <div className="fixed top-0 left-0 h-screen z-20">
           <Sidebar />
@@ -33,7 +35,7 @@ const DashboardRouting = () => {
       </aside>
 
       {/* Content area shifted right by sidebar width (320px) */}
-      <div className="flex flex-col md:px-[1px] md:pt-2 px-5%] flex-1 min-h-screen mb-20 md:ml-[300px]">
+      <div className="flex flex-col md:px-[1px] md:pt-2 px-5%] flex-1 min-h-screen md:ml-[300px]">
         {/* Header fixed on top */}
         <div className="fixed top-0 left-[320px] right-0 z-10">
           <Header />
