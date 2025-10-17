@@ -32,7 +32,7 @@ export const getExchangeRates = (params = {}) =>
 // TRANSACTION ENDPOINTS
 
 export const getTransactions = (params = {}) =>
-  axios.get(`${BASE_URL}/api/transactions`, { params });
+  api.get('/api/transactions/', { params });
 
 
 // Add other endpoints as needed

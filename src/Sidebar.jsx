@@ -174,7 +174,7 @@ ${isActive(item.path) ? "border-r-4 border-pink-500" : "border-r-4 border-[#2BD5
             </div>
             <div
               onClick={() => handleNavigation("/dashboard/logout")}
-              className={`h-16 flex items-center px-4 cursor-pointer bg-pink-100 ${isActive("/dashboard/logout") ? "bg-pink-100" : ""
+              className={`h-16 flex items-center px-4 cursor-pointer bg-red-100 ${isActive("/dashboard/logout") ? "bg-red-100" : ""
                 }`}
             >
               <span

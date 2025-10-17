@@ -11,7 +11,7 @@ export default function Profile() {
     if (!user) return "Guest";
 
     if (user.complete_signup?.first_name) {
-      return `${user.complete_signup.first_name}`.trim();
+      return `${user.complete_signup.first_name} ${user.complete_signup.last_name || ""}`.trim();
     }
 
     if (user.first_name) {
