@@ -37,7 +37,7 @@ export default function IdVerification() {
 
   return (
     <div className='py-[2%] px-4'>
-      <h1 className='text-[#002455] md:text-[1.5rem] text-[1rem] font-[700]'>ID Verification</h1>
+      <h1 className='text-[#002455] pt-6 md:text-[1.5rem] text-[1rem] font-[700]'>ID Verification</h1>
       <p className='text-[1rem] text-[var(--primary-color)] font-[500] mb-4'>Select Country</p>
 
       <div className='text-[.7rem] font-[500]'>
