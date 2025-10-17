@@ -147,7 +147,7 @@ api.interceptors.response.use(
         processQueue(err, null);
         TokenManager.clear();
         toastError('Session expired. Please log in again.');
-        // window.location.href = "/login";
+        window.location.href = "/login";
         // return Promise.reject(err);
       } finally {
         isRefreshing = false;

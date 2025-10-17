@@ -599,6 +599,7 @@ export function SwapProvider({ children }) {
       const metadata = {
         payment_proof_name: conversion.paymentProofName,
         transaction_pin: transactionPin,
+        transactionData: transactionData,
       };
 
       const methodCandidates = [
@@ -696,8 +697,9 @@ export function SwapProvider({ children }) {
       console.error(' FULL Error creating swap:', error);
       // Handle PIN verification errors specifically
       if (error.response?.status === 401 || error.response?.status === 400) {
-        setRateError('Invalid PIN. Please try again.');
-        toastError('Invalid PIN. Please try again.');
+        setRateError('Invalid transaction.');
+        toastError('Invalid transaction.');
+        // window.location.href = "/dashboard";
       } else {
         const message = error.response?.data?.detail
           || error.response?.data?.message
