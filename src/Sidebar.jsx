@@ -20,7 +20,7 @@ const Sidebar = () => {
       icon: <img src={swapicon} alt="swap-icon" className="w-7 h-7" />,
       label: "Swap",
       path: "/dashboard/swap",
-      textColor: "text-pink-500",
+      textColor: "text-blue-500",
     },
     {
       icon: <img src={exchangeicon} alt="exchange-icon" className="h-10" />,
@@ -178,7 +178,7 @@ ${isActive(item.path) ? "border-r-4 border-pink-500" : "border-r-4 border-[#2BD5
                 }`}
             >
               <span
-                className={`font-bold cursor-pointer text-orange-600`}
+                className={`font-bold cursor-pointer text-red-600`}
               >
                 Logout
               </span>

@@ -5,6 +5,9 @@ import { useSwap } from '../context/SwapContext';
 import BankTransferPaymentMethod from '../pages/BankTransferPaymentMethod';
 import MobileMoneyPaymentMethod from '../pages/MobileMoneyPaymentMethod';
 import CashPaymentMethod from '../pages/CashPaymentMethod';
+import bank from "../assets/svg/transfer.svg";
+import mobile from "../assets/svg/money.svg";
+import cash from "../assets/svg/cash.svg";
 
 export default function PaymentMethodLayout() {
   const { conversion, setPaymentMethod } = useSwap();
