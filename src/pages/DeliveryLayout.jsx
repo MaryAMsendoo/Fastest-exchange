@@ -3,12 +3,15 @@ import React, { useState, useEffect } from 'react';
 import { Banknote, Landmark, PanelLeftOpen } from 'lucide-react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useSwap } from '../context/SwapContext';
+import bank from "../assets/svg/transfer.svg";
+import mobile from "../assets/svg/money.svg";
+import cash from "../assets/svg/cash.svg";
 
 export default function DeliveryLayout() {
   const [showDeliveryMethods, setShowDeliveryMethods] = useState(true);
   const { pathname } = useLocation();
   const { setDeliveryMethod } = useSwap();
-
+ 
   // Default heading and message
   let heading = "Delivery Method";
   let message = "Beneficiary will receive via";
@@ -68,7 +71,7 @@ export default function DeliveryLayout() {
                     ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
                     : 'border-gray-200 hover:bg-gray-100'
                 }`}>
-                  <Landmark className={`${isActive ? "text-[#2BD5FF]" : "text-[var(--primary-color)]"}`} />
+                  <img src={bank} alt="Bank Transfer" />
                   <h5 className={`${isActive ? 'text-white' : 'text-gray-600'} truncate`}>
                     Bank Transfer
                   </h5>
@@ -86,7 +89,7 @@ export default function DeliveryLayout() {
                     ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
                     : 'border-gray-200 hover:bg-gray-100'
                 }`}>
-                  <PanelLeftOpen className={`${isActive ? "text-[#2BD5FF]" : "text-[var(--primary-color)]"}`} />
+                  <img src={mobile} alt="Mobile Money" />
                   <h5 className={`${isActive ? 'text-white' : 'text-gray-600'} truncate`}>
                     Mobile Money
                   </h5>
@@ -104,7 +107,7 @@ export default function DeliveryLayout() {
                     ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
                     : 'border-gray-200 hover:bg-gray-100'
                 }`}>
-                  <Banknote className={`${isActive ? "text-[#2BD5FF]" : "text-[var(--primary-color)]"}`} />
+                  <img src={cash} alt="Cash" />
                   <h5 className={`${isActive ? 'text-white' : 'text-gray-600'} truncate`}>
                     Cash
                   </h5>

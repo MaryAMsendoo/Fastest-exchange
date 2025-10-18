@@ -5,6 +5,7 @@ import { toastError } from "./toastService";
 // Create Axios instance with base URL, timeout, and cookie support
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,
+  // baseURL: 'http://server.fastest.exchange/api',
   timeout: 1000000,
   withCredentials: true, // ensures cookies are sent with requests
   maxRedirects: 0,

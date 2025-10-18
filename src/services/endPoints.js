@@ -6,6 +6,8 @@ import api from "./api";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
+// const BASE_URL = 'http://server.fastest.exchange/api';
+
 // AUTH ENDPOINTS
 export const refreshToken = (refreshToken) => {
   return axios.post(`${BASE_URL}/token/refresh/`, { refresh: refreshToken });
