@@ -48,17 +48,13 @@ const AppInitializer = ({ children }) => {
           try {
             payload = decodeJwtPayload(token);
           } catch (parseError) {
-            console.error("Failed to parse token:", parseError);
             TokenManager.removeToken();
             return;
           }
 
           const isExpired = payload?.exp ? payload.exp * 1000 < Date.now() : false;
-          console.log("Token payload:", payload);
-          console.log("Is token expired?", isExpired);
 
           if (isExpired) {
-            console.log("Token expired, clearing token");
             TokenManager.removeToken();
             return;
           }
@@ -69,7 +65,6 @@ const AppInitializer = ({ children }) => {
           const email = derivedEmail || storedEmail;
 
           if (!email) {
-            console.warn("No email available to restore the session, clearing stored token.");
             TokenManager.removeToken();
             return;
           }
@@ -84,7 +79,6 @@ const AppInitializer = ({ children }) => {
           }
         }
       } catch (error) {
-        console.error("App initialization failed:", error);
         TokenManager.removeToken();
       } finally {
         if (isMounted) {

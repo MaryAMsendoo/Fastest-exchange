@@ -3,6 +3,20 @@ import avatar from "../../assets/avater.png";
 import exchangeSymbol from "../../assets/exchangesymbol.png";
 import { useSwap } from '../../context/SwapContext';
 
+// Add the formatting function here
+const formatAmount = (amount, decimals = 2) => {
+  if (amount === null || amount === undefined || amount === '') return '0.00';
+  
+  const numAmount = typeof amount === 'string' ? parseFloat(amount) : amount;
+  
+  if (isNaN(numAmount)) return '0.00';
+  
+  return new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(numAmount);
+};
+
 // Progress Bar Component (extracted for reusability)
 const TransactionProgressBar = ({ currentStep = 1, steps = 3, stepLabels }) => {
     return (
@@ -86,7 +100,7 @@ export default function TransactionStatusModal({
     // Calculate estimated completion time
     useEffect(() => {
         const now = new Date();
-        const completionTime = new Date(now.getTime() + 30 * 60000); // 30 minutes from now
+        const completionTime = new Date(now.getTime() + 35 * 60000); // 30 minutes from now
         setEstimatedCompletion(completionTime.toLocaleString());
     }, []);
 
@@ -123,7 +137,7 @@ export default function TransactionStatusModal({
             <div className='bg-white px-8 py-6 rounded-lg shadow-xl w-full max-w-[600px] max-h-[90vh] overflow-y-auto'>
                 <div className='text-[var(--primary-color)] text-center'>
 
-                    <h2 className='text-[var(--primary-color)] text-center mb-4 font-[700'>Transaction Processing</h2>
+                    <h2 className='text-[var(--primary-color)] text-center mb-4 font-[700]'>Transaction Processing</h2>
                     {/* Error display */}
                     {rateError && (
                         <div className='bg-red-50 border border-red-200 rounded-lg p-3 mb-4'>
@@ -144,7 +158,7 @@ export default function TransactionStatusModal({
                     <div className='flex items-center justify-center gap-4 border-b border-gray-200 pb-4 mb-4'>
                         <div className='text-center'>
                             <span className='text-lg font-semibold block'>
-                                {amountSending} {sendingCurrency}
+                                {formatAmount(amountSending)} {sendingCurrency}
                             </span>
                         </div>
 
@@ -156,7 +170,7 @@ export default function TransactionStatusModal({
 
                         <div className='text-center'>
                             <span className='text-lg font-semibold block'>
-                                {amountReceiving} {receivingCurrency}
+                                {formatAmount(amountReceiving)} {receivingCurrency}
                             </span>
                         </div>
                     </div>
