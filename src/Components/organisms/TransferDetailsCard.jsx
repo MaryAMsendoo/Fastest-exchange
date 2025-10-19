@@ -543,7 +543,7 @@ export default function TransferDetailsCard({
       )}
 
       {/* You are Sending */}
-      <div className="mb-6 bg-gray-100 rounded-lg p-4">
+<div className="bg-gray-100 rounded-lg p-4 mb-6 w-[300px] max-[370px]:w-[300px] min-[371px]:w-full">
         <div className="text-[1rem] font-[600] text-gray-600 mb-3">You are Sending</div>
         <div className="flex items-center gap-2 mb-4 flex-wrap">
           <input
@@ -617,7 +617,7 @@ export default function TransferDetailsCard({
       </div>
 
       {/* Beneficiary will Receive */}
-      <div className="bg-gray-100 rounded-lg p-4 mb-6">
+<div className="bg-gray-100 rounded-lg p-4 mb-6 w-[300px] max-[370px]:w-[300px] min-[371px]:w-full">
         <div className="text-[1rem] font-[600] text-gray-600 mb-2">Beneficiary will Receive</div>
         <div className="flex items-center justify-between">
           <div className="text-2xl font-[500] text-gray-900">
@@ -638,7 +638,7 @@ export default function TransferDetailsCard({
 
       </div>
 
-      <div className='md:w-[300px]'>
+      <div className='md:w-[300px] w-[200px]'>
         <Button
           onClick={handleContinue}
           label="Continue"
