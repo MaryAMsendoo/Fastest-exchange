@@ -37,7 +37,7 @@ export default function BankTransfer() {
   const { data: banksData, loading: loadingBanks, error: bankError } = useGet(
     '/banks/',
     {},
-    [], 
+    [],
     { manual: false } // Auto-fetch on mount
   );
 
@@ -316,7 +316,7 @@ export default function BankTransfer() {
         }
       });
 
-navigate('/dashboard/swap/payment-method');
+      navigate('/dashboard/swap/payment-method');
       // Wait for state to update
       await new Promise(resolve => setTimeout(resolve, 150));
 
@@ -332,7 +332,7 @@ navigate('/dashboard/swap/payment-method');
   const canValidateAccount = formData.bank && formData.accountNumber.length === ACCOUNT_NUMBER_LENGTH && !isFetchingAccountName && !loadingBanks;
 
   return (
-    <div className='md:pt-8 mx-auto md:mx-0 w-full pt-16 md:pt-12 px-[2.5%] overflow-x-hidden'>
+    <div className='md:pt-8 mx-auto md:mx-0 w-full pt-20 md:pt-12 px-[2.5%] overflow-x-hidden'>
       <h2 className='text-[var(--primary-color)] md:text-5xl text-4xl font-bold '>Bank Transfer</h2>
       <p className='text-[var(--gray1-color)] text-[1rem] pt-4'>Input Beneficiary Details</p>
 
@@ -477,7 +477,7 @@ navigate('/dashboard/swap/payment-method');
           <FormRow
             name="accountName"
             value={isFetchingAccountName && !formData.accountName ? 'Resolving…' : formData.accountName}
-            onChange={() => {}}
+            onChange={() => { }}
             labelText='Account Name'
             type='text'
             formVariant='standard'
