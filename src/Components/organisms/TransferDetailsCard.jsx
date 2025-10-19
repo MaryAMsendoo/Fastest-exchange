@@ -43,7 +43,7 @@ function CurrencySelector({
   options = [],
   placement = 'bottom',
   isOpen = false,
-  onToggle = () => { }
+  onToggle = () => {}
 }) {
   const currentMeta = getCurrencyMeta(currency);
 
@@ -116,8 +116,9 @@ function CurrencySelector({
 
       {isOpen && (
         <div
-          className={`currency-selector-menu absolute right-0 w-64 max-h-64 overflow-y-auto bg-white border border-gray-200 rounded-md shadow-lg z-10 ${placement === 'top' ? 'bottom-full mb-2 origin-bottom-right' : 'top-full mt-2 origin-top-right'
-            }`}
+          className={`currency-selector-menu absolute right-0 w-64 max-h-64 overflow-y-auto bg-white border border-gray-200 rounded-md shadow-lg z-10 ${
+            placement === 'top' ? 'bottom-full mb-2 origin-bottom-right' : 'top-full mt-2 origin-top-right'
+          }`}
           role="listbox"
           tabIndex={-1}
           onKeyDown={(event) => {
@@ -542,7 +543,7 @@ export default function TransferDetailsCard({
       )}
 
       {/* You are Sending */}
-      <div className="mb-6 bg-gray-100 rounded-lg p-4">
+<div className="bg-gray-100 rounded-lg p-4 mb-6 w-[300px] max-[370px]:w-[300px] min-[371px]:w-full">
         <div className="text-[1rem] font-[600] text-gray-600 mb-3">You are Sending</div>
         <div className="flex items-center gap-2 mb-4 flex-wrap">
           <input
@@ -594,7 +595,7 @@ export default function TransferDetailsCard({
                 Loading rates...
               </div>
             ) : */}
-            {conversion.rate > 0 ? (
+             {conversion.rate > 0 ? ( 
               <>
                 <div className="font-[600]"><span className='font-medium'>Rate: 1 </span>{sendCurrency} = {formatRate(conversion.rate)} {receiveCurrency}</div>
                 {conversion.fees > 0 && (
@@ -616,7 +617,7 @@ export default function TransferDetailsCard({
       </div>
 
       {/* Beneficiary will Receive */}
-      <div className="bg-gray-100 rounded-lg p-4 mb-6">
+<div className="bg-gray-100 rounded-lg p-4 mb-6 w-[300px] max-[370px]:w-[300px] min-[371px]:w-full">
         <div className="text-[1rem] font-[600] text-gray-600 mb-2">Beneficiary will Receive</div>
         <div className="flex items-center justify-between">
           <div className="text-2xl font-[500] text-gray-900">
@@ -637,7 +638,7 @@ export default function TransferDetailsCard({
 
       </div>
 
-      <div className='md:w-[300px] sm:w-[250px] w-full mx-auto mb-2'>
+      <div className='md:w-[300px] w-[200px]'>
         <Button
           onClick={handleContinue}
           label="Continue"

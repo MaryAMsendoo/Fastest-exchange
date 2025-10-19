@@ -27,7 +27,7 @@ export default function Swap() {
   }
 
   return (
-    <div className="pt-10 px-[2.5%]">
+    <div className="pt-20 md:pt-10 px-[2.5%]">
       <h2 className="text-[var(--primary-color)]  text-5xl font-bold mb-2">
         Swap
       </h2>

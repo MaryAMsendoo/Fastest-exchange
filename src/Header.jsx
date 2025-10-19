@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useLocation, Link } from "react-router-dom";
 import { User, Share2, CheckCircle } from "lucide-react";
-import { useUser } from "./Components/auth/UserContext"; 
+import { useUser } from "./Components/auth/UserContext";
 
 const Header = () => {
   const [showProfileMenu, setShowProfileMenu] = useState(false);
@@ -12,7 +12,7 @@ const Header = () => {
     date: "",
     time: ""
   });
-  
+
   const toggleProfileMenu = () => setShowProfileMenu((prev) => !prev);
 
   useEffect(() => {
@@ -31,7 +31,7 @@ const Header = () => {
     const day = date.getDate();
     const month = date.toLocaleDateString('en-US', { month: 'long' });
     const year = date.getFullYear();
-    
+
     return `${weekday}. ${day} ${month} ${year}.`;
   };
 
@@ -47,7 +47,7 @@ const Header = () => {
 
     // Update immediately
     updateDateTime();
-    
+
     // Update every second
     const interval = setInterval(updateDateTime, 1000);
     return () => clearInterval(interval);
@@ -56,21 +56,21 @@ const Header = () => {
   // Display name based on the API response structure
   const getUserDisplayName = () => {
     if (!user) return "Guest";
-    
+
     if (user.complete_signup && user.complete_signup.first_name) {
       return `${user.complete_signup.first_name}`.trim();
     }
-    
+
     if (user.first_name) {
       return `${user.first_name} ${user.last_name || ''}`.trim();
     }
-    
+
     if (user.firstName) {
       return `${user.firstName} ${user.lastName || ''}`.trim();
     }
-    
+
     if (user.email) return user.email.split("@")[0];
-    
+
     return "Guest";
   };
 
@@ -85,10 +85,10 @@ const Header = () => {
           <span className="font-semibold text-[1.5rem] text-gray-900">
             Hi {getUserDisplayName()}
           </span>
-          <div className="flex flex-row gap-2">
-  <span className="text-sm text-gray-500 whitespace-nowrap">{currentDateTime.date}</span>
-  <span className="text-sm text-gray-500 font-[600] whitespace-nowrap">{currentDateTime.time}</span>
-</div>
+          <div className="flex max-[370px]:flex-col min-[371px]:flex-row min-[371px]:gap-2">
+            <span className="text-sm text-gray-500 whitespace-nowrap">{currentDateTime.date}</span>
+            <span className="text-sm text-gray-500 font-[600] whitespace-nowrap">{currentDateTime.time}</span>
+          </div>
 
           {/* Breadcrumb */}
           {showBreadcrumb && (

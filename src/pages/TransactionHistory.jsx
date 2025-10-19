@@ -1,10 +1,24 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
-import { Download, Search, X } from 'lucide-react';
+import { Download, Search, Share2, X } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router-dom';
 import FlagNGN from '../assets/svg/ngn.svg';
 import FlagUSD from '../assets/svg/usd.svg';
 import FlagUGX from '../assets/svg/ugx.svg';
 import FlagXAF from '../assets/svg/xaf.svg';
+import fastestLogo from '../assets/svg/logo.svg';
+import { getCurrencyIcon } from '../utils/currencyIcons';
+import {
+  formatAmount as formatReceiptAmount,
+  formatDateTime as formatReceiptDateTime,
+  formatStatus as formatReceiptStatus,
+  sanitizeValue as sanitizeReceiptValue,
+  buildCurrencyBadge,
+  buildReceiptInnerMarkup,
+  buildReceiptHtmlDocument,
+  buildReceiptPlainText,
+  shareReceiptContent,
+  buildReceiptFilenamePrefix,
+} from '../utils/receiptShare';
 import useGet from '../hooks/useGet';
 import Loader from '../Components/atoms/Loader';
 
@@ -82,6 +96,360 @@ const COUNTRY_NAMES = {
   UG: 'Uganda',
   UGA: 'Uganda',
   UGX: 'Uganda',
+};
+
+const PLAIN_PROGRESS_STEP_LABELS = [
+  'Processing - Payment received and in progress',
+  'At recipient bank',
+  'Paid',
+];
+
+const pickValue = (...candidates) => {
+  for (const candidate of candidates) {
+    if (candidate !== undefined && candidate !== null && candidate !== '') {
+      return candidate;
+    }
+  }
+
+  return null;
+};
+
+const parseNumericValue = (value) => {
+  if (value === null || value === undefined) {
+    return null;
+  }
+
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? value : null;
+  }
+
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (!trimmed) {
+      return null;
+    }
+
+    const normalised = trimmed.replace(/[^0-9.,-]/g, '').replace(/,/g, '');
+    if (!normalised) {
+      return null;
+    }
+
+    const parsed = Number.parseFloat(normalised);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  return null;
+};
+
+const formatAmountWithCurrency = (rawValue, currencyCode, decimals = 2) => {
+  const currencyText = sanitizeReceiptValue(currencyCode);
+  const numeric = parseNumericValue(rawValue);
+
+  if (numeric === null) {
+    const fallback = sanitizeReceiptValue(rawValue);
+    if (fallback === 'N/A') {
+      return currencyText === 'N/A' ? 'N/A' : `N/A ${currencyText}`;
+    }
+
+    return currencyText === 'N/A' ? fallback : `${fallback} ${currencyText}`;
+  }
+
+  const formatted = formatReceiptAmount(numeric, decimals);
+  return currencyText === 'N/A' ? formatted : `${formatted} ${currencyText}`;
+};
+
+const resolveCurrentStep = (transaction) => {
+  const status = String(transaction?.status ?? '').trim().toLowerCase();
+  const group = String(transaction?.statusGroup ?? '').trim().toLowerCase();
+
+  if (SUCCESS_STATES.includes(status) || SUCCESS_STATES.includes(group)) {
+    return 3;
+  }
+
+  if (PROCESSING_STATES.includes(status) || PROCESSING_STATES.includes(group)) {
+    return 2;
+  }
+
+  return 1;
+};
+
+const getDeliveryFields = (transaction) => {
+  if (!transaction) {
+    return [
+      {
+        label: 'Delivery details',
+        value: 'Not provided',
+      },
+    ];
+  }
+
+  const details = transaction.deliveryDetails || {};
+  const receivingCurrency = transaction.currency_to || '';
+  const networkKey = typeof details.network === 'string' ? details.network.toLowerCase() : details.network;
+  const networkMap = {
+    mtn: 'MTN Mobile Money',
+    airtel: 'Airtel Money',
+  };
+
+  switch (transaction.deliveryMethod) {
+    case 'bank-transfer':
+      return [
+        {
+          label: `Receiver ${receivingCurrency} Account Name`,
+          value: details.accountName || details.account_name || 'N/A',
+        },
+        {
+          label: `Receiver ${receivingCurrency} Account Number`,
+          value: details.accountNumber || details.account_number || 'N/A',
+        },
+        {
+          label: `Receiver ${receivingCurrency} Bank`,
+          value: details.bankName || details.bank || 'N/A',
+        },
+        {
+          label: 'Narration',
+          value: details.narration || 'No narration',
+        },
+      ];
+    case 'mobile-money':
+      return [
+        {
+          label: `Receiver ${receivingCurrency} Name`,
+          value: details.name || 'N/A',
+        },
+        {
+          label: `Receiver ${receivingCurrency} Number`,
+          value: details.number || details.phone || 'N/A',
+        },
+        {
+          label: `Receiver ${receivingCurrency} Network`,
+          value: networkMap[networkKey] || details.network || 'N/A',
+        },
+        {
+          label: 'Narration',
+          value: details.narration || 'No narration',
+        },
+      ];
+    case 'cash':
+      return [
+        {
+          label: 'Pickup location',
+          value: details.location || 'N/A',
+        },
+        {
+          label: 'Recipient name',
+          value: details.recipientName || details.name || 'N/A',
+        },
+        {
+          label: 'Recipient phone number',
+          value: details.recipientPhone || details.phone || 'N/A',
+        },
+        {
+          label: 'Narration',
+          value: details.additionalInfo || details.narration || 'No additional info',
+        },
+      ];
+    default:
+      return [
+        {
+          label: 'Delivery details',
+          value: 'Not provided',
+        },
+      ];
+  }
+};
+
+const buildTransactionShareArtifacts = (transaction) => {
+  if (!transaction) {
+    return null;
+  }
+
+  const shareTimestamp = new Date();
+  const shareTimestampValue = formatReceiptDateTime(shareTimestamp);
+  const currentStep = resolveCurrentStep(transaction);
+  const currentStepLabel = PLAIN_PROGRESS_STEP_LABELS[currentStep - 1] || PLAIN_PROGRESS_STEP_LABELS[0];
+  const statusLabel = formatReceiptStatus(transaction.status);
+
+  const sendingCurrency = transaction.currency_from;
+  const receivingCurrency = transaction.currency_to;
+
+  const sendingBadge = buildCurrencyBadge(sendingCurrency, getCurrencyIcon(sendingCurrency));
+  const receivingBadge = buildCurrencyBadge(receivingCurrency, getCurrencyIcon(receivingCurrency));
+
+  const deliveryFields = getDeliveryFields(transaction);
+  const deliveryRowsMarkup = deliveryFields
+    .map((field) => `
+                <div class="info-row">
+                    <span class="info-label">${sanitizeReceiptValue(field.label)}</span>
+                    <span class="info-value">${sanitizeReceiptValue(field.value)}</span>
+                </div>
+            `)
+    .join('');
+
+  const amountSentRaw = pickValue(
+    transaction.transactionData?.amount_sent,
+    transaction.transactionData?.amount,
+    transaction.transactionData?.total_amount,
+    transaction.transactionData?.amount_paid,
+    transaction.metadata?.amount_sent,
+    transaction.metadata?.amount,
+    transaction.metadata?.total_amount,
+    transaction.amount
+  );
+
+  const amountReceivedRaw = pickValue(
+    transaction.transactionData?.amount_received,
+    transaction.transactionData?.amount,
+    transaction.transactionData?.total_amount,
+    transaction.transactionData?.amount_paid,
+    transaction.metadata?.amount_received,
+    transaction.metadata?.amount,
+    transaction.metadata?.total_amount,
+    transaction.amountReceived
+  );
+
+  const totalDebitedRaw = pickValue(
+    transaction.transactionData?.total_amount,
+    transaction.transactionData?.amount_sent,
+    transaction.transactionData?.amount_debited,
+    transaction.metadata?.total_amount,
+    transaction.metadata?.amount_sent,
+    transaction.metadata?.amount_debited,
+    transaction.amount
+  );
+
+  const feesRaw = pickValue(
+    transaction.transactionData?.fee,
+    transaction.transactionData?.fees,
+    transaction.transactionData?.charge,
+    transaction.transactionData?.charges,
+    transaction.metadata?.fee,
+    transaction.metadata?.fees,
+    transaction.metadata?.charge,
+    transaction.metadata?.charges,
+    transaction.fee,
+    transaction.fees
+  );
+
+  const exchangeRateRaw = pickValue(
+    transaction.transactionData?.rate,
+    transaction.transactionData?.exchange_rate,
+    transaction.transactionData?.exchangeRate,
+    transaction.metadata?.rate,
+    transaction.metadata?.exchange_rate,
+    transaction.metadata?.exchangeRate,
+    transaction.rate,
+    transaction.exchange_rate,
+    transaction.exchangeRate
+  );
+
+  const estimatedCompletionRaw = pickValue(
+    transaction.transactionData?.estimated_completion,
+    transaction.transactionData?.estimatedCompletion,
+    transaction.metadata?.estimated_completion,
+    transaction.metadata?.estimatedCompletion,
+    transaction.estimated_completion,
+    transaction.estimatedCompletion
+  );
+
+  const paymentMethodValue = sanitizeReceiptValue(
+    transaction.paymentMethod || transaction.transactionData?.payment_method || transaction.payment_method
+  );
+
+  const amountSendingValue = formatAmountWithCurrency(amountSentRaw, sendingCurrency);
+  const amountReceivingValue = formatAmountWithCurrency(amountReceivedRaw, receivingCurrency);
+  const totalDebitedValue = formatAmountWithCurrency(totalDebitedRaw, sendingCurrency);
+
+  const exchangeRateValue = (() => {
+    const numeric = parseNumericValue(exchangeRateRaw);
+    if (numeric === null) {
+      return sanitizeReceiptValue(exchangeRateRaw);
+    }
+    return formatReceiptAmount(numeric, 4);
+  })();
+
+  const feesValue = formatAmountWithCurrency(feesRaw, sendingCurrency);
+  const estimatedCompletionValue = estimatedCompletionRaw
+    ? formatReceiptDateTime(estimatedCompletionRaw)
+    : 'N/A';
+
+  const createdAtCandidate = pickValue(
+    transaction.transactionData?.created_at,
+    transaction.transactionData?.createdAt,
+    transaction.transactionData?.transaction_date,
+    transaction.transactionData?.timestamp,
+    transaction.metadata?.created_at,
+    transaction.metadata?.createdAt,
+    transaction.metadata?.transaction_date,
+    transaction.metadata?.timestamp,
+    transaction.date
+  );
+
+  const createdAtValue = createdAtCandidate
+    ? formatReceiptDateTime(createdAtCandidate)
+    : 'N/A';
+
+  const receiptInnerMarkup = buildReceiptInnerMarkup({
+    brandLogo: fastestLogo,
+    transactionIdValue: transaction.id,
+    statusLabel,
+    currentStepLabel,
+    createdAtValue,
+    sendingBadge,
+    receivingBadge,
+    amountSendingValue,
+    amountReceivingValue,
+    exchangeRateValue,
+    feesValue,
+    totalDebitedValue,
+    paymentMethodValue,
+    estimatedCompletionValue,
+    deliveryRowsMarkup,
+    shareTimestampValue,
+  });
+
+  const receiptHtmlDocument = buildReceiptHtmlDocument(receiptInnerMarkup);
+  const receiptPlainText = buildReceiptPlainText({
+    transactionIdValue: transaction.id,
+    statusLabel,
+    currentStepLabel,
+    createdAtValue,
+    amountSendingValue,
+    amountReceivingValue,
+    exchangeRateValue,
+    feesValue,
+    totalDebitedValue,
+    paymentMethodValue,
+    estimatedCompletionValue,
+    deliveryFieldsData: deliveryFields,
+    shareTimestampValue,
+  });
+
+  return {
+    shareTimestampValue,
+    receiptInnerMarkup,
+    receiptHtmlDocument,
+    receiptPlainText,
+  };
+};
+
+const shareTransactionReceipt = async ({ transaction, onShare } = {}) => {
+  if (!transaction) {
+    return { type: 'error', message: 'Transaction data unavailable.' };
+  }
+
+  const artifacts = buildTransactionShareArtifacts(transaction);
+  if (!artifacts) {
+    return { type: 'error', message: 'Could not prepare receipt details.' };
+  }
+
+  return shareReceiptContent({
+    ...artifacts,
+    onShare,
+    filenamePrefix: buildReceiptFilenamePrefix(transaction.id),
+    shareTitle: 'Fastest Exchange Receipt',
+    shareText: 'Transaction receipt from Fastest Exchange.',
+  });
 };
 
 const getTransactionList = (payload) => {
@@ -636,6 +1004,10 @@ function PaymentProofPreview({ url, name }) {
 
 function TransactionDetailsModal({ transaction, onClose }) {
   const modalTransaction = transaction;
+  const [isSharing, setIsSharing] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState(null);
+
+  const deliveryFields = useMemo(() => getDeliveryFields(modalTransaction), [modalTransaction]);
 
   useEffect(() => {
     if (typeof window === 'undefined') {
@@ -651,6 +1023,13 @@ function TransactionDetailsModal({ transaction, onClose }) {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
+
+  const transactionIdRef = modalTransaction?.id;
+
+  useEffect(() => {
+    setShareFeedback(null);
+    setIsSharing(false);
+  }, [transactionIdRef]);
 
   if (!modalTransaction) {
     return null;
@@ -720,7 +1099,10 @@ function TransactionDetailsModal({ transaction, onClose }) {
   ensureItem(paymentItems, 'Delivery Method', modalTransaction.deliveryMethod);
   ensureItem(paymentItems, 'Payment Method', modalTransaction.paymentMethod);
 
-  const deliveryItems = buildDetailsList(modalTransaction.deliveryDetails);
+  const deliveryItems = deliveryFields.map(({ label, value }) => ({
+    label,
+    value: formatDetailValue(value),
+  }));
   const metadataItems = buildDetailsList(modalTransaction.metadata, [
     'transactionData',
     'transaction_data',
@@ -739,6 +1121,27 @@ function TransactionDetailsModal({ transaction, onClose }) {
     .map(({ label, value }) => ({ label, value: formatDetailValue(value) }));
 
   const hasMetadata = metadataItems.length > 0 || extraMetadata.length > 0;
+
+  const handleShareReceipt = async () => {
+    if (!modalTransaction) {
+      return;
+    }
+
+    setShareFeedback(null);
+    setIsSharing(true);
+
+    try {
+      const result = await shareTransactionReceipt({
+        transaction: modalTransaction,
+      });
+
+      if (result) {
+        setShareFeedback(result);
+      }
+    } finally {
+      setIsSharing(false);
+    }
+  };
 
   const handleBackdropClick = (event) => {
     if (event.target === event.currentTarget) {
@@ -774,6 +1177,19 @@ function TransactionDetailsModal({ transaction, onClose }) {
             <StatusBadge status={modalTransaction.status} intent={modalTransaction.statusGroup} />
             <button
               type="button"
+              onClick={handleShareReceipt}
+              disabled={isSharing}
+              aria-label="Share receipt"
+              aria-busy={isSharing}
+              className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#D61F7E] text-white transition-colors hover:bg-[#c01873] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M17 22C16.1667 22 15.4583 21.7083 14.875 21.125C14.2917 20.5417 14 19.8333 14 19C14 18.9 14.025 18.6667 14.075 18.3L7.05 14.2C6.78333 14.45 6.475 14.646 6.125 14.788C5.775 14.93 5.4 15.0007 5 15C4.16667 15 3.45833 14.7083 2.875 14.125C2.29167 13.5417 2 12.8333 2 12C2 11.1667 2.29167 10.4583 2.875 9.875C3.45833 9.29167 4.16667 9 5 9C5.4 9 5.775 9.071 6.125 9.213C6.475 9.355 6.78333 9.55067 7.05 9.8L14.075 5.7C14.0417 5.58333 14.021 5.471 14.013 5.363C14.005 5.255 14.0007 5.134 14 5C14 4.16667 14.2917 3.45833 14.875 2.875C15.4583 2.29167 16.1667 2 17 2C17.8333 2 18.5417 2.29167 19.125 2.875C19.7083 3.45833 20 4.16667 20 5C20 5.83333 19.7083 6.54167 19.125 7.125C18.5417 7.70833 17.8333 8 17 8C16.6 8 16.225 7.929 15.875 7.787C15.525 7.645 15.2167 7.44933 14.95 7.2L7.925 11.3C7.95833 11.4167 7.97933 11.5293 7.988 11.638C7.99667 11.7467 8.00067 11.8673 8 12C7.99933 12.1327 7.99533 12.2537 7.988 12.363C7.98067 12.4723 7.95967 12.5847 7.925 12.7L14.95 16.8C15.2167 16.55 15.525 16.3543 15.875 16.213C16.225 16.0717 16.6 16.0007 17 16C17.8333 16 18.5417 16.2917 19.125 16.875C19.7083 17.4583 20 18.1667 20 19C20 19.8333 19.7083 20.5417 19.125 21.125C18.5417 21.7083 17.8333 22 17 22Z" fill="white" />
+              </svg>
+              {isSharing ? <span className="sr-only">Preparing receipt...</span> : null}
+            </button>
+            <button
+              type="button"
               onClick={onClose}
               className="rounded-full p-1 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
               aria-label="Close details"
@@ -782,6 +1198,12 @@ function TransactionDetailsModal({ transaction, onClose }) {
             </button>
           </div>
         </div>
+
+        {shareFeedback?.message && (
+          <p className={`px-6 pt-3 text-sm ${shareFeedback.type === 'error' ? 'text-red-600' : 'text-gray-600'}`}>
+            {shareFeedback.message}
+          </p>
+        )}
 
         <div className="max-h-[80vh] overflow-y-auto px-6 py-6">
           {summaryItems.length > 0 && (
@@ -880,12 +1302,40 @@ export default function TransactionHistory() {
   const [selectedTransactions, setSelectedTransactions] = useState(new Set());
   const [searchTerm, setSearchTerm] = useState('');
   const [detailModalTransaction, setDetailModalTransaction] = useState(null);
+  const [tableShareFeedback, setTableShareFeedback] = useState(null);
+  const [tableShareLoadingId, setTableShareLoadingId] = useState(null);
   const tabRefs = useRef([]);
   const [indicatorStyle, setIndicatorStyle] = useState({ width: 0, left: 0 });
   const { data: transactionsData, loading, error } = useGet('/api/transactions/');
 
   const openTransactionDetails = useCallback((transaction) => {
     setDetailModalTransaction(transaction);
+  }, []);
+
+  const handleShareTransaction = useCallback(async (transaction, event) => {
+    event?.stopPropagation?.();
+    event?.preventDefault?.();
+
+    if (!transaction) {
+      return;
+    }
+
+    setTableShareFeedback(null);
+    setTableShareLoadingId(transaction.id);
+
+    try {
+      const result = await shareTransactionReceipt({ transaction });
+      if (result) {
+        const detailSuffix = transaction?.id ? ` (ID: ${transaction.id})` : '';
+        setTableShareFeedback({
+          ...result,
+          id: transaction.id,
+          message: `${result.message}${detailSuffix}`.trim(),
+        });
+      }
+    } finally {
+      setTableShareLoadingId(null);
+    }
   }, []);
 
   const transactions = useMemo(() => {
@@ -921,6 +1371,15 @@ export default function TransactionHistory() {
       window.removeEventListener('resize', handleResize);
     };
   }, [updateIndicator]);
+
+  useEffect(() => {
+    if (!tableShareFeedback) {
+      return undefined;
+    }
+
+    const timer = setTimeout(() => setTableShareFeedback(null), 5000);
+    return () => clearTimeout(timer);
+  }, [tableShareFeedback]);
 
   // Filter transactions based on active tab
   const filteredTransactions = useMemo(() => {
@@ -1050,6 +1509,20 @@ export default function TransactionHistory() {
         </NavLink>
       </div>
 
+      {tableShareFeedback?.message && (
+        <div
+          className={`mb-4 rounded-lg border px-4 py-2 text-sm ${
+            tableShareFeedback.type === 'error'
+              ? 'border-red-200 bg-red-50 text-red-700'
+              : tableShareFeedback.type === 'info'
+                ? 'border-blue-200 bg-blue-50 text-blue-700'
+                : 'border-green-200 bg-green-50 text-green-700'
+          }`}
+        >
+          {tableShareFeedback.message}
+        </div>
+      )}
+
       {/* Show filtered results count */}
       {activeTab !== "All" && (
         <div className="mb-4 text-sm text-gray-600">
@@ -1069,6 +1542,7 @@ export default function TransactionHistory() {
         <table className="w-full text-sm mr-6">
           <thead>
             <tr className="border-b border-gray-200">
+              <th className="text-left py-3 px-4 font-[600] text-black-700">Transaction ID</th>
               <th className="text-left py-3 px-4 font-[600] text-black-700">Type</th>
               <th className="text-left py-3 px-4 font-[600] text-black-700">Sender</th>
               <th className="text-left py-3 px-4 font-[600] text-black-700">Amount Sent</th>
@@ -1076,12 +1550,13 @@ export default function TransactionHistory() {
               <th className="text-left py-3 px-4 font-[600] text-black-700">Amount Received</th>
               <th className="text-left py-3 px-4 font-[600] text-black-700">Date</th>
               <th className="text-left py-3 px-4 font-[600] text-black-700">Status</th>
+              <th className="text-left py-3 px-4 font-[600] text-black-700">Receipt</th>
             </tr>
           </thead>
           <tbody>
             {showEmptyState ? (
               <tr>
-                <td colSpan={7} className="py-12 px-4 text-center text-gray-500">
+                <td colSpan={8} className="py-12 px-4 text-center text-gray-500">
                   <div className="flex flex-col items-center gap-3">
                     <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-400">
                       <Search className="w-6 h-6" />
@@ -1121,6 +1596,11 @@ export default function TransactionHistory() {
                   tabIndex={0}
                   aria-label={`View details for ${transaction.reason}`}
                 >
+                  <td className="py-3 px-4">
+                    <div className="flex items-center gap-2">
+                      <span className="text-black-400">{transaction.id}</span>
+                    </div>
+                  </td>
                   <td className="py-3 px-4 text-black-400">{transaction.reason}</td>
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-2">
@@ -1145,6 +1625,20 @@ export default function TransactionHistory() {
                   <td className="py-3 px-4 text-black-400 whitespace-nowrap">{transaction.date}</td>
                   <td className="py-3 px-4">
                     <StatusBadge status={transaction.status} intent={transaction.statusGroup} />
+                  </td>
+                  <td className="py-3 px-4">
+                    <button
+                      type="button"
+                      onClick={(event) => handleShareTransaction(transaction, event)}
+                      disabled={tableShareLoadingId === transaction.id}
+                      onKeyDown={(event) => event.stopPropagation()}
+                      aria-label={`Share receipt for ${transaction.reason}`}
+                      aria-busy={tableShareLoadingId === transaction.id}
+                      className="flex items-center gap-2 rounded-lg border border-[#D61F7E] px-3 py-1.5 text-sm font-medium text-[#D61F7E] transition-colors hover:bg-[#D61F7E] hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      <Share2 className="h-4 w-4" />
+                      <span>{tableShareLoadingId === transaction.id ? 'Sharing...' : 'Share'}</span>
+                    </button>
                   </td>
                 </tr>
               ))
@@ -1195,10 +1689,31 @@ export default function TransactionHistory() {
             >
               <div className="flex justify-between items-start mb-3">
                 <div>
+                  <p className="font-semibold text-gray-900">{transaction.id}</p>
                   <p className="font-semibold text-gray-900">{transaction.reason}</p>
                   <p className="text-xs text-gray-500 mt-1">{transaction.date}</p>
                 </div>
-                <StatusBadge status={transaction.status} intent={transaction.statusGroup} />
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={(event) => handleShareTransaction(transaction, event)}
+                    disabled={tableShareLoadingId === transaction.id}
+                    onKeyDown={(event) => event.stopPropagation()}
+                    aria-label={`Share receipt for ${transaction.reason}`}
+                    aria-busy={tableShareLoadingId === transaction.id}
+                    className="rounded-full border border-[#D61F7E] p-2 text-[#D61F7E] transition-colors hover:bg-[#D61F7E] hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {tableShareLoadingId === transaction.id ? (
+                      <span className="text-xs font-semibold">...</span>
+                    ) : (
+                      <Share2 className="h-4 w-4" />
+                    )}
+                    <span className="sr-only">
+                      {tableShareLoadingId === transaction.id ? 'Preparing receipt...' : 'Share receipt'}
+                    </span>
+                  </button>
+                  <StatusBadge status={transaction.status} intent={transaction.statusGroup} />
+                </div>
               </div>
 
               <div className="space-y-2 text-sm">
