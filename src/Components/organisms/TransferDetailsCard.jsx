@@ -8,9 +8,9 @@ import { useSwap } from '../../context/SwapContext';
 import { currencyIcons } from '../../utils/currencyIcons';
 
 const CURRENCY_NAMES = {
-  USD: 'United States Dollar',
-  UGX: 'Ugandan Shilling',
   NGN: 'Nigerian Naira',
+  UGX: 'Ugandan Shilling',
+  USD: 'United States Dollar',
   XAF: 'Central African CFA Franc',
   BTC: 'Bitcoin',
 };
@@ -49,7 +49,7 @@ function CurrencySelector({
 
   const availableCurrencies = useMemo(() => {
     const normalizedExclude = excludeCurrency?.toString?.().trim().toUpperCase();
-    const sourceCodes = options.length > 0 ? options : ['USD', 'UGX', 'NGN'];
+    const sourceCodes = options.length > 0 ? options : ['NGN', 'UGX', 'USD'];
     const uniqueCodes = Array.from(new Set(sourceCodes.map((item) => item?.toString?.().trim().toUpperCase()).filter(Boolean)));
     return uniqueCodes
       .filter((code) => code !== normalizedExclude)
@@ -181,7 +181,7 @@ export default function TransferDetailsCard({
   });
 
   const currencyOptions = useMemo(() => {
-    const codes = new Set(['USD', 'UGX', 'NGN']);
+    const codes = new Set(['NGN', 'UGX', 'USD']);
 
     const addCode = (value) => {
       if (!value) return;

@@ -102,7 +102,7 @@ function CreatePin() {
 
       try {
         const payload = {
-          token: token,
+          // token: token,
           pin: pin,
           pin_confirm: confirmPin
         };
