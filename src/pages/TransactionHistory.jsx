@@ -338,8 +338,8 @@ const buildTransactionShareArtifacts = (transaction) => {
     transaction.metadata?.rate,
     transaction.metadata?.exchange_rate,
     transaction.metadata?.exchangeRate,
-    transaction.rate,
     transaction.exchange_rate,
+    transaction.rate,
     transaction.exchangeRate
   );
 
@@ -795,6 +795,11 @@ const buildTransactionModel = (transaction, index) => {
       extendedData.transactionData?.total_amount,
       resolvedCurrency
     ),
+    exchange_rate: 
+      transaction?.exchange_rate ??
+      transaction?.rate
+      ,
+      
     date: formatDate(
       transaction?.created_at ??
       transaction?.createdAt ??
@@ -867,7 +872,7 @@ function StatusBadge({ status, intent }) {
 
   const resolvedIntent = intent || status;
 
-  return <span className={`text-sm font-medium ${getStatusStyle(resolvedIntent)}`}>• {status}</span>;
+  return <span className={`text-sm font-medium ${getStatusStyle(resolvedIntent)}`}>{status}</span>;
 }
 
 const IMAGE_PREVIEW_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg'];
@@ -1620,7 +1625,7 @@ export default function TransactionHistory() {
                   </td>
                   <td className="py-3 px-4 text-black-400">
                     {transaction.currency_to && `${transaction.currency_to} `}
-                    {transaction.amountReceived}
+                    {transaction.amountReceived} (R:{transaction.exchange_rate})
                   </td>
                   <td className="py-3 px-4 text-black-400 whitespace-nowrap">{transaction.date}</td>
                   <td className="py-3 px-4">
@@ -1745,7 +1750,7 @@ export default function TransactionHistory() {
                   <span className="text-gray-600">Amount Received:</span>
                   <span className="font-bold">
                     {transaction.currency_to && `${transaction.currency_to} `}
-                    {transaction.amountReceived}
+                    {transaction.amountReceived} (R:{transaction.exchange_rate})
                   </span>
                 </div>
               </div>

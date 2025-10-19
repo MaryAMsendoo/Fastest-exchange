@@ -1,5 +1,5 @@
 import html2canvas from 'html2canvas';
-import { jsPDF } from 'jspdf';
+// import { jsPDF } from 'jspdf'; // PDF export disabled; keeping only image sharing
 
 const RECEIPT_STYLE_BLOCK = `
                 * { box-sizing: border-box; }
@@ -306,18 +306,8 @@ const createImageAndPdf = async (element, filenamePrefix) => {
   const dataUrl = canvas.toDataURL('image/png');
   const imageBlob = await (await fetch(dataUrl)).blob();
   const imageFile = createFile(imageBlob, `${filenamePrefix}.png`, 'image/png');
-
-  const orientation = canvas.width >= canvas.height ? 'landscape' : 'portrait';
-  const pdf = new jsPDF({
-    orientation,
-    unit: 'px',
-    format: [canvas.width, canvas.height],
-  });
-  pdf.addImage(dataUrl, 'PNG', 0, 0, canvas.width, canvas.height);
-  const pdfBlob = pdf.output('blob');
-  const pdfFile = createFile(pdfBlob, `${filenamePrefix}.pdf`, 'application/pdf');
-
-  return { canvas, dataUrl, imageBlob, imageFile, pdfBlob, pdfFile };
+  // PDF export disabled; only return image assets for sharing.
+  return { canvas, dataUrl, imageBlob, imageFile };
 };
 
 const downloadBlob = (blob, filename) => {
@@ -376,16 +366,14 @@ export const shareReceiptContent = async ({
   const { container, element } = mountReceiptPreview(receiptInnerMarkup);
 
   try {
-    const { imageBlob, imageFile, pdfBlob, pdfFile } = await createImageAndPdf(element, safePrefix);
+    const { imageBlob, imageFile } = await createImageAndPdf(element, safePrefix);
 
     if (typeof onShare === 'function') {
       await onShare({
         html: receiptHtmlDocument,
         text: receiptPlainText,
         imageBlob,
-        pdfBlob,
         imageFile,
-        pdfFile,
         shareTimestamp: shareTimestampValue,
       });
       return { type: 'success', message: 'Receipt shared successfully.' };
@@ -395,8 +383,8 @@ export const shareReceiptContent = async ({
 
     if (canUseNavigator) {
       const shareFiles = [];
-      if (navigator.canShare && navigator.canShare({ files: [imageFile, pdfFile] })) {
-        shareFiles.push(imageFile, pdfFile);
+      if (navigator.canShare && navigator.canShare({ files: [imageFile] })) {
+        shareFiles.push(imageFile);
       }
 
       if (shareFiles.length > 0) {
@@ -405,7 +393,7 @@ export const shareReceiptContent = async ({
           text: shareText,
           files: shareFiles,
         });
-        return { type: 'success', message: 'Receipt shared as image and PDF.' };
+        return { type: 'success', message: 'Receipt shared as image.' };
       }
 
       await navigator.share({
@@ -416,7 +404,6 @@ export const shareReceiptContent = async ({
     }
 
     downloadBlob(imageBlob, `${safePrefix}.png`);
-    downloadBlob(pdfBlob, `${safePrefix}.pdf`);
 
     if (typeof window !== 'undefined') {
       const newWindow = window.open('', '_blank', 'noopener,noreferrer');
@@ -426,7 +413,7 @@ export const shareReceiptContent = async ({
       }
     }
 
-    return { type: 'info', message: 'Receipt downloaded as image and PDF.' };
+    return { type: 'info', message: 'Receipt downloaded as image.' };
   } catch (error) {
     console.error('Error sharing receipt:', error);
     return { type: 'error', message: 'Unable to share receipt on this device.' };
