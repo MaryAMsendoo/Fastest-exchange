@@ -17,12 +17,10 @@ export default function Cash() {
     additionalInstructions: ''
   });
 
-  // Set delivery method when component mounts
   useEffect(() => {
     setDeliveryMethod('cash');
   }, [setDeliveryMethod]);
 
-  // Debug state updates
   useEffect(() => {
     console.log(' Cash - Current deliveryDetails:', conversion.deliveryDetails);
   }, [conversion.deliveryDetails]);
@@ -35,69 +33,76 @@ export default function Cash() {
     });
   };
 
-  // In Cash.js - Update handleSubmit with additional safety
-// In Cash.js - Update the handleSubmit function
-const handleSubmit = async (e) => {
-  e.preventDefault();
-  
-  if (isSubmitting) return;
-  
-  setIsSubmitting(true);
-  
-  try {
-    console.log('Saving cash pickup details:', formData);
+  const handleSubmit = async (e) => {
+    e.preventDefault();
     
-    // Transform the field names to match what Receipt.js expects
-    const deliveryDetails = {
-      recipientName: formData.receiverName,
-      recipientPhone: formData.receiverPhone,
-      location: formData.pickupLocation,
-      additionalInfo: formData.additionalInstructions
-    };
+    if (isSubmitting) return;
     
-    console.log('Transformed delivery details:', deliveryDetails);
+    setIsSubmitting(true);
     
-    // Save to SwapContext using updateConversion
-    updateConversion({
-      deliveryDetails: deliveryDetails
-    });
+    try {
+      console.log('Saving cash pickup details:', formData);
+      
+      const deliveryDetails = {
+        recipientName: formData.receiverName,
+        recipientPhone: formData.receiverPhone,
+        location: formData.pickupLocation,
+        additionalInfo: formData.additionalInstructions
+      };
+      
+      console.log('Transformed delivery details:', deliveryDetails);
+      
+      updateConversion({
+        deliveryDetails: deliveryDetails
+      });
 
-    // Wait for state to update
-    await new Promise(resolve => setTimeout(resolve, 200));
-    
-    console.log('Navigation to payment method...');
-navigate('/dashboard/swap/payment-method');
-    
-  } catch (error) {
-    console.error('Error submitting form:', error);
-  } finally {
-    setIsSubmitting(false);
+      await new Promise(resolve => setTimeout(resolve, 200));
+      
+      console.log('Navigation to payment method...');
+      navigate('/dashboard/swap/payment-method');
+      
+    } catch (error) {
+      console.error('Error submitting form:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
   }
-}
-  // Check if all required fields are filled
+
   const isFormValid = formData.receiverName && formData.receiverPhone && formData.pickupLocation;
 
   return (
-    <div className='md:pt-8 pt-12 px-[2.5%] overflow-x-hidden relative'>
-      <div className='flex justify-between flex-col md:flex-row'>
-        <div>
-          <h2 className='text-[var(--primary-color)] text-4xl md:text-5xl font-bold'>Cash </h2>
-          <p className='text-gray-600 text-[.9rem] pt-4'>Input beneficiary details for your selected option</p>
+    <div className='md:pt-8 pt-12 px-4 sm:px-[2.5%] overflow-x-hidden w-full max-w-full relative'>
+      <div className='flex justify-between flex-col lg:flex-row gap-4 mb-6 lg:mb-0'>
+        <div className='flex-1'>
+          <h2 className='text-[var(--primary-color)] text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold'>
+            Cash
+          </h2>
+          <p className='text-gray-600 text-sm sm:text-base pt-4'>
+            Input beneficiary details for your selected option
+          </p>
         </div>
-        {/* receivers information card */}
-        <div className='bg-pink-50 md:w-[300px] w-[220px] font-[600] rounded p-2 md:text-sm text-xs absolute right-0 top-5'>
-          <p><span className='text-[var(--secondary-color)]'> Receivers will contact our agent to receive cash via: </span> hello@fastest.exchange <span className='text-[var(--secondary-color)]'>or Call:</span> +256780433930</p>
+        
+        {/* Receivers information card - FIXED */}
+        <div className='bg-pink-50 w-full max-w-full sm:max-w-[280px] lg:max-w-[300px] lg:absolute lg:right-0 lg:top-5 font-[600] rounded p-3 text-xs sm:text-sm'>
+          <p className='break-words'>
+            <span className='text-[var(--secondary-color)]'>
+              Receivers will contact our agent to receive cash via:{' '}
+            </span>
+            <span className='break-all'>hello@fastest.exchange</span>
+            <span className='text-[var(--secondary-color)]'> or Call: </span>
+            <span className='whitespace-nowrap'>+256780433930</span>
+          </p>
         </div>
       </div>
       
       <div>
-        <form onSubmit={handleSubmit} className='mt-6 mb-8 w-sm flex flex-col gap-y-6 text-[var(--primary-color)] '>
+        <form onSubmit={handleSubmit} className='mt-6 mb-8 w-full max-w-full sm:max-w-md flex flex-col gap-y-6 text-[var(--primary-color)]'>
           <FormRow
             name="receiverName"
             value={formData.receiverName}
             onChange={handleChange}
             type='text'
-            labelText="Recipient’s Name"
+            labelText="Recipient's Name"
             formVariant='standard'
             placeholder="e.g John Doe"
             required
@@ -107,7 +112,7 @@ navigate('/dashboard/swap/payment-method');
             name="receiverPhone"
             value={formData.receiverPhone}
             onChange={handleChange}
-            labelText="Recipient’s Phone Number"
+            labelText="Recipient's Phone Number"
             type='tel'
             formVariant='standard'
             placeholder="e.g. +256780433930"
@@ -136,11 +141,14 @@ navigate('/dashboard/swap/payment-method');
             multiline
           />
 
-          <div className='md:w-[180px] w-[200px]'>
+          <div className='w-full max-w-[200px] sm:max-w-[180px]'>
             <Button
               label={isSubmitting ? 'Saving...' : 'Continue'}
               buttonVariant={isFormValid && !isSubmitting ? 'primary' : 'disabled'}
-              image={!isFormValid || isSubmitting ? <img src={disabledArrow} alt="arrow" className='w-8 h-8' /> : <ArrowUp />}
+              image={!isFormValid || isSubmitting ? 
+                <img src={disabledArrow} alt="arrow" className='w-8 h-8' /> : 
+                <ArrowUp />
+              }
               type="submit"
               disabled={!isFormValid || isSubmitting}
             />
