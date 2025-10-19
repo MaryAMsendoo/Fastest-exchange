@@ -99,7 +99,7 @@ export default function SignUpForm() {
           disabled={loading}
         />
 
-        <p className='text-[1.1rem]'>Already have account? <NavLink to='/login' className='text-[var(--secondary-color)]'>Login</NavLink> </p>
+        <p className='text-[1.1rem]'>Already have account? <NavLink to='/' className='text-[var(--secondary-color)]'>Login</NavLink> </p>
       </div>
     </form>
   );

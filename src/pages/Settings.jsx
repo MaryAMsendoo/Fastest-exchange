@@ -9,7 +9,7 @@ export default function Settings() {
   return (
     <div className='flex flex-col gap-8 text-[var(--primary-color)]'>
        <div>
-        <h2 className='text-5xl p-4 font-bold text-[var(--primary-color)]'>Settings</h2>
+        <h2 className='text-5xl pb-4 font-bold text-[var(--primary-color)]'>Settings</h2>
         <Profile />
        </div>
       <div className='flex flex-row gap-2'>

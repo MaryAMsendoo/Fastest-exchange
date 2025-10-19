@@ -86,9 +86,9 @@ const Header = () => {
             Hi {getUserDisplayName()}
           </span>
           <div className="flex flex-row gap-2">
-            <span className="text-sm text-gray-500">{currentDateTime.date}</span>
-            <span className="text-sm text-gray-500 font-[600]">{currentDateTime.time}</span>
-          </div>
+  <span className="text-sm text-gray-500 whitespace-nowrap">{currentDateTime.date}</span>
+  <span className="text-sm text-gray-500 font-[600] whitespace-nowrap">{currentDateTime.time}</span>
+</div>
 
           {/* Breadcrumb */}
           {showBreadcrumb && (

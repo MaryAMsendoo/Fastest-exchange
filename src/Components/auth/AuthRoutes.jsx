@@ -10,7 +10,8 @@ export default function AuthRoutes() {
   return (
     <Routes>
       {/* Sign Up routes */}
-      <Route path='/' element={<SignUp />} />
+            <Route path='/' element={<Login />} />
+      <Route path='/sign-up' element={<SignUp />} />
       <Route path='/confirm-email' element={<CheckYourMail />} />
       <Route path='/create-password' element={<CreatePassword />} />
       <Route path='/complete-signup' element={<CompleteSignup />} />
