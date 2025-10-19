@@ -104,7 +104,11 @@ const Header = () => {
                   <span key={path} className="flex font-[500] text-[1rem] items-center space-x-2">
                     {idx > 0 && <span className="text-gray-400">{">"}</span>}
                     {isLast ? (
+<<<<<<< HEAD
                       <span className="text-[#002455] font-[500]">
+=======
+                      <span className="text-[var(--primary-color)] font-[600]">
+>>>>>>> de6ae809aa29517406dfce610af83c917b78b183
                         {label}
                       </span>
                     ) : (

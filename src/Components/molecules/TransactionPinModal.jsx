@@ -14,6 +14,7 @@ export default function TransactionPinModal({
     const [errorMessage, setErrorMessage] = useState('');
     const pinRef = useRef(null);
     const isPinComplete = pinInput.length === 4;
+    const isContinueDisabled = loading || !isPinComplete;
 
     // Focus pin input on mount
     useEffect(() => {
@@ -80,9 +81,10 @@ export default function TransactionPinModal({
                 <div className='flex gap-3'>
                     <Button 
                         label={loading ? 'Verifying...' : 'Continue'} 
-                        image={!loading && <ArrowUp />}
+                        image={!isContinueDisabled && <ArrowUp />}
                         onClick={handleContinue}
-                        disabled={!isPinComplete || loading}
+                        disabled={isContinueDisabled}
+                        buttonVariant={isContinueDisabled ? 'disabled' : 'primary'}
                         loading={loading}
                         className="flex-1"
                     />

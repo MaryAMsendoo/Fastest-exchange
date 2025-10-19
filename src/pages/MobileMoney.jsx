@@ -108,11 +108,11 @@ const MobileMoney = () => {
 
   return (
     <div className='md:pt-8 px-[2.5%] pt-12 overflow-x-hidden'>
-      <h2 className='text-[var(--primary-color)] md:text-5xl text-4xl font-bold'>Mobile Money</h2>
+      <h2 className='text-[var(--primary-color)] md:text-5xl md:pt-1 pt-4 text-4xl font-bold'>Mobile Money</h2>
       <p className='text-gray-600 text-[.9rem] pt-4'>Input beneficiary details for your selected option</p>
 
       <div>
-        <form onSubmit={handleSubmit} className='mt-6 mb-8 flex flex-col gap-y-6 text-[var(--primary-color)]'>
+        <form onSubmit={handleSubmit} className='mt-6 mb-8 flex flex-col w-full gap-y-6 text-[var(--primary-color)]'>
           {/* Network Selection Tabs */}
           <div className='my-8 border-b border-gray-400 w-[70%] flex flex-col md:flex-row gap-5 text-sm font-[600] text-gray-600'>
             <div
@@ -147,7 +147,7 @@ const MobileMoney = () => {
           </div>
 
           {/* Form Fields */}
-          <div className='w-sm'>
+<div className='w-full max-w-full sm:max-w-md'>
             <FormRow
               name="number"
               value={formData.number}
@@ -160,7 +160,7 @@ const MobileMoney = () => {
             />
           </div>
 
-          <div className='w-sm'>
+<div className='w-full max-w-full sm:max-w-md'>
             <FormRow
               name="name"
               value={formData.name}
@@ -173,7 +173,7 @@ const MobileMoney = () => {
             />
           </div>
 
-          <div className='w-sm'>
+<div className='w-full max-w-full sm:max-w-md'>
             <FormRow
               name="narration"
               value={formData.narration}

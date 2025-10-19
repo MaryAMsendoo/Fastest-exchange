@@ -48,6 +48,25 @@ const buildBankCodeMap = (banksData) => {
   return map;
 };
 
+const formatAmount = (amount) => {
+  if (amount === null || amount === undefined) {
+    return 'N/A';
+  }
+
+  const numericAmount = typeof amount === 'number'
+    ? amount
+    : Number.parseFloat(String(amount).replace(/,/g, ''));
+
+  if (!Number.isFinite(numericAmount)) {
+    return 'N/A';
+  }
+
+  return new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format(numericAmount);
+};
+
 export default function Receipt() {
   const { conversion } = useSwap();
   const navigate = useNavigate();
@@ -199,7 +218,7 @@ export default function Receipt() {
           <div className='flex items-center justify-between gap-4 rounded-2xl border border-[#dbe3fa] bg-[#f4f6ff] px-5 py-4'>
             <div>
               <p className='text-xs uppercase tracking-[0.28em] text-[#6c7aa6]'>You are Sending</p>
-              <p className='text-xl font-semibold text-[#002861] mt-1'>{amountSending} {sendingCurrency}</p>
+              <p className='text-xl font-semibold text-[#002861] mt-1'>{formatAmount(amountSending)} {sendingCurrency}</p>
             </div>
             <div className='flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-md shadow-[#b4c3eb]/40'>
               <SendIcon size={20} className='text-[#D61F7E]' />
@@ -209,7 +228,7 @@ export default function Receipt() {
           <div className='flex items-center justify-between gap-4 rounded-2xl border border-[#dbe3fa] bg-[#f4f6ff] px-5 py-4'>
             <div>
               <p className='text-xs uppercase tracking-[0.28em] text-[#6c7aa6]'>They will Receive</p>
-              <p className='text-xl font-semibold text-[#002861] mt-1'>{amountReceiving} {receivingCurrency}</p>
+              <p className='text-xl font-semibold text-[#002861] mt-1'>{formatAmount(amountReceiving)} {receivingCurrency}</p>
             </div>
             <div className='flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-md shadow-[#b4c3eb]/40'>
               <SendIcon size={20} className='text-[#2BA8FF]' />

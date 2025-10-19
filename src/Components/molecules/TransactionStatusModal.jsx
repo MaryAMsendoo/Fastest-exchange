@@ -1,21 +1,21 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import avatar from "../../assets/avater.png";
 import exchangeSymbol from "../../assets/exchangesymbol.png";
+import fastestLogo from "../../assets/svg/logo.svg";
+import { getCurrencyIcon } from "../../utils/currencyIcons";
 import { useSwap } from '../../context/SwapContext';
-
-// Add the formatting function here
-const formatAmount = (amount, decimals = 2) => {
-  if (amount === null || amount === undefined || amount === '') return '0.00';
-  
-  const numAmount = typeof amount === 'string' ? parseFloat(amount) : amount;
-  
-  if (isNaN(numAmount)) return '0.00';
-  
-  return new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  }).format(numAmount);
-};
+import {
+    formatAmount,
+    formatDateTime,
+    formatStatus,
+    sanitizeValue,
+    buildCurrencyBadge,
+    buildReceiptInnerMarkup,
+    buildReceiptHtmlDocument,
+    buildReceiptPlainText,
+    shareReceiptContent,
+    buildReceiptFilenamePrefix,
+} from '../../utils/receiptShare';
 
 // Progress Bar Component (extracted for reusability)
 const TransactionProgressBar = ({ currentStep = 1, steps = 3, stepLabels }) => {
@@ -75,7 +75,7 @@ const TransactionProgressBar = ({ currentStep = 1, steps = 3, stepLabels }) => {
                         </span>
                     ))}
                 </div>
-               
+
             </div>
 
         </div>
@@ -96,6 +96,8 @@ export default function TransactionStatusModal({
 
     const [estimatedCompletion, setEstimatedCompletion] = useState('');
     const [isSuccess, setIsSuccess] = useState(false);
+    const [isSharing, setIsSharing] = useState(false);
+    const [shareFeedback, setShareFeedback] = useState(null);
 
     // Calculate estimated completion time
     useEffect(() => {
@@ -117,20 +119,206 @@ export default function TransactionStatusModal({
     }, [currentStep, loading, rateError, onClose, autoCloseDelay]);
 
     // Use conversion data from SwapContext instead of old transaction data
+    const deliveryDetails = conversion?.deliveryDetails || {};
     const amountSending = conversion?.amountSent || 'N/A';
     const amountReceiving = conversion?.amountReceived || 'N/A';
     const sendingCurrency = conversion?.currencyFrom || '';
     const receivingCurrency = conversion?.currencyTo || '';
+    const deliveryMethod = conversion?.deliveryMethod;
+    const paymentMethod = conversion?.paymentMethod || 'N/A';
 
     // Use transaction ID from conversion if available
     const transactionStatus = conversion?.transactionStatus || 'pending';
+    const transactionId = conversion?.transactionId || 'Pending';
+    const createdAt = conversion?.createdAt;
 
-    const stepLabels = [<div className='flex flex-col'><span className='text-left font-[900]'>Processing</span> <span className='text-gray-500 text-left text-[.9rem]'>Payment Received and Processing</span></div>, 'At Recipients Bank', 'Paid'];
+    const trackerStepLabels = [
+        <div className='flex flex-col'><span className='text-left font-[900]'>Processing</span> <span className='text-gray-500 text-left text-[.9rem]'>Payment Received and Processing</span></div>,
+        'At Recipients Bank',
+        'Paid'
+    ];
+
+    const plainStepLabels = [
+        'Processing - Payment received and in progress',
+        'At recipient bank',
+        'Paid'
+    ];
 
     // Determine current step based on transaction status if not explicitly provided
     const resolvedCurrentStep = currentStep ||
         (transactionStatus === 'completed' ? 3 :
             transactionStatus === 'processing' ? 2 : 1);
+
+    const deliveryFields = useMemo(() => {
+        const details = deliveryDetails || {};
+        const networkMap = {
+            mtn: 'MTN Mobile Money',
+            airtel: 'Airtel Money'
+        };
+
+        switch (deliveryMethod) {
+            case 'bank-transfer':
+                return [
+                    {
+                        label: `Receiver ${receivingCurrency} Account Name`,
+                        value: details.accountName || 'N/A'
+                    },
+                    {
+                        label: `Receiver ${receivingCurrency} Account Number`,
+                        value: details.accountNumber || 'N/A'
+                    },
+                    {
+                        label: `Receiver ${receivingCurrency} Bank`,
+                        value: details.bankName || details.bank || 'N/A'
+                    },
+                    {
+                        label: 'Narration',
+                        value: details.narration || 'No narration'
+                    }
+                ];
+            case 'mobile-money':
+                return [
+                    {
+                        label: `Receiver ${receivingCurrency} Name`,
+                        value: details.name || 'N/A'
+                    },
+                    {
+                        label: `Receiver ${receivingCurrency} Number`,
+                        value: details.number || 'N/A'
+                    },
+                    {
+                        label: `Receiver ${receivingCurrency} Network`,
+                        value: networkMap[details.network] || details.network || 'N/A'
+                    },
+                    {
+                        label: 'Narration',
+                        value: details.narration || 'No narration'
+                    }
+                ];
+            case 'cash':
+                return [
+                    {
+                        label: 'Pickup location',
+                        value: details.location || 'N/A'
+                    },
+                    {
+                        label: 'Recipient name',
+                        value: details.recipientName || 'N/A'
+                    },
+                    {
+                        label: 'Recipient phone number',
+                        value: details.recipientPhone || 'N/A'
+                    },
+                    {
+                        label: 'Narration',
+                        value: details.additionalInfo || 'No additional info'
+                    }
+                ];
+            default:
+                return [
+                    {
+                        label: 'Delivery details',
+                        value: 'Not provided'
+                    }
+                ];
+        }
+    }, [deliveryDetails, deliveryMethod, receivingCurrency]);
+
+    const sendingCurrencyIcon = useMemo(
+        () => getCurrencyIcon(sendingCurrency),
+        [sendingCurrency]
+    );
+
+    const receivingCurrencyIcon = useMemo(
+        () => getCurrencyIcon(receivingCurrency),
+        [receivingCurrency]
+    );
+
+    const handleShareClick = async () => {
+        const shareTimestamp = new Date();
+
+        const statusLabel = formatStatus(transactionStatus);
+        const currentStepLabel = plainStepLabels[resolvedCurrentStep - 1] || plainStepLabels[0];
+        const createdAtValue = formatDateTime(createdAt);
+        const shareTimestampValue = formatDateTime(shareTimestamp);
+
+        const sendingBadge = buildCurrencyBadge(sendingCurrency, sendingCurrencyIcon);
+        const receivingBadge = buildCurrencyBadge(receivingCurrency, receivingCurrencyIcon);
+
+        const deliveryRowsMarkup = deliveryFields
+            .map((field) => `
+                <div class="info-row">
+                    <span class="info-label">${sanitizeValue(field.label)}</span>
+                    <span class="info-value">${sanitizeValue(field.value)}</span>
+                </div>
+            `)
+            .join('');
+
+        const amountSentValue = `${formatAmount(amountSending)} ${sanitizeValue(sendingCurrency)}`;
+        const amountReceivedValue = `${formatAmount(amountReceiving)} ${sanitizeValue(receivingCurrency)}`;
+        const totalDebitedValue = `${formatAmount(conversion?.totalAmount || amountSending)} ${sanitizeValue(sendingCurrency)}`;
+        const exchangeRateValue = formatAmount(conversion?.rate || 0, 4);
+        const feesValue = formatAmount(conversion?.fees || 0);
+
+        const receiptInnerMarkup = buildReceiptInnerMarkup({
+            brandLogo: fastestLogo,
+            transactionIdValue: transactionId,
+            statusLabel,
+            currentStepLabel,
+            createdAtValue,
+            sendingBadge,
+            receivingBadge,
+            amountSendingValue: amountSentValue,
+            amountReceivingValue: amountReceivedValue,
+            exchangeRateValue,
+            feesValue,
+            totalDebitedValue,
+            paymentMethodValue: paymentMethod,
+            estimatedCompletionValue: estimatedCompletion,
+            deliveryRowsMarkup,
+            shareTimestampValue,
+        });
+
+        const receiptHtmlDocument = buildReceiptHtmlDocument(receiptInnerMarkup);
+        const receiptPlainText = buildReceiptPlainText({
+            transactionIdValue: transactionId,
+            statusLabel,
+            currentStepLabel,
+            createdAtValue,
+            amountSendingValue: amountSentValue,
+            amountReceivingValue: amountReceivedValue,
+            exchangeRateValue,
+            feesValue,
+            totalDebitedValue,
+            paymentMethodValue: paymentMethod,
+            estimatedCompletionValue: estimatedCompletion,
+            deliveryFieldsData: deliveryFields,
+            shareTimestampValue,
+        });
+
+        setShareFeedback(null);
+        setIsSharing(true);
+
+        try {
+            const filenamePrefix = buildReceiptFilenamePrefix(transactionId);
+            const result = await shareReceiptContent({
+                receiptInnerMarkup,
+                receiptHtmlDocument,
+                receiptPlainText,
+                shareTimestampValue,
+                onShare,
+                filenamePrefix,
+                shareTitle: 'Fastest Exchange Receipt',
+                shareText: 'Transaction receipt from Fastest Exchange.',
+            });
+
+            if (result) {
+                setShareFeedback(result);
+            }
+        } finally {
+            setIsSharing(false);
+        }
+    };
 
     return (
         <div className='fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4'>
@@ -195,7 +383,7 @@ export default function TransactionStatusModal({
                         <TransactionProgressBar
                             currentStep={resolvedCurrentStep}
                             steps={3}
-                            stepLabels={stepLabels}
+                            stepLabels={trackerStepLabels}
                         />
 
                         {/* Loading indicator */}
@@ -208,30 +396,36 @@ export default function TransactionStatusModal({
                         )}
 
                         {/* Action Buttons */}
-                        <div className='flex items-center justify-center gap-3 mt-6'>
-                           <div>
-                             <button
+                        <div className='flex flex-wrap items-center justify-center gap-3 mt-6'>
+                            <button
                                 onClick={onClose}
-                                className='flex-1 px-6 bg-[var(--primary-color)] block-inline text-[#2AD5FF] py-3 rounded-lg font-[500] hover:bg-opacity-90 transition-all duration-200'
+                                className='flex items-center justify-center px-6 bg-[var(--primary-color)] text-[#2AD5FF] py-3 rounded-lg font-[500] hover:bg-opacity-90 transition-all duration-200 min-w-[200px]'
                             >
                                 {isSuccess ? 'Done' : 'Go to Transactions'}
                             </button>
-                           </div>
 
-                            {isSuccess && (
-                                <div>
-                                <button
-                                    onClick={onShare}
-                                    className='w-12 h-12 bg-pink-500 text-white block-inline px-2 rounded-lg flex items-center justify-center hover:bg-pink-600 transition-colors'
-                                    title="Share transaction"
-                                >
-                                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                                        <path d="M15 8a3 3 0 10-2.977-2.63l-4.94 2.47a3 3 0 100 4.319l4.94 2.47a3 3 0 10.895-1.789l-4.94-2.47a3.027 3.027 0 000-.74l4.94-2.47C13.456 7.68 14.19 8 15 8z" />
-                                    </svg>
-                                </button>
-                                </div>
-                            )}
+                            {/* <button
+                                onClick={handleShareClick}
+                                disabled={isSharing}
+                                aria-label="Share receipt"
+                                aria-busy={isSharing}
+                                className='flex items-center justify-center w-[42px] h-[40px] rounded-lg bg-[#D61F7E] text-white transition-colors hover:bg-[#c01873] disabled:opacity-60 disabled:cursor-not-allowed'
+                                title="Share receipt"
+                            >
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M17 22C16.1667 22 15.4583 21.7083 14.875 21.125C14.2917 20.5417 14 19.8333 14 19C14 18.9 14.025 18.6667 14.075 18.3L7.05 14.2C6.78333 14.45 6.475 14.646 6.125 14.788C5.775 14.93 5.4 15.0007 5 15C4.16667 15 3.45833 14.7083 2.875 14.125C2.29167 13.5417 2 12.8333 2 12C2 11.1667 2.29167 10.4583 2.875 9.875C3.45833 9.29167 4.16667 9 5 9C5.4 9 5.775 9.071 6.125 9.213C6.475 9.355 6.78333 9.55067 7.05 9.8L14.075 5.7C14.0417 5.58333 14.021 5.471 14.013 5.363C14.005 5.255 14.0007 5.134 14 5C14 4.16667 14.2917 3.45833 14.875 2.875C15.4583 2.29167 16.1667 2 17 2C17.8333 2 18.5417 2.29167 19.125 2.875C19.7083 3.45833 20 4.16667 20 5C20 5.83333 19.7083 6.54167 19.125 7.125C18.5417 7.70833 17.8333 8 17 8C16.6 8 16.225 7.929 15.875 7.787C15.525 7.645 15.2167 7.44933 14.95 7.2L7.925 11.3C7.95833 11.4167 7.97933 11.5293 7.988 11.638C7.99667 11.7467 8.00067 11.8673 8 12C7.99933 12.1327 7.99533 12.2537 7.988 12.363C7.98067 12.4723 7.95967 12.5847 7.925 12.7L14.95 16.8C15.2167 16.55 15.525 16.3543 15.875 16.213C16.225 16.0717 16.6 16.0007 17 16C17.8333 16 18.5417 16.2917 19.125 16.875C19.7083 17.4583 20 18.1667 20 19C20 19.8333 19.7083 20.5417 19.125 21.125C18.5417 21.7083 17.8333 22 17 22Z" fill="white" />
+                                </svg>
+                                {isSharing ? (
+                                    <span className='sr-only'>Preparing receipt...</span>
+                                ) : null}
+                            </button> */}
                         </div>
+
+                        {shareFeedback?.message && (
+                            <p className={`text-sm text-center mt-3 ${shareFeedback.type === 'error' ? 'text-red-500' : 'text-gray-600'}`}>
+                                {shareFeedback.message}
+                            </p>
+                        )}
                     </div>
                 </div>
             </div>
