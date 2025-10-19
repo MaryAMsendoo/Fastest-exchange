@@ -92,7 +92,7 @@ const Header = () => {
 
           {/* Breadcrumb */}
           {showBreadcrumb && (
-            <div className="flex hidden md:block items-center flex-wrap space-x-2 text-sm mt-1">
+            <div className="flex items-center flex-wrap space-x-2 text-sm mt-1">
               {pathSegments.map((segment, idx) => {
                 const path = "/" + pathSegments.slice(0, idx + 1).join("/");
                 const label =
