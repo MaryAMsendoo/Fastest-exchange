@@ -987,292 +987,361 @@ export default function TransactionHistory() {
   const showLoader = loading;
   
   return (
-    <div className="bg-white p-12 rounded-lg">
-      {showLoader && <Loader />}
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-        <h2 className="text-4xl font-bold text-[var(--primary-color)]">
-          Transaction History
-        </h2>
-        <div className="relative group">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 transition-transform duration-200 group-focus-within:scale-110" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(event) => setSearchTerm(event.target.value)}
-            placeholder="Search transactions"
-            className="pl-11 pr-4 py-2 border border-gray-200 rounded-md text-sm text-gray-700 min-w-[320px] md:min-w-[380px] transition-all duration-200 transform focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)] focus:border-transparent focus:shadow-lg focus:-translate-y-0.5 focus:scale-[1.02]"
-          />
-        </div>
-      </div>
-      {/* Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-6 border-b border-gray-300 pb-3">
-        <div className="relative flex gap-8 text-sm pb-3">
-          <span
-            className="pointer-events-none absolute bottom-0 h-1 rounded-full bg-[#e53e3e] transition-all duration-300 ease-out"
-            style={{
-              width: indicatorStyle.width,
-              transform: `translateX(${indicatorStyle.left}px)`,
-              opacity: indicatorStyle.width ? 1 : 0,
-            }}
-          />
-          {TABS.map((tab, index) => (
-            <button
-              key={tab}
-              type="button"
-              ref={(element) => {
-                tabRefs.current[index] = element;
-              }}
-              onClick={() => handleTabChange(tab)}
-              className={`relative px-4 pb-3 text-sm font-medium transition-colors duration-200 ${
-                activeTab === tab
-                  ? "text-[#1a365d]"
-                  : "text-gray-500 hover:text-[#1a365d]"
-              }`}
-              aria-pressed={activeTab === tab}
-            >
-              {tab}
-            </button>
-          ))}
-        </div>
-
-        <NavLink to="download">
-          <button className="bg-[var(--primary-color)] cursor-pointer text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-[#2d4a6b] transition-colors">
-            <Download className="w-4 h-4" />
-            Download Statement
-          </button>
-        </NavLink>
-      </div>
-      {/* Show filtered results count */}
-      {activeTab !== "All" && (
-        <div className="mb-4 text-sm text-gray-600">
-          Showing {filteredTransactions.length} {activeTab.toLowerCase()}{" "}
-          transactions
-        </div>
-      )}
-      {error && (
-        <div className="mb-4 text-sm text-red-600">
-          Error loading transactions: {error}
-        </div>
-      )}
-      {/* loading and error states  -- precious  */}
-      {/* if (loading) return <p>Loading transactions...</p>; if (error) return{" "}
-      <p className="text-red-600">Error: {error}</p>;
-       */}
-      {/* Table */}
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className={`border-b border-gray-200`}>
-              {/* <th className="text-left py-3 px-2 font-medium text-gray-700">
-                <input
-                  type="checkbox"
-                  checked={allCurrentSelected}
-                  onChange={(e) => handleSelectAll(e.target.checked)}
-                  className="rounded border-gray-300"
-                />
-              </th> */}
-              <th className="text-left py-3 px-4 font-[600] text-black-700">
-                Type
-              </th>
-              <th className="text-left py-3 px-4 font-[600] text-black-700">
-                Sender
-              </th>
-              <th className="text-left py-3 px-4 font-[600] text-black-700">
-                Amount Sent
-              </th>
-              <th className="text-left py-3 px-4 font-[600] text-black-700">
-                Beneficiary
-              </th>
-              <th className="text-left py-3 px-4 font-[600] text-black-700">
-                Amount Received
-              </th>
-              <th className="text-left py-3 px-4 font-[600] text-black-700">
-                Date
-              </th>
-              <th className="text-left py-3 px-4 font-[600] text-black-700">
-                Status
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {showEmptyState ? (
-              <tr>
-                <td colSpan={7} className="py-12 px-4 text-center text-gray-500">
-                  <div className="flex flex-col items-center gap-3">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-400">
-                      <Search className="w-6 h-6" />
-                    </div>
-                    <p className="text-base font-medium">No transactions found</p>
-                    <p className="text-sm text-gray-400 max-w-xs">
-                      Try adjusting your search or switching tabs to see more transactions.
-                    </p>
-                    {isFilteredView && (
-                      <button
-                        onClick={() => {
-                          setSearchTerm('');
-                          setActiveTab('All');
-                        }}
-                        className="mt-2 px-4 py-1.5 text-sm font-medium text-[var(--primary-color)] border border-[var(--primary-color)] rounded-md transition duration-200 transform hover:bg-[var(--primary-color)] hover:text-white hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--primary-color)] active:scale-95"
-                      >
-                        Reset filters
-                      </button>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            ) : (
-              pagination.currentData.map((transaction, index) => (
-                <tr
-                  key={transaction.id}
-                  className={`${
-                    index % 2 === 0 ? "bg-white" : "bg-gray-50"
-                  } border-b border-gray-100 hover:bg-gray-50 cursor-pointer focus-within:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-color)] focus-visible:ring-offset-2`}
-                  onClick={() => openTransactionDetails(transaction)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault();
-                      openTransactionDetails(transaction);
-                    }
-                  }}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`View details for ${transaction.reason}`}
-                >
-                  {/* <td className="py-2 px-2">
-                    <input
-                      type="checkbox"
-                      checked={selectedTransactions.has(transaction.id)}
-                      onChange={(e) =>
-                        handleSelectTransaction(transaction.id, e.target.checked)
-                      }
-                      className="rounded border-gray-300"
-                    />
-                  </td> */}
-                  <td className="py-2 px-8 text-black-400">
-                    {transaction.reason}
-                  </td>
-                  <td className="py-2 px-4">
-                    <div className="flex items-center">
-                      <CountryFlag country={transaction.country} />
-                      <span className="text-black-400">
-                        {transaction.sender}
-                      </span>
-                    </div>
-                  </td>
-                  <td className="py-2 px-4 text-black-400">
-                    {transaction.currency_from ? `${transaction.currency_from} ` : ''}
-                    {transaction.amount}
-                  </td>
-                  <td className="py-2 px-4">
-                    <div className="flex items-center">
-                      <CountryFlag country={transaction.countryReceived} />
-                      <span className="text-black-400">
-                        {transaction.beneficiary}
-                      </span>
-                    </div>
-                  </td>
-                  <td className="py-2 px-4 text-black-400">
-                    {transaction.currency_to ? `${transaction.currency_to} ` : ''}
-                    {transaction.amountReceived}
-                  </td>
-                  <td className="py-2 px-4 text-black-400">{transaction.date}</td>
-                  <td className="py-2 px-4">
-                    <StatusBadge status={transaction.status} intent={transaction.statusGroup} />
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-      {/* Pagination -mary own */}
-      {/* <div className="flex items-center justify-between mt-6">
-        <div className="text-sm text-gray-600">
-          Page {pagination.currentPage} of {pagination.totalPages}
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            onClick={pagination.prevPage}
-            disabled={!pagination.hasPrev}
-            className={`p-2 rounded border ${
-              pagination.hasPrev
-                ? "bg-white hover:bg-gray-50 border-gray-300 text-gray-700"
-                : "bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed"
-            }`}
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-
-          <button
-            onClick={pagination.nextPage}
-            disabled={!pagination.hasNext}
-            className={`p-2 rounded border ${
-              pagination.hasNext
-                ? "bg-white hover:bg-gray-50 border-gray-300 text-gray-700"
-                : "bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed"
-            }`}
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
-      </div> */}
-
-      {/* Pagination - Displaying clickable page numbers */}
-      {/* Pagination - Displaying clickable page numbers */}
-      <div className="flex items-center justify-between mt-6">
-        {/* Page indicator */}
-        <div className="text-sm text-gray-600">
-          Page {pagination.currentPage} of {pagination.totalPages}
-        </div>
-
-        <div className="flex items-center gap-2">
-          {/* Left arrow */}
-          <button
-            onClick={() => pagination.goToPage(1)}
-            className="p-2 text-gray-500"
-          >
-            &laquo;
-          </button>
-
-          {/* Page numbers */}
-          {[...Array(Math.min(pagination.totalPages, 5))].map((_, i) => {
-            const pageNumber = pagination.currentPage + i;
-            if (pageNumber <= pagination.totalPages) {
-              return (
-                <button
-                  key={pageNumber}
-                  onClick={() => pagination.goToPage(pageNumber)}
-                  className={`p-2 text-sm ${
-                    pagination.currentPage === pageNumber
-                      ? "text-gray-800"
-                      : "text-gray-600"
-                  }`}
-                >
-                  {pageNumber}
-                </button>
-              );
-            }
-          })}
-
-          {/* Right arrow */}
-          <button
-            onClick={() => pagination.goToPage(pagination.currentPage + 5)}
-            className="p-2 text-gray-500"
-          >
-            &raquo;
-          </button>
-        </div>
-      </div>
-
-      <Outlet />
-      {detailModalTransaction && (
-        <TransactionDetailsModal
-          transaction={detailModalTransaction}
-          onClose={() => setDetailModalTransaction(null)}
-        />
-      )}
+    <div className="bg-white p-4 sm:p-6 md:p-8 lg:p-12 rounded-lg">
+  {showLoader && <Loader />}
+  
+  {/* Header */}
+  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+    <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold md:pt-6 pt-8 text-[var(--primary-color)]">
+      Transaction History
+    </h2>
+    <div className="relative group w-full sm:w-auto">
+      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 transition-transform duration-200 group-focus-within:scale-110" />
+      <input
+        type="text"
+        value={searchTerm}
+        onChange={(event) => setSearchTerm(event.target.value)}
+        placeholder="Search transactions"
+        className="w-full sm:min-w-[280px] md:min-w-[320px] lg:min-w-[380px] pl-11 pr-4 py-2 border border-gray-200 rounded-md text-sm text-gray-700 transition-all duration-200 transform focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)] focus:border-transparent focus:shadow-lg focus:-translate-y-0.5 focus:scale-[1.02]"
+      />
     </div>
+  </div>
+
+  {/* Tabs and Download Button */}
+  <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6 border-b border-gray-300 pb-3">
+    {/* Tabs */}
+    <div className="relative overflow-x-auto">
+      <div className="flex gap-4 sm:gap-6 lg:gap-8 text-sm pb-3 min-w-max">
+        <span
+          className="pointer-events-none absolute bottom-0 h-1 rounded-full bg-[#e53e3e] transition-all duration-300 ease-out"
+          style={{
+            width: indicatorStyle.width,
+            transform: `translateX(${indicatorStyle.left}px)`,
+            opacity: indicatorStyle.width ? 1 : 0,
+          }}
+        />
+        {TABS.map((tab, index) => (
+          <button
+            key={tab}
+            type="button"
+            ref={(element) => {
+              tabRefs.current[index] = element;
+            }}
+            onClick={() => handleTabChange(tab)}
+            className={`relative px-2 sm:px-4 pb-3 text-sm font-medium transition-colors duration-200 whitespace-nowrap ${
+              activeTab === tab
+                ? "text-[#1a365d]"
+                : "text-gray-500 hover:text-[#1a365d]"
+            }`}
+            aria-pressed={activeTab === tab}
+          >
+            {tab}
+          </button>
+        ))}
+      </div>
+    </div>
+
+    {/* Download Button */}
+    <NavLink to="download" className="w-full lg:w-auto">
+      <button className="w-full lg:w-auto bg-[var(--primary-color)] cursor-pointer text-white px-4 py-2 rounded-lg flex items-center justify-center gap-2 hover:bg-[#2d4a6b] transition-colors whitespace-nowrap">
+        <Download className="w-4 h-4" />
+        <span className="hidden sm:inline">Download Statement</span>
+        <span className="sm:hidden">Download</span>
+      </button>
+    </NavLink>
+  </div>
+
+  {/* Show filtered results count */}
+  {activeTab !== "All" && (
+    <div className="mb-4 text-sm text-gray-600">
+      Showing {filteredTransactions.length} {activeTab.toLowerCase()}{" "}
+      {filteredTransactions.length === 1 ? "transaction" : "transactions"}
+    </div>
+  )}
+
+  {error && (
+    <div className="mb-4 p-3 text-sm text-red-600 bg-red-50 rounded-md border border-red-200">
+      Error loading transactions: {error}
+    </div>
+  )}
+
+  {/* Table - Desktop View */}
+  <div className="hidden lg:block overflow-x-auto">
+    <table className="w-full text-sm">
+      <thead>
+        <tr className="border-b border-gray-200">
+          <th className="text-left py-3 px-4 font-[600] text-black-700">Type</th>
+          <th className="text-left py-3 px-4 font-[600] text-black-700">Sender</th>
+          <th className="text-left py-3 px-4 font-[600] text-black-700">Amount Sent</th>
+          <th className="text-left py-3 px-4 font-[600] text-black-700">Beneficiary</th>
+          <th className="text-left py-3 px-4 font-[600] text-black-700">Amount Received</th>
+          <th className="text-left py-3 px-4 font-[600] text-black-700">Date</th>
+          <th className="text-left py-3 px-4 font-[600] text-black-700">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {showEmptyState ? (
+          <tr>
+            <td colSpan={7} className="py-12 px-4 text-center text-gray-500">
+              <div className="flex flex-col items-center gap-3">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-400">
+                  <Search className="w-6 h-6" />
+                </div>
+                <p className="text-base font-medium">No transactions found</p>
+                <p className="text-sm text-gray-400 max-w-xs">
+                  Try adjusting your search or switching tabs to see more transactions.
+                </p>
+                {isFilteredView && (
+                  <button
+                    onClick={() => {
+                      setSearchTerm('');
+                      setActiveTab('All');
+                    }}
+                    className="mt-2 px-4 py-1.5 text-sm font-medium text-[var(--primary-color)] border border-[var(--primary-color)] rounded-md transition duration-200 transform hover:bg-[var(--primary-color)] hover:text-white hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--primary-color)] active:scale-95"
+                  >
+                    Reset filters
+                  </button>
+                )}
+              </div>
+            </td>
+          </tr>
+        ) : (
+          pagination.currentData.map((transaction, index) => (
+            <tr
+              key={transaction.id}
+              className={`${
+                index % 2 === 0 ? "bg-white" : "bg-gray-50"
+              } border-b border-gray-100 hover:bg-gray-50 cursor-pointer transition-colors`}
+              onClick={() => openTransactionDetails(transaction)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  openTransactionDetails(transaction);
+                }
+              }}
+              role="button"
+              tabIndex={0}
+              aria-label={`View details for ${transaction.reason}`}
+            >
+              <td className="py-3 px-4 text-black-400">{transaction.reason}</td>
+              <td className="py-3 px-4">
+                <div className="flex items-center gap-2">
+                  <CountryFlag country={transaction.country} />
+                  <span className="text-black-400">{transaction.sender}</span>
+                </div>
+              </td>
+              <td className="py-3 px-4 text-black-400">
+                {transaction.currency_from && `${transaction.currency_from} `}
+                {transaction.amount}
+              </td>
+              <td className="py-3 px-4">
+                <div className="flex items-center gap-2">
+                  <CountryFlag country={transaction.countryReceived} />
+                  <span className="text-black-400">{transaction.beneficiary}</span>
+                </div>
+              </td>
+              <td className="py-3 px-4 text-black-400">
+                {transaction.currency_to && `${transaction.currency_to} `}
+                {transaction.amountReceived}
+              </td>
+              <td className="py-3 px-4 text-black-400 whitespace-nowrap">{transaction.date}</td>
+              <td className="py-3 px-4">
+                <StatusBadge status={transaction.status} intent={transaction.statusGroup} />
+              </td>
+            </tr>
+          ))
+        )}
+      </tbody>
+    </table>
+  </div>
+
+  {/* Mobile Card View */}
+  <div className="lg:hidden space-y-4">
+    {showEmptyState ? (
+      <div className="py-12 px-4 text-center text-gray-500">
+        <div className="flex flex-col items-center gap-3">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-400">
+            <Search className="w-6 h-6" />
+          </div>
+          <p className="text-base font-medium">No transactions found</p>
+          <p className="text-sm text-gray-400 max-w-xs">
+            Try adjusting your search or switching tabs to see more transactions.
+          </p>
+          {isFilteredView && (
+            <button
+              onClick={() => {
+                setSearchTerm('');
+                setActiveTab('All');
+              }}
+              className="mt-2 px-4 py-1.5 text-sm font-medium text-[var(--primary-color)] border border-[var(--primary-color)] rounded-md transition duration-200 transform hover:bg-[var(--primary-color)] hover:text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--primary-color)]"
+            >
+              Reset filters
+            </button>
+          )}
+        </div>
+      </div>
+    ) : (
+      pagination.currentData.map((transaction) => (
+        <div
+          key={transaction.id}
+          onClick={() => openTransactionDetails(transaction)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              openTransactionDetails(transaction);
+            }
+          }}
+          role="button"
+          tabIndex={0}
+          className="bg-white border-b border-gray-200 p-4 hover:shadow-md transition-shadow cursor-pointer"
+        >
+          <div className="flex justify-between items-start mb-3">
+            <div>
+              <p className="font-semibold text-gray-900">{transaction.reason}</p>
+              <p className="text-xs text-gray-500 mt-1">{transaction.date}</p>
+            </div>
+            <StatusBadge status={transaction.status} intent={transaction.statusGroup} />
+          </div>
+          
+          <div className="space-y-2 text-sm">
+            <div className="flex justify-between">
+              <span className="text-gray-600">From:</span>
+              <div className="flex items-center gap-1">
+                <CountryFlag country={transaction.country} />
+                <span className="font-medium">{transaction.sender}</span>
+              </div>
+            </div>
+            
+            <div className="flex justify-between">
+              <span className="text-gray-600">Amount Sent:</span>
+              <span className="font-medium">
+                {transaction.currency_from && `${transaction.currency_from} `}
+                {transaction.amount}
+              </span>
+            </div>
+            
+            <div className="flex justify-between">
+              <span className="text-gray-600">To:</span>
+              <div className="flex items-center gap-1">
+                <CountryFlag country={transaction.countryReceived} />
+                <span className="font-medium">{transaction.beneficiary}</span>
+              </div>
+            </div>
+            
+            <div className="flex justify-between">
+              <span className="text-gray-600">Amount Received:</span>
+              <span className="font-medium">
+                {transaction.currency_to && `${transaction.currency_to} `}
+                {transaction.amountReceived}
+              </span>
+            </div>
+          </div>
+        </div>
+      ))
+    )}
+  </div>
+
+  {/* Improved Pagination */}
+  {!showEmptyState && pagination.totalPages > 1 && (
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6">
+      {/* Page indicator */}
+      <div className="text-sm text-gray-600">
+        Page {pagination.currentPage} of {pagination.totalPages}
+      </div>
+
+      {/* Pagination controls */}
+      <div className="flex items-center gap-1 sm:gap-2">
+        {/* First page */}
+        <button
+          onClick={() => pagination.goToPage(1)}
+          disabled={pagination.currentPage === 1}
+          className={`p-2 text-sm ${
+            pagination.currentPage === 1
+              ? "text-gray-400 cursor-not-allowed"
+              : "text-gray-600 hover:text-gray-900"
+          }`}
+          aria-label="First page"
+        >
+          &laquo;
+        </button>
+
+        {/* Previous */}
+        <button
+          onClick={() => pagination.goToPage(pagination.currentPage - 1)}
+          disabled={pagination.currentPage === 1}
+          className={`p-2 text-sm ${
+            pagination.currentPage === 1
+              ? "text-gray-400 cursor-not-allowed"
+              : "text-gray-600 hover:text-gray-900"
+          }`}
+          aria-label="Previous page"
+        >
+          ‹
+        </button>
+
+        {/* Page numbers */}
+        {(() => {
+          const maxVisible = 5;
+          let startPage = Math.max(1, pagination.currentPage - Math.floor(maxVisible / 2));
+          let endPage = Math.min(pagination.totalPages, startPage + maxVisible - 1);
+          
+          if (endPage - startPage < maxVisible - 1) {
+            startPage = Math.max(1, endPage - maxVisible + 1);
+          }
+          
+          return Array.from({ length: endPage - startPage + 1 }, (_, i) => startPage + i).map((pageNumber) => (
+            <button
+              key={pageNumber}
+              onClick={() => pagination.goToPage(pageNumber)}
+              className={`px-3 py-1 text-sm rounded transition-colors ${
+                pagination.currentPage === pageNumber
+                  ? "bg-[var(--primary-color)] text-white font-semibold"
+                  : "text-gray-600 hover:bg-gray-100"
+              }`}
+            >
+              {pageNumber}
+            </button>
+          ));
+        })()}
+
+        {/* Next */}
+        <button
+          onClick={() => pagination.goToPage(pagination.currentPage + 1)}
+          disabled={pagination.currentPage === pagination.totalPages}
+          className={`p-2 text-sm ${
+            pagination.currentPage === pagination.totalPages
+              ? "text-gray-400 cursor-not-allowed"
+              : "text-gray-600 hover:text-gray-900"
+          }`}
+          aria-label="Next page"
+        >
+          ›
+        </button>
+
+        {/* Last page */}
+        <button
+          onClick={() => pagination.goToPage(pagination.totalPages)}
+          disabled={pagination.currentPage === pagination.totalPages}
+          className={`p-2 text-sm ${
+            pagination.currentPage === pagination.totalPages
+              ? "text-gray-400 cursor-not-allowed"
+              : "text-gray-600 hover:text-gray-900"
+          }`}
+          aria-label="Last page"
+        >
+          &raquo;
+        </button>
+      </div>
+    </div>
+  )}
+
+  <Outlet />
+  {detailModalTransaction && (
+    <TransactionDetailsModal
+      transaction={detailModalTransaction}
+      onClose={() => setDetailModalTransaction(null)}
+    />
+  )}
+</div>
   );
 }

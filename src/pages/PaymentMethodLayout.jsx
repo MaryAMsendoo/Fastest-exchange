@@ -88,7 +88,7 @@ export default function PaymentMethodLayout() {
   return (
     <div className='md:pt-0 pt-5 px-[2.5%]'>
       <div className=''>
-        <h2 className='text-[var(--primary-color)] md:text-5xl text-4xl font-bold pt-8'>
+        <h2 className='text-[var(--primary-color)] md:text-5xl text-4xl font-bold pt-12 md:pt-8'>
           {heading}
         </h2>
         <p className='text-gray-400 text-[1rem] pt-2 pb-3'>{message}</p>

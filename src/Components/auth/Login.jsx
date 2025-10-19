@@ -208,7 +208,7 @@ export default function Login() {
             />
 
             <p className='text-[1.1rem] mt-3'>
-              Don't have account? <NavLink to='/' className='text-[var(--secondary-color)]'>Sign Up</NavLink>
+              Don't have account? <NavLink to='/sign-up' className='text-[var(--secondary-color)]'>Sign Up</NavLink>
             </p>
           </div>
         </form>
