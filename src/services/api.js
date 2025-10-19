@@ -139,7 +139,7 @@ api.interceptors.response.use(
         const newAccess = res.data.access;
         TokenManager.setAccessToken(newAccess);
 
-        api.defaults.headers.Authorization = `Bearer ${newAccess}`;
+        api.defaults.headers.common.Authorization = `Bearer ${newAccess}`;
         processQueue(null, newAccess);
 
         return api(originalRequest);
@@ -156,9 +156,9 @@ api.interceptors.response.use(
         if (tokenInvalidDetail || tokenInvalidCode || tokenInvalidMessages) {
           TokenManager.clear();
           toastError('Session expired. Please log in again.');
-          window.location.href = '/login';
+          window.location.href = '/dashboard';
         }
-        
+
         return Promise.reject(err);
       } finally {
         isRefreshing = false;

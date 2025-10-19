@@ -1,51 +1,63 @@
 /** @format */
 
-// src/api/auth.js
 import axios from "axios";
 import api from "./api";
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL;
+const rawBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "";
+const sanitizedBaseUrl = rawBaseUrl.endsWith("/")
+  ? rawBaseUrl.slice(0, -1)
+  : rawBaseUrl;
 
-// const BASE_URL = 'http://server.fastest.exchange/api';
+// Dedicated client for endpoints that must work when the access token is expired
+const unauthenticatedClient = axios.create({
+  baseURL: sanitizedBaseUrl || undefined,
+  withCredentials: true,
+  headers: {
+    "Content-Type": "application/json",
+  },
+  timeout: 60000,
+});
 
 // AUTH ENDPOINTS
 export const refreshToken = (refreshToken) => {
-  return axios.post(`${BASE_URL}/token/refresh/`, { refresh: refreshToken });
+  const payload = refreshToken ? { refresh: refreshToken } : {};
+  return unauthenticatedClient.post("/token/refresh/", payload);
 };
 
 export const verifyToken = (token) => {
-  return axios.post(`${BASE_URL}/token/verify/`, { token });
+  return unauthenticatedClient.post("/token/verify/", { token });
 };
 
 export const blacklistToken = (refreshToken) => {
-  return axios.post(`${BASE_URL}/token/blacklist/`, { refresh: refreshToken });
+  const payload = refreshToken ? { refresh: refreshToken } : {};
+  return unauthenticatedClient.post("/token/blacklist/", payload);
 };
 
 export const emailCheck = (emailCheck) => {
-  return axios.post(`${BASE_URL}/auth/verify-email/`, { email: emailCheck });
+  return unauthenticatedClient.post("/auth/verify-email/", { email: emailCheck });
 };
 
 // USER ENDPOINTS
 
 // EXCHANGE ENDPOINTS
 export const getExchangeRates = (params = {}) =>
-  axios.get(`${BASE_URL}/api/exchange-rates/latest`, { params });
+  api.get("/api/exchange-rates/latest", { params });
 
 // TRANSACTION ENDPOINTS
 
 export const getTransactions = (params = {}) =>
-  api.get('/api/transactions/', { params });
+  api.get("/api/transactions/", { params });
 
 export const createTransaction = (transactionPayload) =>
-  api.post('/transactions/create/', transactionPayload);
+  api.post("/api/transactions/create/", transactionPayload);
 
 
 
 // Add other endpoints as needed
 export const signUp = (email) => {
-  return api.post('/auth/signup', { email });
+  return api.post("/auth/signup/", { email });
 };
 
 export const resendMail = (email) => {
-  return api.post('/auth/resend-mail', { email });
+  return api.post("/auth/resend-mail/", { email });
 };
