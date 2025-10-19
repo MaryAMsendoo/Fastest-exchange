@@ -11,7 +11,7 @@ const DeliveryMethod = () => {
   const countries = [
     { name: "Nigeria", flag: nigeria, currency: "NGN", description: "Only Bank Transfer" },
     { name: "Cameroon", flag: cameroom, currency: "XAF", description: "Only Mobile Transfer" },
-    { name: "Uganda", flag: ugx, currency: "UGX", description: "Bank Transfer, Mobile Money & Cash" },
+    { name: "Uganda", flag: ugx, currency: "UGX", description: "Mobile Money & Cash" },
   ]
 
   return (

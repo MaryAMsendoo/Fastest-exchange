@@ -71,7 +71,7 @@ export default function Cash() {
   const isFormValid = formData.receiverName && formData.receiverPhone && formData.pickupLocation;
 
   return (
-    <div className='md:pt-8 pt-12 px-4 sm:px-[2.5%] overflow-x-hidden w-full max-w-full relative'>
+    <div className='md:pt-10 pt-20 px-4 sm:px-[2.5%] overflow-x-hidden w-full max-w-full relative'>
       <div className='flex justify-between flex-col lg:flex-row gap-4 mb-6 lg:mb-0'>
         <div className='flex-1'>
           <h2 className='text-[var(--primary-color)] text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold'>

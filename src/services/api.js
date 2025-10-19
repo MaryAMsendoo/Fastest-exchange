@@ -146,23 +146,33 @@ api.interceptors.response.use(
       } catch (err) {
         console.error("Refresh token failed:", err);
         processQueue(err, null);
-        TokenManager.clear();
-        toastError('Session expired. Please log in again.');
-        window.location.href = "/login";
-        // return Promise.reject(err);
+
+        const errorData = err?.response?.data;
+        const tokenInvalidDetail = errorData?.detail === "Given token not valid for any token type";
+        const tokenInvalidCode = errorData?.code === "token_not_valid";
+        const tokenInvalidMessages = Array.isArray(errorData?.messages) &&
+          errorData.messages.some((messageObj) => messageObj?.message === "Token is invalid or expired");
+
+        if (tokenInvalidDetail || tokenInvalidCode || tokenInvalidMessages) {
+          TokenManager.clear();
+          toastError('Session expired. Please log in again.');
+          window.location.href = '/login';
+        }
+
+        return Promise.reject(err);
       } finally {
         isRefreshing = false;
       }
     }
 
     const status = error.response?.status;
-    if (status === 400) {
-      return Promise.reject(error);
-    }
 
     const message = error.response?.data?.message || "Something went wrong";
 
     switch (status) {
+      case 400:
+        toastError(error.response?.data?.error || message);
+        break;
       case 403:
         toastError(error.response?.data?.error || 'You do not have permission to perform this action.');
         break;

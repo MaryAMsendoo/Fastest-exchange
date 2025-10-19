@@ -132,15 +132,15 @@ export default function Receipt() {
       case 'bank-transfer':
         return [
           { 
-            label: `Receiver ${receivingCurrency} Account Name`, 
+            label: `Receiver Account Name`, 
             value: deliveryDetails.accountName || 'N/A' 
           },
           { 
-            label: `Receiver ${receivingCurrency} Account Number`, 
+            label: `Receiver Account Number`, 
             value: deliveryDetails.accountNumber || 'N/A' 
           },
           { 
-            label: `Receiver ${receivingCurrency} Bank`, 
+            label: `Receiver Bank`, 
             value: resolvedBankName 
           },
           { 
