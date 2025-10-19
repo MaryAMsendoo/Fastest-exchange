@@ -172,9 +172,11 @@ export default function TransferDetailsCard({
   const receiveCurrency = conversion.currencyTo;
   const [inputValue, setInputValue] = useState('');
   const [openDropdown, setOpenDropdown] = useState(null);
+  const [isSwapping, setIsSwapping] = useState(false);
   const initialQuoteRequested = useRef(false);
   const amountInputRef = useRef(null);
   const dropdownContainerRef = useRef(null);
+  const swapAnimationTimeoutRef = useRef(null);
   const lastSyncedValuesRef = useRef({
     amount: sendAmount,
     to: receiveCurrency
@@ -252,6 +254,13 @@ export default function TransferDetailsCard({
     };
   }, []);
 
+  useEffect(() => () => {
+    if (swapAnimationTimeoutRef.current) {
+      clearTimeout(swapAnimationTimeoutRef.current);
+      swapAnimationTimeoutRef.current = null;
+    }
+  }, []);
+
   // Initialize on component mount
   useEffect(() => {
     const init = async () => {
@@ -326,6 +335,14 @@ export default function TransferDetailsCard({
   // Handle currency swap
   const handleSwapCurrencies = () => {
     clearError();
+    setIsSwapping(true);
+    if (swapAnimationTimeoutRef.current) {
+      clearTimeout(swapAnimationTimeoutRef.current);
+    }
+    swapAnimationTimeoutRef.current = setTimeout(() => {
+      setIsSwapping(false);
+      swapAnimationTimeoutRef.current = null;
+    }, 600);
 
     const typedAmount = parseInputValue(inputValue);
     const nextSendAmount = conversion.amountReceived && conversion.amountReceived > 0
@@ -585,7 +602,11 @@ export default function TransferDetailsCard({
             className="w-20 h-20 flex items-center justify-center hover:rounded-full cursor-pointer hover:bg-gray-100 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
             title="Swap currencies"
           >
-            <img src={swapSymbol} alt="swap" className="w-10 h-32" />
+            <img
+              src={swapSymbol}
+              alt="swap"
+              className={`w-10 h-32 ${isSwapping ? 'spin-once' : ''}`}
+            />
           </button>
           <div className="text-sm text-gray-600">
             {/* {loading ? (
@@ -637,7 +658,7 @@ export default function TransferDetailsCard({
 
       </div>
 
-      <div className='md:w-[300px] sm:w-[250px] w-full mx-auto mb-2'>
+      <div className='md:w-[300px] sm:w-[250px] w-full mr-auto mb-2'>
         <Button
           onClick={handleContinue}
           label="Continue"
