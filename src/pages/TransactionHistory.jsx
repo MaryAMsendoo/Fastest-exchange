@@ -1452,186 +1452,253 @@ export default function TransactionHistory() {
   const showLoader = loading;
 
   return (
-    <div className="bg-white p-1 pt-12 md:p-8 lg:p-3 rounded-lg">
-      {showLoader && <Loader />}
-
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-        <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold md:pt-6 pt-8 text-[var(--primary-color)]">
-          Transaction History
-        </h2>
-        <div className="relative group w-full sm:w-auto">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 transition-transform duration-200 group-focus-within:scale-110" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(event) => setSearchTerm(event.target.value)}
-            placeholder="Search transactions"
-            className="w-full sm:min-w-[280px] md:min-w-[320px] lg:min-w-[380px] pl-11 pr-4 py-2 border border-gray-200 rounded-md text-sm text-gray-700 transition-all duration-200 transform focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)] focus:border-transparent focus:shadow-lg focus:-translate-y-0.5 focus:scale-[1.02]"
-          />
-        </div>
-      </div>
-
-      {/* Tabs and Download Button */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6 md:border-b border-gray-300 pb-3">
-        {/* Tabs */}
-        <div className="relative overflow-x-auto">
-          <div className="flex gap-4 sm:gap-6 lg:gap-8 text-sm pb-3 min-w-max">
-            <span
-              className="pointer-events-none absolute bottom-0 h-1 rounded-full bg-[#e53e3e] transition-all duration-300 ease-out"
-              style={{
-                width: indicatorStyle.width,
-                transform: `translateX(${indicatorStyle.left}px)`,
-                opacity: indicatorStyle.width ? 1 : 0,
-              }}
+    <div className="bg-white flex flex-col justify-center items-center w-full p-4 pt-12 md:p-8 lg:mr-8 rounded-lg">
+      <div>
+        {showLoader && <Loader />}
+        {/* Header */}
+        <div className="flex flex-col w-full sm:flex-row sm:items-center gap-4 mb-6">
+          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold md:pt-6 pt-8 text-[var(--primary-color)]">
+            Transaction History
+          </h2>
+          <div className="relative flex group w-full sm:w-auto">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 transition-transform duration-200 group-focus-within:scale-110" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+              placeholder="Search transactions"
+              className="w-full sm:min-w-[280px] md:min-w-[320px] lg:min-w-[380px] pl-11 pr-4 py-2 border border-gray-200 rounded-md text-sm text-gray-700 transition-all duration-200 transform focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)] focus:border-transparent focus:shadow-lg focus:-translate-y-0.5 focus:scale-[1.02]"
             />
-            {TABS.map((tab, index) => (
-              <button
-                key={tab}
-                type="button"
-                ref={(element) => {
-                  tabRefs.current[index] = element;
-                }}
-                onClick={() => handleTabChange(tab)}
-                className={`relative px-2 sm:px-4 pb-3 text-sm font-medium transition-colors duration-200 whitespace-nowrap ${activeTab === tab
-                  ? "text-[#1a365d]"
-                  : "text-gray-500 hover:text-[#1a365d]"
-                  }`}
-                aria-pressed={activeTab === tab}
-              >
-                {tab}
-              </button>
-            ))}
           </div>
         </div>
 
-        {/* Download Button */}
-        <NavLink to="download" className="w-full mr-6 lg:w-auto">
-          <button className="w-full lg:w-auto bg-[var(--primary-color)] cursor-pointer text-white px-4 py-2 rounded-lg flex items-center justify-center gap-2 hover:bg-[#2d4a6b] transition-colors whitespace-nowrap">
-            <Download className="w-4 h-4" />
-            <span className="hidden sm:inline">Download Statement</span>
-            <span className="sm:hidden">Download</span>
-          </button>
-        </NavLink>
-      </div>
-
-      {tableShareFeedback?.message && (
-        <div
-          className={`mb-4 rounded-lg border px-4 py-2 text-sm ${tableShareFeedback.type === 'error'
-            ? 'border-red-200 bg-red-50 text-red-700'
-            : tableShareFeedback.type === 'info'
-              ? 'border-blue-200 bg-blue-50 text-blue-700'
-              : 'border-green-200 bg-green-50 text-green-700'
-            }`}
-        >
-          {tableShareFeedback.message}
-        </div>
-      )}
-
-      {/* Show filtered results count */}
-      {activeTab !== "All" && (
-        <div className="mb-4 text-sm text-gray-600">
-          Showing {filteredTransactions.length} {activeTab.toLowerCase()}{" "}
-          {filteredTransactions.length === 1 ? "transaction" : "transactions"}
-        </div>
-      )}
-
-      {error && (
-        <div className="mb-4 p-3 text-sm text-red-600 bg-red-50 rounded-md border border-red-200">
-          Error loading transactions: {error}
-        </div>
-      )}
-
-      {/* Table - Desktop View */}
-      <div className="hidden md:overflow-x-auto lg:block ">
-        <table className="w-full text-sm mr-6">
-          <thead>
-            <tr className="border-b border-gray-200">
-              <th className="text-left py-3 px-4 font-[600] text-black-700">Transaction ID</th>
-              <th className="text-left py-3 px-4 font-[600] text-black-700">Type</th>
-              <th className="text-left py-3 px-4 font-[600] text-black-700">Sender</th>
-              <th className="text-left py-3 px-4 font-[600] text-black-700">Amount Sent</th>
-              <th className="text-left py-3 px-4 font-[600] text-black-700">Beneficiary</th>
-              <th className="text-left py-3 px-4 font-[600] text-black-700">Amount Received</th>
-              <th className="text-left py-3 px-4 font-[600] text-black-700">Date</th>
-              <th className="text-left py-3 px-4 font-[600] text-black-700">Status</th>
-              <th className="text-left py-3 px-4 font-[600] text-black-700">Receipt</th>
-            </tr>
-          </thead>
-          <tbody>
-            {showEmptyState ? (
-              <tr>
-                <td colSpan={8} className="py-12 px-4 text-center text-gray-500">
-                  <div className="flex flex-col items-center gap-3">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-400">
-                      <Search className="w-6 h-6" />
-                    </div>
-                    <p className="text-base font-medium">No transactions found</p>
-                    <p className="text-sm text-gray-400 max-w-xs">
-                      Try adjusting your search or switching tabs to see more transactions.
-                    </p>
-                    {isFilteredView && (
-                      <button
-                        onClick={() => {
-                          setSearchTerm('');
-                          setActiveTab('All');
-                        }}
-                        className="mt-2 px-4 py-1.5 text-sm font-medium text-[var(--primary-color)] border border-[var(--primary-color)] rounded-md transition duration-200 transform hover:bg-[var(--primary-color)] hover:text-white hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--primary-color)] active:scale-95"
-                      >
-                        Reset filters
-                      </button>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            ) : (
-              pagination.currentData.map((transaction, index) => (
-                <tr
-                  key={transaction.id}
-                  className={`${index % 2 === 0 ? "bg-white" : "bg-gray-50"
-                    } border-b border-gray-100 hover:bg-gray-50 cursor-pointer transition-colors`}
-                  onClick={() => openTransactionDetails(transaction)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault();
-                      openTransactionDetails(transaction);
-                    }
+        {/* Tabs and Download Button */}
+        <div className="flex flex-col lg:flex-row lg:items-center gap-4 mb-6 md:border-b border-gray-300 pb-3">
+          {/* Tabs */}
+          <div className="relative overflow-x-auto">
+            <div className="flex gap-4 sm:gap-6 lg:gap-8 text-sm pb-3 min-w-max">
+              <span
+                className="pointer-events-none absolute bottom-0 h-1 rounded-full bg-[#e53e3e] transition-all duration-300 ease-out"
+                style={{
+                  width: indicatorStyle.width,
+                  transform: `translateX(${indicatorStyle.left}px)`,
+                  opacity: indicatorStyle.width ? 1 : 0,
+                }}
+              />
+              {TABS.map((tab, index) => (
+                <button
+                  key={tab}
+                  type="button"
+                  ref={(element) => {
+                    tabRefs.current[index] = element;
                   }}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`View details for ${transaction.reason}`}
+                  onClick={() => handleTabChange(tab)}
+                  className={`relative px-2 sm:px-4 pb-3 text-sm font-medium transition-colors duration-200 whitespace-nowrap ${activeTab === tab
+                    ? "text-[#1a365d]"
+                    : "text-gray-500 hover:text-[#1a365d]"
+                    }`}
+                  aria-pressed={activeTab === tab}
                 >
-                  <td className="py-3 px-4">
-                    <div className="flex items-center gap-2">
-                      <span className="text-black-400">{transaction.id}</span>
+                  {tab}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Download Button */}
+          <NavLink to="download" className="w-full lg:w-auto">
+            <button className="w-full lg:w-auto bg-[var(--primary-color)] cursor-pointer text-white px-4 py-2 rounded-lg flex items-center justify-center gap-2 hover:bg-[#2d4a6b] transition-colors whitespace-nowrap">
+              <Download className="w-4 h-4" />
+              <span className="hidden sm:inline">Download Statement</span>
+              <span className="sm:hidden">Download</span>
+            </button>
+          </NavLink>
+        </div>
+
+        {tableShareFeedback?.message && (
+          <div
+            className={`mb-4 rounded-lg border px-4 py-2 text-sm ${tableShareFeedback.type === 'error'
+              ? 'border-red-200 bg-red-50 text-red-700'
+              : tableShareFeedback.type === 'info'
+                ? 'border-blue-200 bg-blue-50 text-blue-700'
+                : 'border-green-200 bg-green-50 text-green-700'
+              }`}
+          >
+            {tableShareFeedback.message}
+          </div>
+        )}
+
+        {/* Show filtered results count */}
+        {activeTab !== "All" && (
+          <div className="mb-4 text-sm text-gray-600">
+            Showing {filteredTransactions.length} {activeTab.toLowerCase()}{" "}
+            {filteredTransactions.length === 1 ? "transaction" : "transactions"}
+          </div>
+        )}
+
+        {error && (
+          <div className="mb-4 p-3 text-sm text-red-600 bg-red-50 rounded-md border border-red-200">
+            Error loading transactions: {error}
+          </div>
+        )}
+
+        {/* Table - Desktop View */}
+        <div className="hidden md:overflow-x-auto lg:block ">
+          <table className="text-sm mr-6">
+            <thead>
+              <tr className="border-b border-gray-200">
+                <th className="text-left py-3 px-4 font-[600] text-black-700">Transaction ID</th>
+                <th className="text-left py-3 px-4 font-[600] text-black-700">Type</th>
+                <th className="text-left py-3 px-4 font-[600] text-black-700">Sender</th>
+                <th className="text-left py-3 px-4 font-[600] text-black-700">Amount Sent</th>
+                <th className="text-left py-3 px-4 font-[600] text-black-700">Beneficiary</th>
+                <th className="text-left py-3 px-4 font-[600] text-black-700">Amount Received</th>
+                <th className="text-left py-3 px-4 font-[600] text-black-700">Date</th>
+                <th className="text-left py-3 px-4 font-[600] text-black-700">Status</th>
+                <th className="text-left py-3 px-4 font-[600] text-black-700">Receipt</th>
+              </tr>
+            </thead>
+            <tbody>
+              {showEmptyState ? (
+                <tr>
+                  <td colSpan={8} className="py-12 px-4 text-center text-gray-500">
+                    <div className="flex flex-col items-center gap-3">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-400">
+                        <Search className="w-6 h-6" />
+                      </div>
+                      <p className="text-base font-medium">No transactions found</p>
+                      <p className="text-sm text-gray-400 max-w-xs">
+                        Try adjusting your search or switching tabs to see more transactions.
+                      </p>
+                      {isFilteredView && (
+                        <button
+                          onClick={() => {
+                            setSearchTerm('');
+                            setActiveTab('All');
+                          }}
+                          className="mt-2 px-4 py-1.5 text-sm font-medium text-[var(--primary-color)] border border-[var(--primary-color)] rounded-md transition duration-200 transform hover:bg-[var(--primary-color)] hover:text-white hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--primary-color)] active:scale-95"
+                        >
+                          Reset filters
+                        </button>
+                      )}
                     </div>
                   </td>
-                  <td className="py-3 px-4 text-black-400">{transaction.reason}</td>
-                  <td className="py-3 px-4">
-                    <div className="flex items-center gap-2">
-                      <CountryFlag country={transaction.country} />
-                      <span className="text-black-400">{transaction.sender}</span>
-                    </div>
-                  </td>
-                  <td className="py-3 px-4 text-black-400">
-                    {transaction.currency_from && `${transaction.currency_from} `}
-                    {transaction.amount}
-                  </td>
-                  <td className="py-3 px-4">
-                    <div className="flex items-center gap-2">
-                      <CountryFlag country={transaction.countryReceived} />
-                      <span className="text-black-400">{transaction.beneficiary}</span>
-                    </div>
-                  </td>
-                  <td className="py-3 px-4 text-black-400">
-                    {transaction.currency_to && `${transaction.currency_to} `}
-                    {transaction.amountReceived} (R:{transaction.exchange_rate})
-                  </td>
-                  <td className="py-3 px-4 text-black-400 whitespace-nowrap">{transaction.date}</td>
-                  <td className="py-3 px-4">
-                    <StatusBadge status={transaction.status} intent={transaction.statusGroup} />
-                  </td>
-                  <td className="py-3 px-4">
+                </tr>
+              ) : (
+                pagination.currentData.map((transaction, index) => (
+                  <tr
+                    key={transaction.id}
+                    className={`${index % 2 === 0 ? "bg-white" : "bg-gray-50"
+                      } border-b border-gray-100 hover:bg-gray-50 cursor-pointer transition-colors`}
+                    onClick={() => openTransactionDetails(transaction)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        openTransactionDetails(transaction);
+                      }
+                    }}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`View details for ${transaction.reason}`}
+                  >
+                    <td className="py-3 px-4">
+                      <div className="flex items-center gap-2">
+                        <span className="text-black-400">{transaction.id}</span>
+                      </div>
+                    </td>
+                    <td className="py-3 px-4 text-black-400">{transaction.reason}</td>
+                    <td className="py-3 px-4">
+                      <div className="flex items-center gap-2">
+                        <CountryFlag country={transaction.country} />
+                        <span className="text-black-400">{transaction.sender}</span>
+                      </div>
+                    </td>
+                    <td className="py-3 px-4 text-black-400">
+                      {transaction.currency_from && `${transaction.currency_from} `}
+                      {transaction.amount}
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="flex items-center gap-2">
+                        <CountryFlag country={transaction.countryReceived} />
+                        <span className="text-black-400">{transaction.beneficiary}</span>
+                      </div>
+                    </td>
+                    <td className="py-3 px-4 text-black-400">
+                      {transaction.currency_to && `${transaction.currency_to} `}
+                      {transaction.amountReceived} (R:{transaction.exchange_rate})
+                    </td>
+                    <td className="py-3 px-4 text-black-400 whitespace-nowrap">{transaction.date}</td>
+                    <td className="py-3 px-4">
+                      <StatusBadge status={transaction.status} intent={transaction.statusGroup} />
+                    </td>
+                    <td className="py-3 px-4">
+                      <button
+                        type="button"
+                        onClick={(event) => handleShareTransaction(transaction, event)}
+                        disabled={tableShareLoadingId === transaction.id}
+                        onKeyDown={(event) => event.stopPropagation()}
+                        aria-label={`Share receipt for ${transaction.reason}`}
+                        aria-busy={tableShareLoadingId === transaction.id}
+                        className="flex items-center gap-2 rounded-lg border border-[#D61F7E] px-3 py-1.5 text-sm font-medium text-[#D61F7E] transition-colors hover:bg-[#D61F7E] hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        <Share2 className="h-4 w-4" />
+                        <span>{tableShareLoadingId === transaction.id ? 'Sharing...' : 'Share'}</span>
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Mobile Card View */}
+        <div className="lg:hidden space-y-4">
+          {showEmptyState ? (
+            <div className="py-12 text-center text-gray-500">
+              <div className="flex flex-col items-center gap-3">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-400">
+                  <Search className="w-6 h-6" />
+                </div>
+                <p className="text-base font-medium">No transactions found</p>
+                <p className="text-sm text-gray-400 max-w-xs">
+                  Try adjusting your search or switching tabs to see more transactions.
+                </p>
+                {isFilteredView && (
+                  <button
+                    onClick={() => {
+                      setSearchTerm('');
+                      setActiveTab('All');
+                    }}
+                    className="mt-2 px-4 py-1.5 text-sm font-medium text-[var(--primary-color)] border border-[var(--primary-color)] rounded-md transition duration-200 transform hover:bg-[var(--primary-color)] hover:text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--primary-color)]"
+                  >
+                    Reset filters
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : (
+            pagination.currentData.map((transaction) => (
+              <div
+                key={transaction.id}
+                onClick={() => openTransactionDetails(transaction)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    openTransactionDetails(transaction);
+                  }
+                }}
+                role="button"
+                tabIndex={0}
+                className="bg-white border-b border-gray-200 p-4 hover:shadow-md transition-shadow cursor-pointer"
+              >
+                <div className="flex justify-between items-start mb-3">
+                  <div>
+                    <p className="font-semibold text-gray-900">{transaction.id}</p>
+                    <p className="font-semibold text-gray-900">{transaction.reason}</p>
+                    <p className="text-xs text-gray-500 mt-1">{transaction.date}</p>
+                  </div>
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={(event) => handleShareTransaction(transaction, event)}
@@ -1639,222 +1706,156 @@ export default function TransactionHistory() {
                       onKeyDown={(event) => event.stopPropagation()}
                       aria-label={`Share receipt for ${transaction.reason}`}
                       aria-busy={tableShareLoadingId === transaction.id}
-                      className="flex items-center gap-2 rounded-lg border border-[#D61F7E] px-3 py-1.5 text-sm font-medium text-[#D61F7E] transition-colors hover:bg-[#D61F7E] hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+                      className="rounded-full border border-[#D61F7E] p-2 text-[#D61F7E] transition-colors hover:bg-[#D61F7E] hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      <Share2 className="h-4 w-4" />
-                      <span>{tableShareLoadingId === transaction.id ? 'Sharing...' : 'Share'}</span>
+                      {tableShareLoadingId === transaction.id ? (
+                        <span className="text-xs font-semibold">...</span>
+                      ) : (
+                        <Share2 className="h-4 w-4" />
+                      )}
+                      <span className="sr-only">
+                        {tableShareLoadingId === transaction.id ? 'Preparing receipt...' : 'Share receipt'}
+                      </span>
                     </button>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+                    <StatusBadge status={transaction.status} intent={transaction.statusGroup} />
+                  </div>
+                </div>
 
-      {/* Mobile Card View */}
-      <div className="lg:hidden space-y-4">
-        {showEmptyState ? (
-          <div className="py-12 text-center text-gray-500">
-            <div className="flex flex-col items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-400">
-                <Search className="w-6 h-6" />
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">From:</span>
+                    <div className="flex font-bold items-center gap-1">
+                      <CountryFlag country={transaction.country} />
+                      <span className="font-medium">{transaction.sender}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Amount Sent:</span>
+                    <span className="font-bold">
+                      {transaction.currency_from && `${transaction.currency_from} `}
+                      {transaction.amount}
+                    </span>
+                  </div>
+
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">To:</span>
+                    <div className="flex items-center font-bold gap-1">
+                      <CountryFlag country={transaction.countryReceived} />
+                      <span className="font-medium">{transaction.beneficiary}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Amount Received:</span>
+                    <span className="font-bold">
+                      {transaction.currency_to && `${transaction.currency_to} `}
+                      {transaction.amountReceived} (R:{transaction.exchange_rate})
+                    </span>
+                  </div>
+                </div>
               </div>
-              <p className="text-base font-medium">No transactions found</p>
-              <p className="text-sm text-gray-400 max-w-xs">
-                Try adjusting your search or switching tabs to see more transactions.
-              </p>
-              {isFilteredView && (
-                <button
-                  onClick={() => {
-                    setSearchTerm('');
-                    setActiveTab('All');
-                  }}
-                  className="mt-2 px-4 py-1.5 text-sm font-medium text-[var(--primary-color)] border border-[var(--primary-color)] rounded-md transition duration-200 transform hover:bg-[var(--primary-color)] hover:text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--primary-color)]"
-                >
-                  Reset filters
-                </button>
-              )}
+            ))
+          )}
+        </div>
+
+        {/* Improved Pagination */}
+        {!showEmptyState && pagination.totalPages > 1 && (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6">
+            {/* Page indicator */}
+            <div className="text-sm text-gray-600">
+              Page {pagination.currentPage} of {pagination.totalPages}
+            </div>
+
+            {/* Pagination controls */}
+            <div className="flex items-center gap-1 sm:gap-2">
+              {/* First page */}
+              <button
+                onClick={() => pagination.goToPage(1)}
+                disabled={pagination.currentPage === 1}
+                className={`p-2 text-sm ${pagination.currentPage === 1
+                  ? "text-gray-400 cursor-not-allowed"
+                  : "text-gray-600 hover:text-gray-900"
+                  }`}
+                aria-label="First page"
+              >
+                &laquo;
+              </button>
+
+              {/* Previous */}
+              <button
+                onClick={() => pagination.goToPage(pagination.currentPage - 1)}
+                disabled={pagination.currentPage === 1}
+                className={`p-2 text-sm ${pagination.currentPage === 1
+                  ? "text-gray-400 cursor-not-allowed"
+                  : "text-gray-600 hover:text-gray-900"
+                  }`}
+                aria-label="Previous page"
+              >
+                ‹
+              </button>
+
+              {/* Page numbers */}
+              {(() => {
+                const maxVisible = 5;
+                let startPage = Math.max(1, pagination.currentPage - Math.floor(maxVisible / 2));
+                let endPage = Math.min(pagination.totalPages, startPage + maxVisible - 1);
+
+                if (endPage - startPage < maxVisible - 1) {
+                  startPage = Math.max(1, endPage - maxVisible + 1);
+                }
+
+                return Array.from({ length: endPage - startPage + 1 }, (_, i) => startPage + i).map((pageNumber) => (
+                  <button
+                    key={pageNumber}
+                    onClick={() => pagination.goToPage(pageNumber)}
+                    className={`px-3 py-1 text-sm rounded transition-colors ${pagination.currentPage === pageNumber
+                      ? "bg-[var(--primary-color)] text-white font-semibold"
+                      : "text-gray-600 hover:bg-gray-100"
+                      }`}
+                  >
+                    {pageNumber}
+                  </button>
+                ));
+              })()}
+
+              {/* Next */}
+              <button
+                onClick={() => pagination.goToPage(pagination.currentPage + 1)}
+                disabled={pagination.currentPage === pagination.totalPages}
+                className={`p-2 text-sm ${pagination.currentPage === pagination.totalPages
+                  ? "text-gray-400 cursor-not-allowed"
+                  : "text-gray-600 hover:text-gray-900"
+                  }`}
+                aria-label="Next page"
+              >
+                ›
+              </button>
+
+              {/* Last page */}
+              <button
+                onClick={() => pagination.goToPage(pagination.totalPages)}
+                disabled={pagination.currentPage === pagination.totalPages}
+                className={`p-2 text-sm ${pagination.currentPage === pagination.totalPages
+                  ? "text-gray-400 cursor-not-allowed"
+                  : "text-gray-600 hover:text-gray-900"
+                  }`}
+                aria-label="Last page"
+              >
+                &raquo;
+              </button>
             </div>
           </div>
-        ) : (
-          pagination.currentData.map((transaction) => (
-            <div
-              key={transaction.id}
-              onClick={() => openTransactionDetails(transaction)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                  event.preventDefault();
-                  openTransactionDetails(transaction);
-                }
-              }}
-              role="button"
-              tabIndex={0}
-              className="bg-white border-b border-gray-200 p-4 hover:shadow-md transition-shadow cursor-pointer"
-            >
-              <div className="flex justify-between items-start mb-3">
-                <div>
-                  <p className="font-semibold text-gray-900">{transaction.id}</p>
-                  <p className="font-semibold text-gray-900">{transaction.reason}</p>
-                  <p className="text-xs text-gray-500 mt-1">{transaction.date}</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={(event) => handleShareTransaction(transaction, event)}
-                    disabled={tableShareLoadingId === transaction.id}
-                    onKeyDown={(event) => event.stopPropagation()}
-                    aria-label={`Share receipt for ${transaction.reason}`}
-                    aria-busy={tableShareLoadingId === transaction.id}
-                    className="rounded-full border border-[#D61F7E] p-2 text-[#D61F7E] transition-colors hover:bg-[#D61F7E] hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {tableShareLoadingId === transaction.id ? (
-                      <span className="text-xs font-semibold">...</span>
-                    ) : (
-                      <Share2 className="h-4 w-4" />
-                    )}
-                    <span className="sr-only">
-                      {tableShareLoadingId === transaction.id ? 'Preparing receipt...' : 'Share receipt'}
-                    </span>
-                  </button>
-                  <StatusBadge status={transaction.status} intent={transaction.statusGroup} />
-                </div>
-              </div>
+        )}
 
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-gray-600">From:</span>
-                  <div className="flex font-bold items-center gap-1">
-                    <CountryFlag country={transaction.country} />
-                    <span className="font-medium">{transaction.sender}</span>
-                  </div>
-                </div>
-
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Amount Sent:</span>
-                  <span className="font-bold">
-                    {transaction.currency_from && `${transaction.currency_from} `}
-                    {transaction.amount}
-                  </span>
-                </div>
-
-                <div className="flex justify-between">
-                  <span className="text-gray-600">To:</span>
-                  <div className="flex items-center font-bold gap-1">
-                    <CountryFlag country={transaction.countryReceived} />
-                    <span className="font-medium">{transaction.beneficiary}</span>
-                  </div>
-                </div>
-
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Amount Received:</span>
-                  <span className="font-bold">
-                    {transaction.currency_to && `${transaction.currency_to} `}
-                    {transaction.amountReceived} (R:{transaction.exchange_rate})
-                  </span>
-                </div>
-              </div>
-            </div>
-          ))
+        <Outlet />
+        {detailModalTransaction && (
+          <TransactionDetailsModal
+            transaction={detailModalTransaction}
+            onClose={() => setDetailModalTransaction(null)}
+          />
         )}
       </div>
-
-      {/* Improved Pagination */}
-      {!showEmptyState && pagination.totalPages > 1 && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6">
-          {/* Page indicator */}
-          <div className="text-sm text-gray-600">
-            Page {pagination.currentPage} of {pagination.totalPages}
-          </div>
-
-          {/* Pagination controls */}
-          <div className="flex items-center gap-1 sm:gap-2">
-            {/* First page */}
-            <button
-              onClick={() => pagination.goToPage(1)}
-              disabled={pagination.currentPage === 1}
-              className={`p-2 text-sm ${pagination.currentPage === 1
-                ? "text-gray-400 cursor-not-allowed"
-                : "text-gray-600 hover:text-gray-900"
-                }`}
-              aria-label="First page"
-            >
-              &laquo;
-            </button>
-
-            {/* Previous */}
-            <button
-              onClick={() => pagination.goToPage(pagination.currentPage - 1)}
-              disabled={pagination.currentPage === 1}
-              className={`p-2 text-sm ${pagination.currentPage === 1
-                ? "text-gray-400 cursor-not-allowed"
-                : "text-gray-600 hover:text-gray-900"
-                }`}
-              aria-label="Previous page"
-            >
-              ‹
-            </button>
-
-            {/* Page numbers */}
-            {(() => {
-              const maxVisible = 5;
-              let startPage = Math.max(1, pagination.currentPage - Math.floor(maxVisible / 2));
-              let endPage = Math.min(pagination.totalPages, startPage + maxVisible - 1);
-
-              if (endPage - startPage < maxVisible - 1) {
-                startPage = Math.max(1, endPage - maxVisible + 1);
-              }
-
-              return Array.from({ length: endPage - startPage + 1 }, (_, i) => startPage + i).map((pageNumber) => (
-                <button
-                  key={pageNumber}
-                  onClick={() => pagination.goToPage(pageNumber)}
-                  className={`px-3 py-1 text-sm rounded transition-colors ${pagination.currentPage === pageNumber
-                    ? "bg-[var(--primary-color)] text-white font-semibold"
-                    : "text-gray-600 hover:bg-gray-100"
-                    }`}
-                >
-                  {pageNumber}
-                </button>
-              ));
-            })()}
-
-            {/* Next */}
-            <button
-              onClick={() => pagination.goToPage(pagination.currentPage + 1)}
-              disabled={pagination.currentPage === pagination.totalPages}
-              className={`p-2 text-sm ${pagination.currentPage === pagination.totalPages
-                ? "text-gray-400 cursor-not-allowed"
-                : "text-gray-600 hover:text-gray-900"
-                }`}
-              aria-label="Next page"
-            >
-              ›
-            </button>
-
-            {/* Last page */}
-            <button
-              onClick={() => pagination.goToPage(pagination.totalPages)}
-              disabled={pagination.currentPage === pagination.totalPages}
-              className={`p-2 text-sm ${pagination.currentPage === pagination.totalPages
-                ? "text-gray-400 cursor-not-allowed"
-                : "text-gray-600 hover:text-gray-900"
-                }`}
-              aria-label="Last page"
-            >
-              &raquo;
-            </button>
-          </div>
-        </div>
-      )}
-
-      <Outlet />
-      {detailModalTransaction && (
-        <TransactionDetailsModal
-          transaction={detailModalTransaction}
-          onClose={() => setDetailModalTransaction(null)}
-        />
-      )}
     </div>
   );
 }

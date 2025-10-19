@@ -27,7 +27,10 @@ function CreatePin() {
   const queryParams = new URLSearchParams(location.search);
   const token = queryParams.get('token');
 
-  const { mutate, loading: hookLoading } = usePost('/auth/create-pin');
+  const { mutate, loading: hookLoading } = usePost('/auth/create-pin', {
+    showErrorToast: false,
+    showSuccessToast: false,
+  });
 
   // Combined loading state
   const loading = isSubmitting || hookLoading;
@@ -65,6 +68,7 @@ function CreatePin() {
       setConfirmPin(value);
     }
     if (error) setError('');
+    if (success) setSuccess('');
   };
 
   const handleContinue = async () => {
@@ -74,6 +78,7 @@ function CreatePin() {
     }
 
     setIsSubmitting(true);
+    setSuccess('');
 
     if (step === 'create') {
       if (pin.length !== 4) {
@@ -81,6 +86,7 @@ function CreatePin() {
         setIsSubmitting(false);
         return;
       }
+      setError('');
       setStep('confirm');
       setConfirmPin('');
       setPinKey(prev => prev + 1);
@@ -102,19 +108,20 @@ function CreatePin() {
 
       try {
         const payload = {
-          // token: token,
           pin: pin,
           pin_confirm: confirmPin
         };
         const response = await mutate(payload);
 
-        setUser({
-          ...user,
+        setUser(prevUser => ({
+          ...(prevUser ?? {}),
           isPinSet: true,
-          pin: pin,
-          id: response.user?.id,
-        });
+          pin,
+          id: response?.user?.id ?? prevUser?.id,
+        }));
 
+        setError('');
+        setSuccess('PIN successfully created!');
         toastSuccess('PIN successfully created!');
 
         setTimeout(() => {
@@ -144,7 +151,9 @@ function CreatePin() {
           errorMsg = err.message;
         }
 
-        toastError(errorMsg || "Some thing Went wrong, Try again.");
+  setSuccess('');
+  setError(errorMsg || "Some thing Went wrong, Try again.");
+  toastError(errorMsg || "Some thing Went wrong, Try again.");
       } finally {
         setIsSubmitting(false);
       }
