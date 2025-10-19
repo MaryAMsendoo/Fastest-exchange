@@ -1168,7 +1168,7 @@ function TransactionDetailsModal({ transaction, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+      className="fixed pt-20 md:pt-10 inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
       role="dialog"
       aria-modal="true"
       onClick={handleBackdropClick}
@@ -1452,7 +1452,7 @@ export default function TransactionHistory() {
   const showLoader = loading;
 
   return (
-    <div className="bg-white p-1 md:p-8 lg:p-3 rounded-lg">
+    <div className="bg-white p-1 pt-12 md:p-8 lg:p-3 rounded-lg">
       {showLoader && <Loader />}
 
       {/* Header */}

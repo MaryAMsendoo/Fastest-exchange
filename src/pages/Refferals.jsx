@@ -4,7 +4,7 @@ import { Copy } from 'lucide-react';
 
 export default function Referrals() {
     return (
-        <div className='pb-[3%] md:pt-[4%] pt-[7%] px-[4%] md:px-[8%]'>
+        <div className='pb-[3%] pt-18 md:pt-10 px-[4%] md:px-[8%]'>
             <div className='mb-6'>
                 <h1 className='text-[var(--primary-color)] text-[1.75rem] md:text-[2.5rem] font-[800]'>Referrals</h1>
                 <p className='text-[0.875rem] md:text-[1rem] text-[var(--primary-color)]'>Earn up to 3% commission</p>

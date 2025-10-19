@@ -102,8 +102,8 @@ export default function ExchangeRates() {
   );
 
   return (
-    <div className='px-[2%] py-[5%]'>
-      <div>
+    <div className='px-[2%] py-[5%] '>
+      <div className='pt-12'>
         <h2 className='text-[var(--primary-color)] text-4xl font-bold mb-2'>Exchange Rates</h2>
         <p className='text-gray-400 text-[.9rem] mb-8'>
           These are our current exchange rates which may vary depending on the market.
