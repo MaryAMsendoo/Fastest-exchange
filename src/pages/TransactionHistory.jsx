@@ -795,11 +795,12 @@ const buildTransactionModel = (transaction, index) => {
       extendedData.transactionData?.total_amount,
       resolvedCurrency
     ),
-    exchange_rate: 
-      transaction?.exchange_rate ??
-      transaction?.rate
-      ,
-      
+    exchange_rate:
+      Intl.NumberFormat('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }).format(transaction?.exchange_rate ??
+        transaction?.rate),
     date: formatDate(
       transaction?.created_at ??
       transaction?.createdAt ??
@@ -1493,8 +1494,8 @@ export default function TransactionHistory() {
                 }}
                 onClick={() => handleTabChange(tab)}
                 className={`relative px-2 sm:px-4 pb-3 text-sm font-medium transition-colors duration-200 whitespace-nowrap ${activeTab === tab
-                    ? "text-[#1a365d]"
-                    : "text-gray-500 hover:text-[#1a365d]"
+                  ? "text-[#1a365d]"
+                  : "text-gray-500 hover:text-[#1a365d]"
                   }`}
                 aria-pressed={activeTab === tab}
               >
@@ -1516,13 +1517,12 @@ export default function TransactionHistory() {
 
       {tableShareFeedback?.message && (
         <div
-          className={`mb-4 rounded-lg border px-4 py-2 text-sm ${
-            tableShareFeedback.type === 'error'
-              ? 'border-red-200 bg-red-50 text-red-700'
-              : tableShareFeedback.type === 'info'
-                ? 'border-blue-200 bg-blue-50 text-blue-700'
-                : 'border-green-200 bg-green-50 text-green-700'
-          }`}
+          className={`mb-4 rounded-lg border px-4 py-2 text-sm ${tableShareFeedback.type === 'error'
+            ? 'border-red-200 bg-red-50 text-red-700'
+            : tableShareFeedback.type === 'info'
+              ? 'border-blue-200 bg-blue-50 text-blue-700'
+              : 'border-green-200 bg-green-50 text-green-700'
+            }`}
         >
           {tableShareFeedback.message}
         </div>
@@ -1774,8 +1774,8 @@ export default function TransactionHistory() {
               onClick={() => pagination.goToPage(1)}
               disabled={pagination.currentPage === 1}
               className={`p-2 text-sm ${pagination.currentPage === 1
-                  ? "text-gray-400 cursor-not-allowed"
-                  : "text-gray-600 hover:text-gray-900"
+                ? "text-gray-400 cursor-not-allowed"
+                : "text-gray-600 hover:text-gray-900"
                 }`}
               aria-label="First page"
             >
@@ -1787,8 +1787,8 @@ export default function TransactionHistory() {
               onClick={() => pagination.goToPage(pagination.currentPage - 1)}
               disabled={pagination.currentPage === 1}
               className={`p-2 text-sm ${pagination.currentPage === 1
-                  ? "text-gray-400 cursor-not-allowed"
-                  : "text-gray-600 hover:text-gray-900"
+                ? "text-gray-400 cursor-not-allowed"
+                : "text-gray-600 hover:text-gray-900"
                 }`}
               aria-label="Previous page"
             >
@@ -1810,8 +1810,8 @@ export default function TransactionHistory() {
                   key={pageNumber}
                   onClick={() => pagination.goToPage(pageNumber)}
                   className={`px-3 py-1 text-sm rounded transition-colors ${pagination.currentPage === pageNumber
-                      ? "bg-[var(--primary-color)] text-white font-semibold"
-                      : "text-gray-600 hover:bg-gray-100"
+                    ? "bg-[var(--primary-color)] text-white font-semibold"
+                    : "text-gray-600 hover:bg-gray-100"
                     }`}
                 >
                   {pageNumber}
@@ -1824,8 +1824,8 @@ export default function TransactionHistory() {
               onClick={() => pagination.goToPage(pagination.currentPage + 1)}
               disabled={pagination.currentPage === pagination.totalPages}
               className={`p-2 text-sm ${pagination.currentPage === pagination.totalPages
-                  ? "text-gray-400 cursor-not-allowed"
-                  : "text-gray-600 hover:text-gray-900"
+                ? "text-gray-400 cursor-not-allowed"
+                : "text-gray-600 hover:text-gray-900"
                 }`}
               aria-label="Next page"
             >
@@ -1837,8 +1837,8 @@ export default function TransactionHistory() {
               onClick={() => pagination.goToPage(pagination.totalPages)}
               disabled={pagination.currentPage === pagination.totalPages}
               className={`p-2 text-sm ${pagination.currentPage === pagination.totalPages
-                  ? "text-gray-400 cursor-not-allowed"
-                  : "text-gray-600 hover:text-gray-900"
+                ? "text-gray-400 cursor-not-allowed"
+                : "text-gray-600 hover:text-gray-900"
                 }`}
               aria-label="Last page"
             >
