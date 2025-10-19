@@ -45,7 +45,7 @@ export default function SignUpForm() {
       toastSuccess('Verification sent Successfully!');
       navigate('/confirm-email', { state: { email } });
     } catch (err) {
-      toastError(err.message || "Email Verification failed");
+      // toastError(err.message || "Email Verification failed");
       console.error('Email verification failed:', err.message);
     } finally {
       setIsSubmitting(false);
