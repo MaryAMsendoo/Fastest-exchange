@@ -158,7 +158,7 @@ api.interceptors.response.use(
           toastError('Session expired. Please log in again.');
           window.location.href = '/login';
         }
-
+        
         return Promise.reject(err);
       } finally {
         isRefreshing = false;
@@ -173,11 +173,20 @@ api.interceptors.response.use(
       case 400:
         toastError(error.response?.data?.error || message);
         break;
+      case 401:
+        toastError(error.response?.data?.error || 'Unauthorized access. Please login.');
+        break;
+      case 402:
+        toastError(error.response?.data?.error || 'Payment required. Please check your payment information.');
+        break;
       case 403:
         toastError(error.response?.data?.error || 'You do not have permission to perform this action.');
         break;
       case 404:
         toastError(error.response?.data?.error || 'Requested resource not found.');
+        break;
+      case 429:
+        toastError(error.response?.data?.error || 'Too many requests. Please slow down.');
         break;
       case 500:
         toastError(error.response?.data?.error || 'Server error. Please try again later.');
