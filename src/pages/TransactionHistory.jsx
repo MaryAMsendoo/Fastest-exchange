@@ -1425,15 +1425,6 @@ export default function TransactionHistory() {
     setSelectedTransactions(new Set()); // Clear selections when changing tabs
   };
 
-  // const handleSelectAll = (checked) => {
-  //   if (checked) {
-  //     const allIds = new Set(pagination.currentData.map(t => t.id));
-  //     setSelectedTransactions(allIds);
-  //   } else {
-  //     setSelectedTransactions(new Set());
-  //   }
-  // };
-
   const handleSelectTransaction = (id, checked) => {
     const newSelected = new Set(selectedTransactions);
     if (checked) {

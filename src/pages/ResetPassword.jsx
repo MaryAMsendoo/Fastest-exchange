@@ -52,7 +52,6 @@ export default function ResetPassword() {
     const result = await verifyResetOtp(otp);
     
     if (result.success) {
-      console.log('OTP verified successfully');
       navigate('create-new-password');
     } else {
       setError(result.error || 'Invalid OTP. Please try again.');
@@ -67,7 +66,6 @@ export default function ResetPassword() {
     const result = await handleRequestOTP();
     if (result?.success) {
       // Show success message (you could use a toast notification here)
-      console.log('OTP has been resent to your email.');
     }
   };
 

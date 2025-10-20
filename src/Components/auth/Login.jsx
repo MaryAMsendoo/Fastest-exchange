@@ -48,7 +48,6 @@ export default function Login() {
     try {
       // login
       const result = await mutate({ email, password });
-      console.log("Login result:", result);
 
       if (result.access) {
         // Store the access token first
@@ -58,7 +57,6 @@ export default function Login() {
         try {
           // fetch user using email
           const userData = await fetchUser(email);
-          console.log("Fetched user data:", userData);
 
           if (userData) {
             login(userData);
@@ -76,7 +74,6 @@ export default function Login() {
             TokenManager.removeToken(); // Clear the token since user fetch failed
           }
         } catch (fetchError) {
-          console.error("Failed to fetch user data:", fetchError);
           toastError("Unable to retrieve user data. Please try again.");
           TokenManager.removeToken(); // Clear the token since user fetch failed
         }
@@ -86,7 +83,6 @@ export default function Login() {
 
       }
     } catch (err) {
-      console.error("Login error:", err);
       let errorMsg = "Login failed";
 
       if (err.response?.data) {

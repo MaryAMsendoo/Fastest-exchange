@@ -74,8 +74,6 @@ export const bankService = {
       signal: options.signal
     });
 
-    console.log('BankService - resolveAccountName response:', response.data);
-
     const resolvedName = extractAccountName(response?.data);
     const normalizedName = typeof resolvedName === 'string' ? resolvedName.trim() : '';
 

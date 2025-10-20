@@ -35,7 +35,6 @@ const MobileMoney = () => {
 
   // Debug state updates
   useEffect(() => {
-    console.log(' MobileMoney - Current deliveryDetails:', conversion.deliveryDetails);
   }, [conversion.deliveryDetails]);
 
   const handleSubmit = async (e) => {
@@ -55,7 +54,6 @@ const MobileMoney = () => {
         type: 'mobile-money'
       };
 
-      console.log(' Saving mobile money details:', mobileData);
 
       //  Save to SwapContext using updateConversion
       updateConversion({
@@ -67,16 +65,13 @@ const MobileMoney = () => {
 
       //  Additional safety check - verify data was saved
       if (conversion.deliveryDetails?.name === formData.name) {
-        console.log(' State update verified, navigating...');
         navigate('/dashboard/swap/payment-method/mobile-money');
       } else {
-        console.log(' State not updated yet, waiting...');
         // Wait a bit more and try again
         await new Promise(resolve => setTimeout(resolve, 100));
         navigate('/dashboard/swap/payment-method');
       }
     } catch (error) {
-      console.error('Error submitting form:', error);
     } finally {
       setIsSubmitting(false);
     }

@@ -12,7 +12,6 @@ export const UserProvider = ({ children }) => {
   const fetchUser = useCallback(async (email) => {
     setLoading(true);
     try {
-      console.log("Fetching user with email:", email);
 
 
       let res;
@@ -20,17 +19,12 @@ export const UserProvider = ({ children }) => {
         // email parameter
         res = await api.get("/get-user/", { params: { email } });
       } catch (err) {
-        console.log("First attempt failed, trying with different parameter name");
         res = await api.get("/get-user/", { params: { user_email: email } });
       }
-
-      console.log("User fetch response:", res.data);
 
       // Handle the actual response structure from your backend
       if (res.data?.user) {
         const hasPin = Boolean(res.data?.user?.has_pin ?? res.data?.has_pin);
-
-        console.log("User found. Has PIN:", hasPin);
 
         setUser(res.data);
         setIsAuthenticated(true);
@@ -71,7 +65,6 @@ export const UserProvider = ({ children }) => {
         return null;
       }
     } catch (err) {
-      console.error("Error fetching user:", err);
       setUser(null);
       setIsAuthenticated(false);
 
@@ -102,7 +95,6 @@ export const UserProvider = ({ children }) => {
     try {
       await api.post("/auth/logout");
     } catch (err) {
-      console.warn("Logout request failed");
     } finally {
       TokenManager.clear();
       setUser(null);

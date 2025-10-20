@@ -39,14 +39,11 @@ export default function SignUpForm() {
 
     try {
       const result = await mutate({ email });
-      console.log('Verification email sent:', result);
-
       localStorage.setItem('signup_email', email);
       toastSuccess('Verification sent Successfully!');
       navigate('/confirm-email', { state: { email } });
     } catch (err) {
       // toastError(err.message || "Email Verification failed");
-      console.error('Email verification failed:', err.message);
     } finally {
       setIsSubmitting(false);
     }

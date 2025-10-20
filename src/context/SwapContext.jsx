@@ -641,9 +641,7 @@ export function SwapProvider({ children }) {
         currencyTo: conversion.currencyTo
       };
 
-      console.log('Verifying PIN...', pinData);
       await api.post('/verify-pin', pinData);
-      console.log('PIN verified successfully');
 
       const toStringSafe = (value) => {
         if (value === null || value === undefined) {
@@ -762,7 +760,6 @@ export function SwapProvider({ children }) {
       return responseData;
 
     } catch (error) {
-      console.error(' FULL Error creating swap:', error);
       // Handle PIN verification errors specifically
       if (error.response?.status === 401 || error.response?.status === 400) {
         setRateError('Invalid transaction.');

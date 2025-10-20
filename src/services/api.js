@@ -34,12 +34,10 @@ export const TokenManager = (() => {
   let userEmail = localStorage.getItem(EMAIL_KEY) || null;
 
   const getAccessToken = () => {
-    console.log("Getting access token:", accessToken);
     return localStorage.getItem(ACCESS_TOKEN_KEY) || accessToken;
   };
 
   const setAccessToken = (newAccessToken) => {
-    console.log("Setting access token:", newAccessToken);
     localStorage.setItem(ACCESS_TOKEN_KEY, newAccessToken);
     accessToken = newAccessToken;
   };
@@ -94,8 +92,6 @@ api.interceptors.request.use(
   (config) => {
     const token = TokenManager.getAccessToken();
 
-    console.log("Attaching token to request:", token);
-
     if (token) {
       // Only add token if it exists - let the response interceptor handle expiration
       config.headers.Authorization = `Bearer ${token}`;
@@ -134,8 +130,6 @@ api.interceptors.response.use(
         // refreshToken should handle sending cookies
         const res = await refreshToken();
 
-        console.log("Token refreshed:", res.data);
-
         const newAccess = res.data.access;
         TokenManager.setAccessToken(newAccess);
 
@@ -144,7 +138,6 @@ api.interceptors.response.use(
 
         return api(originalRequest);
       } catch (err) {
-        console.error("Refresh token failed:", err);
         processQueue(err, null);
 
         const errorData = err?.response?.data;
@@ -192,9 +185,7 @@ api.interceptors.response.use(
         toastError(error.response?.data?.error || 'Server error. Please try again later.');
         break;
       default:
-        // if (status && status >= 400 && status !== 400) {
-        //   toastError(error.message || 'Server error. Please try again later.');
-        // }
+       
     }
     return Promise.reject(error);
   }

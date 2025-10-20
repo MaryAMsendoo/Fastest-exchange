@@ -32,14 +32,6 @@ export default function CashPaymentMethod() {
   useEffect(() => {
     const checkValidation = () => {
       setIsValidating(true);
-      
-      console.log('Cash Payment Validation Debug:', {
-        deliveryMethod: conversion.deliveryMethod,
-        deliveryDetails: conversion.deliveryDetails,
-        amountSent: conversion.amountSent,
-        rate: conversion.rate
-      });
-      
       setIsValidating(false);
     };
 

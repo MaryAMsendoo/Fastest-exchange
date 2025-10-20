@@ -34,7 +34,6 @@ export default function EditProfile() {
 
     useEffect(() => {
         if (user) {
-            console.log("Full user data:", user);
             
             // Extract data from both complete_signup AND root level
             const userData = {
@@ -48,7 +47,6 @@ export default function EditProfile() {
                 postalCode: user.postal_code || user.complete_signup?.postal_code || '',
             };
             
-            console.log("Processed userData:", userData);
             setFormData(userData);
             
             const countryValue = userData.country || countries[0]?.name || '';
@@ -120,12 +118,8 @@ export default function EditProfile() {
                 postal_code: formData.postalCode,
             };
 
-            console.log('Sending API payload:', apiPayload); 
-
             // Call API using usePut hook
             const response = await updateProfile(apiPayload);
-
-            console.log('Profile update RESPONSE:', response);
 
             // Handle inconsistent field names from backend
             const fixedResponse = {
@@ -175,20 +169,13 @@ export default function EditProfile() {
                     }
                 })
             };
-
-            console.log(' Updating user context with:', updatedUser);
             
             //  Update the context with the confirmed API response
-            setUser(updatedUser);
-
-            console.log('Profile updated successfully:', response);
-            
+            setUser(updatedUser);            
             // Show success modal
             setShowModal(true);
             
-        } catch (error) {
-            console.error('Failed to update profile:', error);
-            
+        } catch (error) {            
             // Handle specific error cases
             if (error.message) {
                 setErrors({ submit: error.message });

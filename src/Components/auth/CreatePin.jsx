@@ -129,8 +129,6 @@ function CreatePin() {
         }, 2000);
 
       } catch (err) {
-        console.error('PIN creation error:', err);
-
         let errorMsg = "Something went wrong";
 
         if (err.response?.data) {

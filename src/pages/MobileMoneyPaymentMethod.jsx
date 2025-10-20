@@ -42,13 +42,6 @@ export default function MobileMoneyPaymentMethod() {
     const checkValidation = () => {
       setIsValidating(true);
       
-      console.log(' Bank Transfer Payment Validation Debug:', {
-        deliveryMethod: conversion.deliveryMethod,
-        deliveryDetails: conversion.deliveryDetails,
-        amountSent: conversion.amountSent,
-        rate: conversion.rate
-      });
-      
       setIsValidating(false);
     };
 
@@ -84,9 +77,7 @@ export default function MobileMoneyPaymentMethod() {
 
         setSelectedFile(file);
         setMessage('Uploaded successfully');
-        
-        console.log(' File selected:', file.name, file.size, file.type);
-        
+               
         // Save payment proof to context with a small delay to ensure update
         updateConversion({
           paymentProof: file,
@@ -95,11 +86,8 @@ export default function MobileMoneyPaymentMethod() {
 
         // Wait for context update to complete
         await new Promise(resolve => setTimeout(resolve, 100));
-        
-        console.log('File saved to context');
-        
+                
       } catch (error) {
-        console.error('Error uploading file:', error);
         setMessage('Error uploading file');
         toast.error('Failed to upload file');
       } finally {
@@ -116,7 +104,6 @@ export default function MobileMoneyPaymentMethod() {
 
   const handleContinue = () => {
     if (selectedFile) {
-      console.log(' Continuing with file:', selectedFile.name);
       setShowModal(true);
     } else {
       toast.error('Please upload a proof of payment first');
