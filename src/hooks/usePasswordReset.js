@@ -1,96 +1,114 @@
 // /hooks/usePasswordReset.js
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import usePost from './usePost';
-import usePut from './usePut';
 
 export default function usePasswordReset() {
-  const [otpData, setOtpData] = useState(null);
-
-  // Request OTP step
+  const [requestingOtp, setRequestingOtp] = useState(false);
+  const [confirmingPassword, setConfirmingPassword] = useState(false);
+  
   const { 
-    mutate: requestOtp, 
-    loading: requestingOtp, 
+    mutate: requestOtpApi, 
     error: requestOtpError 
-  } = usePost('/auth/password-reset/request/');
+  } = usePost('/auth/password-reset/request', {
+    showErrorToast: false
+  });
 
-  // Verify OTP step
   const { 
-    mutate: verifyOtp, 
-    loading: verifyingOtp, 
-    error: verifyOtpError 
-  } = usePost('/auth/password-reset/verify/');
-
-  // Set new password step
-  const { 
-    mutate: confirmPassword, 
-    loading: confirmingPassword, 
+    mutate: confirmPasswordApi, 
     error: confirmPasswordError 
-  } = usePut('/auth/password-reset/confirm/');
+  } = usePost('/auth/password-reset/confirm', {
+    showErrorToast: false
+  });
 
-  const requestPasswordResetOtp = async (email) => {
+  // Store reset data in localStorage
+  const getResetData = () => {
     try {
-      const response = await requestOtp({ email });
-      setOtpData({ email });
-      return { success: true, data: response };
-    } catch (error) {
-      return { success: false, error: error.message };
+      return JSON.parse(localStorage.getItem('passwordResetData') || '{}');
+    } catch {
+      return {};
     }
   };
 
-  const verifyResetOtp = async (otpCode) => {
-    if (!otpData?.email) {
-      throw new Error('No OTP request found. Please request a new OTP.');
+  const setResetData = (data) => {
+    const currentData = getResetData();
+    const newData = { ...currentData, ...data };
+    localStorage.setItem('passwordResetData', JSON.stringify(newData));
+    return newData;
+  };
+
+  const clearResetData = useCallback(() => {
+    localStorage.removeItem('passwordResetData');
+    setRequestingOtp(false);
+    setConfirmingPassword(false);
+  }, []);
+
+  // Step 1: Request OTP to be sent to email
+  const requestPasswordResetOtp = useCallback(async (email) => {
+    setRequestingOtp(true);
+    
+    try {
+      const response = await requestOtpApi({ email });
+      setResetData({ email });
+      setRequestingOtp(false);
+      return { success: true, data: response };
+    } catch (error) {
+      setRequestingOtp(false);
+      return { success: false, error: error.message };
+    }
+  }, [requestOtpApi]);
+
+  // Step 2: Store OTP (user input) for final submission
+  const verifyResetOtp = useCallback(async (otpCode) => {
+    const resetData = getResetData();
+    if (!resetData.email) {
+      throw new Error('Email not found. Please start over.');
     }
     
     try {
-      const response = await verifyOtp({ 
-        email: otpData.email, 
-        otp_code: otpCode 
-      });
-      
-      // Store verification token for the final step
-      setOtpData(prev => ({ 
-        ...prev, 
-        verification_token: response.verification_token 
-      }));
-      
-      return { success: true, data: response };
+      setResetData({ otp: otpCode });
+      return { success: true, data: { otp: otpCode } };
     } catch (error) {
       return { success: false, error: error.message };
     }
-  };
+  }, []);
 
-  const setNewPassword = async (newPassword) => {
-    if (!otpData?.verification_token) {
-      throw new Error('OTP not verified. Please verify OTP first.');
-    }
+  // Step 3: Final submission with all data
+  const setNewPassword = useCallback(async (newPassword, confirmPasswordValue) => {
+    setConfirmingPassword(true);
     
+    const resetData = getResetData();
+    
+    if (!resetData.email || !resetData.otp) {
+      setConfirmingPassword(false);
+      throw new Error('Missing email or OTP. Please start over.');
+    }
+
     try {
-      const response = await confirmPassword({
-        email: otpData.email,
-        new_password: newPassword,
-        otp_verification_token: otpData.verification_token
-      });
-      
-      // Clear OTP data after successful password reset
-      setOtpData(null);
-      
+      const payload = {
+        email: resetData.email,
+        otp: resetData.otp,
+        password: newPassword,
+        confirm_password: confirmPasswordValue
+      };
+
+      const response = await confirmPasswordApi(payload);
+      clearResetData();
       return { success: true, data: response };
     } catch (error) {
+      setConfirmingPassword(false);
       return { success: false, error: error.message };
     }
-  };
+  }, [confirmPasswordApi, clearResetData]);
 
   return {
-    otpData,
+    getResetData,
     requestingOtp,
-    verifyingOtp,
     confirmingPassword,
     requestOtpError,
-    verifyOtpError,
     confirmPasswordError,
     requestPasswordResetOtp,
     verifyResetOtp,
-    setNewPassword
+    setNewPassword,
+    clearResetData
   };
 }
