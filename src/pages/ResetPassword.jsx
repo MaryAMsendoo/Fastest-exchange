@@ -92,7 +92,7 @@ export default function ResetPassword() {
   const resetData = getResetData();
 
   return (
-    <div className="flex flex-col p-6">
+    <div className="flex flex-col py-6 px-2 md:items-start items-center">
       <div className='w-[70px] py-3'>
         <img src={mailbox} alt="Mail sent" />
       </div>
