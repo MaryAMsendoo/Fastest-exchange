@@ -76,7 +76,6 @@ export function useAuth() {
       localStorage.setItem("user", JSON.stringify(userRes.data));
       setIsAuthenticated(true);
     } catch (error) {
-      console.error("Login failed:", error);
     }
   };
 
@@ -90,7 +89,6 @@ export function useAuth() {
           refresh: refreshToken,
         });
       } catch (error) {
-        console.error("Logout error:", error);
       }
     }
     // Fixed multi-line removeItem calls

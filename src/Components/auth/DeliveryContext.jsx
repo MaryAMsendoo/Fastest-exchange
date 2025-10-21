@@ -15,7 +15,6 @@ export const DeliveryProvider = ({ children }) => {
         return prev; // No change, skip update
       }
       const updated = { ...prev, [key]: value };
-    console.log("Form data updated:", updated); // Log the updated form data
     return updated;
     });
   }, []);

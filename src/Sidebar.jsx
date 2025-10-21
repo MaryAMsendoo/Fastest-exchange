@@ -1,7 +1,7 @@
 /** @format */
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Menu, X, LogOut} from "lucide-react";
+import { Menu, X, LogOut } from "lucide-react";
 import fastestlogo from './assets/fastestnav.png';
 import swapicon from "./assets/svg/menu/swap.svg";
 import exchangeicon from './assets/svg/menu/rates.svg';
@@ -13,6 +13,7 @@ const Sidebar = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [hoveredItem, setHoveredItem] = useState(null);
   const sidebarRef = useRef();
 
   const menuItems = [
@@ -72,8 +73,8 @@ const Sidebar = () => {
       {/* Sidebar */}
       <div
         ref={sidebarRef}
-        className={`fixed top-0 left-0 z-50 h-full w-[320px] bg-white shadow-lg transition-transform duration-300 flex ${isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"
-          } md:translate-x-0`}
+        className={`fixed top-0 left-0 z-50 h-full bg-white shadow-lg transition-all duration-300 flex ${isMobileMenuOpen ? "translate-x-0 w-[320px]" : "-translate-x-full w-[320px]"
+          } md:translate-x-0 md:w-[80px] lg:w-[320px]`}
       >
         {/* Icon Column */}
         <div className="w-[80px] h-full flex flex-col bg-[var(--primary-color)]">
@@ -94,17 +95,24 @@ const Sidebar = () => {
               <div
                 key={index}
                 onClick={() => handleNavigation(item.path)}
-                className={`relative w-full h-16 flex flex-col items-center justify-center cursor-pointer     transition-all duration-800 ease-in-out transform
-${isActive(item.path) ? "border-r-4 border-pink-500" : "border-r-4 border-[#2BD5FF]"
-                  }`}
+                onMouseEnter={() => setHoveredItem(index)}
+                onMouseLeave={() => setHoveredItem(null)}
+                className={`relative w-full h-16 flex flex-col items-center justify-center cursor-pointer transition-all duration-800 ease-in-out transform
+                  ${isActive(item.path) ? "border-r-4 border-pink-500" : "border-r-4 border-[#2BD5FF]"}`}
               >
                 <div className="w-7 h-7 flex items-center justify-center">
-                  <span
-                    className={isActive(item.path) ? "text-pink-500" : item.textColor}
-                  >
+                  <span className={isActive(item.path) ? "text-pink-500" : item.textColor}>
                     {item.icon}
                   </span>
                 </div>
+
+                {/* Tooltip for tablet/mini laptop */}
+                {hoveredItem === index && (
+                  <div className="hidden md:block lg:hidden absolute left-[80px] bg-[var(--primary-color)] text-white px-3 py-2 rounded-md text-sm whitespace-nowrap z-50 shadow-lg">
+                    {item.label}
+                    <div className="absolute top-1/2 -left-1 transform -translate-y-1/2 w-2 h-2  bg-[var(--primary-color)] rotate-45"></div>
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -113,28 +121,48 @@ ${isActive(item.path) ? "border-r-4 border-pink-500" : "border-r-4 border-[#2BD5
           <div className="flex flex-col">
             <div
               onClick={() => handleNavigation("/dashboard/settings")}
-              className={`w-full h-16 flex flex-col items-center justify-center cursor-pointer ${isActive("/dashboard/settings") ? "border-r-4 border-pink-500" : "border-r-4 border-[#2BD5FF]"
+              onMouseEnter={() => setHoveredItem('settings')}
+              onMouseLeave={() => setHoveredItem(null)}
+              className={`relative w-full h-16 flex flex-col items-center justify-center cursor-pointer ${isActive("/dashboard/settings") ? "border-r-4 border-pink-500" : "border-r-4 border-[#2BD5FF]"
                 }`}
             >
               <div className="w-8 h-8 flex items-center justify-center">
                 <img src={settingsicon} alt="Settings" />
               </div>
+
+              {/* Tooltip for Settings */}
+              {hoveredItem === 'settings' && (
+                <div className="hidden md:block lg:hidden absolute left-[80px] bg-[var(--primary-color)] text-white px-3 py-2 rounded-md text-sm whitespace-nowrap z-50 shadow-lg">
+                  Settings
+                  <div className="absolute top-1/2 -left-1 transform -translate-y-1/2 w-2 h-2  bg-[var(--primary-color)] rotate-45"></div>
+                </div>
+              )}
             </div>
 
             <div
               onClick={() => handleNavigation("/dashboard/logout")}
-              className={`w-full h-16 flex flex-col items-center justify-center cursor-pointer ${isActive("/dashboard/logout") ? "" : "border-r-4 border-pink-500"
+              onMouseEnter={() => setHoveredItem('logout')}
+              onMouseLeave={() => setHoveredItem(null)}
+              className={`relative w-full h-16 flex flex-col items-center justify-center cursor-pointer ${isActive("/dashboard/logout") ? "" : "border-r-4 border-pink-500"
                 }`}
             >
               <div className="w-8 h-8 flex items-center justify-center">
                 <LogOut className="h-7 w-7 text-orange-600" />
               </div>
+
+              {/* Tooltip for Logout */}
+              {hoveredItem === 'logout' && (
+                <div className="hidden md:block lg:hidden absolute left-[80px] bg-[var(--primary-color)] text-white px-3 py-2 rounded-md text-sm whitespace-nowrap z-50 shadow-lg">
+                  Logout
+                  <div className="absolute top-1/2 -left-1 transform -translate-y-1/2 w-2 h-2  bg-[var(--primary-color)] rotate-45"></div>
+                </div>
+              )}
             </div>
           </div>
         </div>
 
-        {/* Labels Column */}
-        <div className="flex-1 h-full bg-[#F6FAFF] flex flex-col">
+        {/* Labels Column - Hidden on md, visible on mobile and lg+ */}
+        <div className="flex-1 h-full bg-[#F6FAFF] flex flex-col md:hidden lg:flex">
           <div className="h-16 flex items-center px-4">
             <img src={fastestExchange} alt="fastest logo" className="w-24 md:w-40" />
           </div>
@@ -148,8 +176,8 @@ ${isActive(item.path) ? "border-r-4 border-pink-500" : "border-r-4 border-[#2BD5
               >
                 <span
                   className={`font-bold ${isActive(item.path)
-                    ? "text-pink-500"
-                    : "text-gray-700 font-[3,0] text-[.9rem]"
+                      ? "text-pink-500"
+                      : "text-gray-700 font-[3,0] text-[.9rem]"
                     }`}
                 >
                   {item.label}
@@ -165,8 +193,8 @@ ${isActive(item.path) ? "border-r-4 border-pink-500" : "border-r-4 border-[#2BD5
             >
               <span
                 className={`font-bold ${isActive("/dashboard/settings")
-                  ? "text-pink-500"
-                  : "text-gray-700 text-sm"
+                    ? "text-pink-500"
+                    : "text-gray-700 text-sm"
                   }`}
               >
                 Settings
@@ -177,9 +205,7 @@ ${isActive(item.path) ? "border-r-4 border-pink-500" : "border-r-4 border-[#2BD5
               className={`h-16 flex items-center px-4 cursor-pointer bg-red-100 ${isActive("/dashboard/logout") ? "bg-red-100" : ""
                 }`}
             >
-              <span
-                className={`font-bold cursor-pointer text-red-600`}
-              >
+              <span className={`font-bold cursor-pointer text-red-600`}>
                 Logout
               </span>
             </div>

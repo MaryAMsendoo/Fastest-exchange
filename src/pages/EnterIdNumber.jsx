@@ -20,9 +20,6 @@ export default function EnterIdNumber() {
     // Get from path params - use the docType parameter
     const docTypeFromPath = params.docType;
 
-    console.log('Doc type from path params:', docTypeFromPath);
-    console.log('All params:', params);
-
     // If no query params, get from path params
     if (!apiDocType && docTypeFromPath) {
         const docTypeMapping = {
@@ -132,8 +129,6 @@ export default function EnterIdNumber() {
         e.preventDefault();
         e.stopPropagation();
 
-        console.log('=== FORM SUBMISSION STARTED ===');
-        console.log('Form data:', formData);
 
         if (missingParams) {
             setError('Missing required information. Please go back and select your document type and country.');
@@ -177,14 +172,7 @@ export default function EnterIdNumber() {
                 kycData.date_of_birth = formData.dateOfBirth;
             }
 
-            console.log('=== SENDING KYC DATA ===');
-            console.log('Country:', countryCode);
-            console.log('Document Type:', apiDocType);
-            console.log('Payload:', JSON.stringify(kycData, null, 2));
-
             const result = await verifyKYC(kycData);
-
-            console.log('KYC verification successful:', result);
 
             // Update user context
             if (result && user) {

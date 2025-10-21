@@ -45,8 +45,6 @@ export default function Profile() {
   const displayCity = getUserCity();
   const displayCountry = getUserCountry();
 
-  console.log("User data in Profile:", user);
-
   return (
     <div className="flex justify-between rounded border border-[#DAE0FD] p-2">
       <div className="flex gap-4">

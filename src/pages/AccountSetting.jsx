@@ -8,8 +8,6 @@ import { NavLink, Outlet } from 'react-router-dom';
 export default function AccountSetting() {
   const { user } = useUser();
   
-  console.log('User context:', user); // Debugging
-
   return (
     <div>
       <h1 className='text-5xl font-[600] px-6 pt-6 text-[var(--primary-color)]'>Account Settings</h1>

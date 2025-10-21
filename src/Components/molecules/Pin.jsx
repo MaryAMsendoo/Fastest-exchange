@@ -26,13 +26,11 @@ const Pin = ({
     newValue[index] = char;
     const updated = newValue.join('');
 
-    // console.log('handleChange:', { index, char, updated });
     onChange(updated);
     if (char && index < length - 1) {
       inputRefs.current[index + 1]?.focus();
     }
     if (updated.length === length && updated.split('').every(c => c) && onComplete) {
-      // console.log('Calling onComplete with:', updated);
       onComplete(updated);
     }
 

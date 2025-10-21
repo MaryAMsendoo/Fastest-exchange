@@ -191,7 +191,6 @@ export default function CompleteSignup() {
         navigate(`/create-pin?token=${token}`);
       }, 2000);
     } catch (err) {
-      console.error('Signup error:', err);
       let errorMsg = err.message || "Account Creation Failed";
 
       if (err.response?.data) {

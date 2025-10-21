@@ -21,10 +21,6 @@ export default function Cash() {
     setDeliveryMethod('cash');
   }, [setDeliveryMethod]);
 
-  useEffect(() => {
-    console.log(' Cash - Current deliveryDetails:', conversion.deliveryDetails);
-  }, [conversion.deliveryDetails]);
-
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData({
@@ -40,29 +36,23 @@ export default function Cash() {
     
     setIsSubmitting(true);
     
-    try {
-      console.log('Saving cash pickup details:', formData);
-      
+    try {      
       const deliveryDetails = {
         recipientName: formData.receiverName,
         recipientPhone: formData.receiverPhone,
         location: formData.pickupLocation,
         additionalInfo: formData.additionalInstructions
       };
-      
-      console.log('Transformed delivery details:', deliveryDetails);
-      
+            
       updateConversion({
         deliveryDetails: deliveryDetails
       });
 
       await new Promise(resolve => setTimeout(resolve, 200));
       
-      console.log('Navigation to payment method...');
       navigate('/dashboard/swap/payment-method');
       
     } catch (error) {
-      console.error('Error submitting form:', error);
     } finally {
       setIsSubmitting(false);
     }

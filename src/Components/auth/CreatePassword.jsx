@@ -108,8 +108,6 @@ export default function CreatePassword() {
                 confirm_password: confirmPassword
             });
 
-            console.log('API Response:', response);
-
             if (response.message) {
                 setSuccessMessage(response.message);
             } else {

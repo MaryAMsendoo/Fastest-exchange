@@ -78,7 +78,7 @@ const Header = () => {
   const showBreadcrumb = location.pathname !== "/swap";
 
   return (
-    <header className="bg-white fixed top-0 left-4 right-0 pl-14 md:pl-80 pr-3 pt-3 mb-4 ">
+<header className="bg-white fixed top-0 left-4 right-0 pl-14 md:pl-24 lg:pl-80 pr-3 pt-3 mb-4 ">
       <div className="flex flex-row justify-between md:items-start gap-2">
         {/* Left Side */}
         <div className="flex flex-col">
@@ -167,14 +167,14 @@ const Header = () => {
                       Profile Settings
                     </Link>
 
-                    <Link
+                    {/* <Link
                       to="/dashboard/referrals"
                       className="flex items-center px-4 py-2 text-[1rem] text-gray-700 hover:bg-gray-50"
                       onClick={() => setShowProfileMenu(false)}
                     >
                       <Share2 className="w-4 h-4 mr-3" />
                       Referrals
-                    </Link>
+                    </Link> */}
 
                     {(user.isAdmin || (user.complete_signup && user.complete_signup.is_staff)) && (
                       <Link

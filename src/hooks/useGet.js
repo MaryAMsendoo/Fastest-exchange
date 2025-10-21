@@ -29,7 +29,6 @@ const useGet = (url, params = {}, dependencies = [], options = {}) => {
       setError(message);
 
       if (err.response?.status !== 401 && !options.suppressErrorToast) {
-        console.error('API Error:', err.response?.data || err.message);
       }
       throw err; // Re-throw the error for manual calls
     } finally {
