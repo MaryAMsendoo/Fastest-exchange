@@ -1,11 +1,10 @@
-// CreateNewPassword.jsx
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import FormRow from '../Components/molecules/FormRow';
 import Button from '../Components/atoms/Button';
-import continuebtn from "../assets/disabledarrow.png";
 import Modal from '../Components/atoms/Modal';
 import usePasswordReset from '../hooks/usePasswordReset';
+import ArrowUp from '../Components/atoms/ArrowUp';
 
 export default function CreateNewPassword() {
   const [password, setPassword] = useState('');
@@ -17,7 +16,6 @@ export default function CreateNewPassword() {
   const {
     getResetData,
     confirmingPassword,
-    confirmPasswordError,
     setNewPassword,
     clearResetData
   } = usePasswordReset();
@@ -62,7 +60,7 @@ export default function CreateNewPassword() {
       if (result.success) {
         setShowModal(true);
       } else {
-        setErrors({ submit: result.error || 'Failed to reset password.' });
+        setErrors({ submit: result.error });
         clearResetData();
       }
     } catch (error) {
@@ -135,25 +133,26 @@ export default function CreateNewPassword() {
           {errors.repeatPassword && <p className='text-red-600 text-[.8rem] font-[500] mt-1'>{errors.repeatPassword}</p>}
         </div>
 
-        {errors.submit || confirmPasswordError ? (
+        {errors.submit && (
           <p className='text-red-600 text-[.8rem] font-[500]'>
-            {errors.submit || confirmPasswordError}
+            {errors.submit}
           </p>
-        ) : confirmingPassword ? (
+        )}
+
+        {confirmingPassword && (
           <div className="flex items-center gap-2">
             <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
             <span className="text-blue-600 text-sm">Processing...</span>
           </div>
-        ) : null}
+        )}
 
         <div className='w-[230px]'>
           <Button
             label={confirmingPassword ? 'Resetting Password...' : 'Reset Password'}
-            className=''
             buttonVariant={isFormValid && !confirmingPassword ? 'primary' : 'disabled'}
             type="submit"
             disabled={confirmingPassword || !isFormValid}
-            image={!confirmingPassword && <img src={continuebtn} className='w-9 h-6' alt='continue' />}
+            image={<ArrowUp />}
           />
         </div>
 

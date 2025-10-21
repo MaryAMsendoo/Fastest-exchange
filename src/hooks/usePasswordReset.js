@@ -1,4 +1,3 @@
-// /hooks/usePasswordReset.js
 import { useState, useCallback } from 'react';
 import usePost from './usePost';
 
@@ -6,21 +5,14 @@ export default function usePasswordReset() {
   const [requestingOtp, setRequestingOtp] = useState(false);
   const [confirmingPassword, setConfirmingPassword] = useState(false);
   
-  const { 
-    mutate: requestOtpApi, 
-    error: requestOtpError 
-  } = usePost('/auth/password-reset/request', {
+  const { mutate: requestOtpApi } = usePost('/auth/password-reset/request', {
     showErrorToast: false
   });
 
-  const { 
-    mutate: confirmPasswordApi, 
-    error: confirmPasswordError 
-  } = usePost('/auth/password-reset/confirm', {
+  const { mutate: confirmPasswordApi } = usePost('/auth/password-reset/confirm', {
     showErrorToast: false
   });
 
-  // Store reset data in localStorage
   const getResetData = () => {
     try {
       return JSON.parse(localStorage.getItem('passwordResetData') || '{}');
@@ -42,7 +34,20 @@ export default function usePasswordReset() {
     setConfirmingPassword(false);
   }, []);
 
-  // Step 1: Request OTP to be sent to email
+  const extractErrorMessage = (error) => {
+    if (error.response?.data?.error) {
+      return error.response.data.error;
+    } else if (error.response?.data && typeof error.response.data === 'string') {
+      return error.response.data;
+    } else if (error.message) {
+      return error.message;
+    } else if (error.data?.error) {
+      return error.data.error;
+    }
+    
+    return 'An unexpected error occurred';
+  };
+
   const requestPasswordResetOtp = useCallback(async (email) => {
     setRequestingOtp(true);
     
@@ -53,26 +58,21 @@ export default function usePasswordReset() {
       return { success: true, data: response };
     } catch (error) {
       setRequestingOtp(false);
-      return { success: false, error: error.message };
+      const errorMessage = extractErrorMessage(error);
+      return { success: false, error: errorMessage };
     }
   }, [requestOtpApi]);
 
-  // Step 2: Store OTP (user input) for final submission
   const verifyResetOtp = useCallback(async (otpCode) => {
     const resetData = getResetData();
     if (!resetData.email) {
       throw new Error('Email not found. Please start over.');
     }
     
-    try {
-      setResetData({ otp: otpCode });
-      return { success: true, data: { otp: otpCode } };
-    } catch (error) {
-      return { success: false, error: error.message };
-    }
+    setResetData({ otp: otpCode });
+    return { success: true, data: { otp: otpCode } };
   }, []);
 
-  // Step 3: Final submission with all data
   const setNewPassword = useCallback(async (newPassword, confirmPasswordValue) => {
     setConfirmingPassword(true);
     
@@ -96,7 +96,8 @@ export default function usePasswordReset() {
       return { success: true, data: response };
     } catch (error) {
       setConfirmingPassword(false);
-      return { success: false, error: error.message };
+      const errorMessage = extractErrorMessage(error);
+      return { success: false, error: errorMessage };
     }
   }, [confirmPasswordApi, clearResetData]);
 
@@ -104,8 +105,6 @@ export default function usePasswordReset() {
     getResetData,
     requestingOtp,
     confirmingPassword,
-    requestOtpError,
-    confirmPasswordError,
     requestPasswordResetOtp,
     verifyResetOtp,
     setNewPassword,
