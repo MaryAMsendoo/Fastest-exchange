@@ -1,6 +1,7 @@
 import axios from "axios";
 import { refreshToken } from "./endPoints";
 import { toastError } from "./toastService";
+import { triggerTaskCompleteHaptic } from "../utils/haptics";
 
 // Create Axios instance with base URL, timeout, and cookie support
 const api = axios.create({
@@ -93,8 +94,12 @@ api.interceptors.request.use(
     const token = TokenManager.getAccessToken();
 
     if (token) {
-      // Only add token if it exists - let the response interceptor handle expiration
-      config.headers.Authorization = `Bearer ${token}`;
+      if (isTokenExpired(token)) {
+        TokenManager.removeToken();
+      } else {
+        // Only add token if it exists - let the response interceptor handle expiration
+        config.headers.Authorization = `Bearer ${token}`;
+      }
     }
     return config;
   },
@@ -106,7 +111,13 @@ api.interceptors.request.use(
 
 // Response Interceptor 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const method = response.config?.method?.toLowerCase();
+    if (method && ["post", "put", "patch", "delete"].includes(method)) {
+      triggerTaskCompleteHaptic();
+    }
+    return response;
+  },
   async (error) => {
     const originalRequest = error.config;
 
