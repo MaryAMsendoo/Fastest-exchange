@@ -7,6 +7,7 @@ import React, {
   useEffect,
 } from 'react';
 import { ToastContainer } from '../Components/atoms/ToastContainer';
+import { triggerToastHaptic } from '../utils/haptics';
 
 const ToastContext = createContext(null);
 
@@ -33,6 +34,7 @@ export function ToastProvider({ children }) {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
       const toast = { id, type, title, subTitle, duration, position };
       setToasts((prev) => [...prev, toast]);
+  triggerToastHaptic();
 
       // Auto remove after duration
       timers.current[id] = setTimeout(() => removeToast(id), duration);
@@ -69,6 +71,7 @@ export function ToastProvider({ children }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useToast() {
   const ctx = useContext(ToastContext);
   if (!ctx) {
