@@ -40,7 +40,7 @@ export default function AccountSetting() {
             </div>
             <div className='flex flex-col gap-y-1'>
               <p className='text-gray-500'>Phone</p>
-              <p className='font-bold'>{user?.complete_signup?.phone_number}</p>
+              <p className='font-bold'>{user?.complete_signup?.phone}</p>
             </div>
           </div>
         </div>
@@ -67,7 +67,7 @@ export default function AccountSetting() {
           <div className='flex flex-col gap-4'>
             <div className='flex flex-col gap-y-1'>
               <p className='text-gray-500'>City/State</p>
-              <p className='font-bold'>{user?.complete_signup?.town_city}</p>
+              <p className='font-bold'>{user?.complete_signup?.city}</p>
             </div>
             <div className='flex flex-col gap-y-1'>
               <p className='text-gray-500'>Tax ID</p>
