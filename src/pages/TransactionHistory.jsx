@@ -1552,85 +1552,117 @@ export default function TransactionHistory() {
                   </tr>
                 </thead>
                 <tbody>
-                  {pagination.currentData.map((transaction, index) => (
-                    <tr
-                      key={transaction.id}
-                      className={`${index % 2 === 0 ? "bg-white" : "bg-gray-50"} 
-        border-b border-gray-100 hover:bg-gray-50 cursor-pointer transition-colors`}
-                      onClick={() => openTransactionDetails(transaction)}
-                      role="button"
-                      tabIndex={0}
-                    >
-                      {/* Transaction ID - with truncate */}
-                      <td className="py-3 px-3 truncate max-w-0">
-                        <div className="truncate" title={transaction.id}>
-                          <span className="text-black-400">{transaction.id}</span>
-                        </div>
-                      </td>
+                  {pagination.currentData.map((transaction, index) => {
+                    // Create tooltip text for compound fields
+                    const amountSentTooltip = `${transaction.currency_from || ''} ${transaction.amount}`.trim();
+                    const amountReceivedTooltip = `${transaction.currency_to || ''} ${transaction.amountReceived} (R:${transaction.exchange_rate})`.trim();
 
-                      {/* Type - with truncate */}
-                      <td className="py-3 px-3 truncate max-w-0" title={transaction.reason}>
-                        <span className="text-black-400 truncate block">{transaction.reason}</span>
-                      </td>
+                    return (
+                      <tr
+                        key={transaction.id}
+                        className={`${index % 2 === 0 ? "bg-white" : "bg-gray-50"} 
+          border-b border-gray-100 hover:bg-gray-50 cursor-pointer transition-colors`}
+                        onClick={() => openTransactionDetails(transaction)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault();
+                            openTransactionDetails(transaction);
+                          }
+                        }}
+                      >
+                        {/* Transaction ID */}
+                        <td
+                          className="py-3 px-3 truncate max-w-0 text-black-400"
+                          title={transaction.id}
+                        >
+                          {transaction.id}
+                        </td>
 
-                      {/* Sender - with truncate */}
-                      <td className="py-3 px-3 max-w-0">
-                        <div className="flex items-center gap-1 truncate" title={transaction.sender}>
-                          <CountryFlag country={transaction.country} />
-                          <span className="text-black-400 truncate">{transaction.sender}</span>
-                        </div>
-                      </td>
+                        {/* Type */}
+                        <td
+                          className="py-3 px-3 truncate max-w-0 text-black-400"
+                          title={transaction.reason}
+                        >
+                          {transaction.reason}
+                        </td>
 
-                      {/* Amount Sent */}
-                      <td className="py-3 px-3 text-black-400 truncate max-w-0">
-                        <span className="truncate block">
+                        {/* Sender */}
+                        <td
+                          className="py-3 px-3 max-w-0"
+                          title={transaction.sender}
+                        >
+                          <div className="flex items-center gap-1 truncate">
+                            <CountryFlag country={transaction.country} />
+                            <span className="text-black-400 truncate">{transaction.sender}</span>
+                          </div>
+                        </td>
+
+                        {/* Amount Sent */}
+                        <td
+                          className="py-3 px-3 text-black-400 truncate max-w-0"
+                          title={amountSentTooltip}
+                        >
                           {transaction.currency_from && `${transaction.currency_from} `}
                           {transaction.amount}
-                        </span>
-                      </td>
+                        </td>
 
-                      {/* Beneficiary - with truncate */}
-                      <td className="py-3 px-3 max-w-0">
-                        <div className="flex items-center gap-1 truncate" title={transaction.beneficiary}>
-                          <CountryFlag country={transaction.countryReceived} />
-                          <span className="text-black-400 truncate">{transaction.beneficiary}</span>
-                        </div>
-                      </td>
+                        {/* Beneficiary */}
+                        <td
+                          className="py-3 px-3 max-w-0"
+                          title={transaction.beneficiary}
+                        >
+                          <div className="flex items-center gap-1 truncate">
+                            <CountryFlag country={transaction.countryReceived} />
+                            <span className="text-black-400 truncate">{transaction.beneficiary}</span>
+                          </div>
+                        </td>
 
-                      {/* Amount Received */}
-                      <td className="py-3 px-3 text-black-400 truncate max-w-0">
-                        <span className="truncate block">
+                        {/* Amount Received */}
+                        <td
+                          className="py-3 px-3 text-black-400 truncate max-w-0"
+                          title={amountReceivedTooltip}
+                        >
                           {transaction.currency_to && `${transaction.currency_to} `}
                           {transaction.amountReceived} (R:{transaction.exchange_rate})
-                        </span>
-                      </td>
+                        </td>
 
-                      {/* Date */}
-                      <td className="py-3 px-3 text-black-400 whitespace-nowrap">{transaction.date}</td>
-
-                      {/* Status */}
-                      <td className="py-3 px-3">
-                        <StatusBadge status={transaction.status} intent={transaction.statusGroup} />
-                      </td>
-
-                      {/* Receipt button */}
-                      <td className="py-3 px-3">
-                        <button
-                          type="button"
-                          onClick={(event) => handleShareTransaction(transaction, event)}
-                          disabled={tableShareLoadingId === transaction.id}
-                          onKeyDown={(event) => event.stopPropagation()}
-                          aria-label={`Share receipt for ${transaction.reason}`}
-                          className="flex items-center gap-1 rounded-lg border border-[#D61F7E] px-2 py-1 text-xs font-medium text-[#D61F7E] transition-colors hover:bg-[#D61F7E] hover:text-white disabled:cursor-not-allowed disabled:opacity-60 whitespace-nowrap"
+                        {/* Date */}
+                        <td
+                          className="py-3 px-3 text-black-400 whitespace-nowrap"
+                          title={transaction.date}
                         >
-                          <Share2 className="h-3 w-3" />
-                          <span className="hidden xl:inline">
-                            {tableShareLoadingId === transaction.id ? 'Sharing...' : 'Share'}
-                          </span>
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                          {transaction.date}
+                        </td>
+
+                        {/* Status */}
+                        <td
+                          className="py-3 px-3"
+                          title={transaction.status}
+                        >
+                          <StatusBadge status={transaction.status} intent={transaction.statusGroup} />
+                        </td>
+
+                        {/* Receipt button */}
+                        <td className="py-3 px-3">
+                          <button
+                            type="button"
+                            onClick={(event) => handleShareTransaction(transaction, event)}
+                            disabled={tableShareLoadingId === transaction.id}
+                            onKeyDown={(event) => event.stopPropagation()}
+                            aria-label={`Share receipt for ${transaction.reason}`}
+                            className="flex items-center gap-1 rounded-lg border border-[#D61F7E] px-2 py-1 text-xs font-medium text-[#D61F7E] transition-colors hover:bg-[#D61F7E] hover:text-white disabled:cursor-not-allowed disabled:opacity-60 whitespace-nowrap"
+                          >
+                            <Share2 className="h-3 w-3" />
+                            <span className="hidden xl:inline">
+                              {tableShareLoadingId === transaction.id ? 'Sharing...' : 'Share'}
+                            </span>
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

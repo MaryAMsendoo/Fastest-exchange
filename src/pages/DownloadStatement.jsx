@@ -29,11 +29,11 @@ export default function DownloadStatement() {
 
 
   return (
-    <div className='py-[5%] px-[2%]'>
+    <div className='py-[5%] md:px-[2%] p-2 pt-20 md:pt-10 overflow-x-hidden w-full max-w-full'>
      <h2 className="text-4xl font-bold text-[var(--primary-color)] mb-2">Account Statement</h2>
      <p className='text-gray-400 text-[.9rem] mb-8'>Input details of transaction statement</p>
 
-     <div className='flex flex-col gap-6 w-md'>
+     <div className='flex flex-col gap-6 md:w-[400px] w-full'>
         <FormRow
           type='date'
           formVariant='standard'
@@ -54,7 +54,7 @@ export default function DownloadStatement() {
         />
          <p className='text-gray-400 text-[.8rem]'>Your statement will be forwarded to your email address <span>{user?.email || 'your email'}</span> in a few minutes.</p>
 
-         <div className='w-[200px]'>
+         <div className='w-[210px] md:w-[250px] self-start'>
             <Button
               onClick={handleSubmit}
               label='Continue'
