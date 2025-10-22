@@ -1638,7 +1638,7 @@ export default function TransactionHistory() {
         </div>
 
         {/* Mobile Card View */}
-        <div className="lg:hidden w-full max-w-full space-y-4 pb-6">
+        <div className="lg:hidden w-full max-w-full flex flex-col justify-center space-y-4 pb-6">
           {showEmptyState ? (
             <div className="py-12 text-center text-gray-500">
               <div className="flex flex-col items-center gap-3">
@@ -1655,7 +1655,7 @@ export default function TransactionHistory() {
                       setSearchTerm('');
                       setActiveTab('All');
                     }}
-                    className="mt-2 px-4 py-1.5 text-sm font-medium text-[var(--primary-color)] border border-[var(--primary-color)] rounded-md transition duration-200 transform hover:bg-[var(--primary-color)] hover:text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--primary-color)]"
+                    className="mt-2 py-1.5 text-sm font-medium text-[var(--primary-color)] border border-[var(--primary-color)] rounded-md transition duration-200 transform hover:bg-[var(--primary-color)] hover:text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--primary-color)]"
                   >
                     Reset filters
                   </button>
@@ -1675,7 +1675,7 @@ export default function TransactionHistory() {
                 }}
                 role="button"
                 tabIndex={0}
-                className="bg-white border-b border-gray-200 p-4 hover:shadow-md transition-shadow cursor-pointer"
+                className="bg-white border-b border-gray-200 py-4 hover:shadow-md transition-shadow cursor-pointer"
               >
                 <div className="flex justify-between items-start mb-3">
                   <div>
