@@ -1443,28 +1443,28 @@ export default function TransactionHistory() {
   const showLoader = loading;
 
   return (
-    <div className="bg-white flex flex-col justify-center items-center w-full p-4 pt-12 md:p-8 lg:mr-8 rounded-lg">
-      <div>
+    <div className="bg-white flex flex-col w-full md:p-4 pt-12 rounded-lg overflow-x-hidden">
+      <div className="w-full overflow-x-hidden">
         {showLoader && <Loader />}
         {/* Header */}
-        <div className="flex flex-col w-full sm:flex-row sm:items-center gap-4 mb-6">
+        <div className="flex flex-col justify-between w-full sm:flex-row sm:items-center gap-4 mb-6">
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold md:pt-6 pt-8 text-[var(--primary-color)]">
             Transaction History
           </h2>
-          <div className="relative flex group w-full sm:w-auto">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 transition-transform duration-200 group-focus-within:scale-110" />
+          <div className="relative mt-8 flex group w-full sm:w-auto">
+            <Search className="absolute left-1 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 transition-transform duration-200 group-focus-within:scale-110" />
             <input
               type="text"
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
               placeholder="Search transactions"
-              className="w-full sm:min-w-[280px] md:min-w-[320px] lg:min-w-[380px] pl-11 pr-4 py-2 border border-gray-200 rounded-md text-sm text-gray-700 transition-all duration-200 transform focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)] focus:border-transparent focus:shadow-lg focus:-translate-y-0.5 focus:scale-[1.02]"
+              className="w-full px-6 sm:min-w-[280px] md:min-w-[320px] lg:min-w-[380px] py-2 border border-gray-200 rounded-md text-sm text-gray-700 transition-all duration-200 transform focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)] focus:border-transparent focus:shadow-lg focus:-translate-y-0.5 focus:scale-[1.02]"
             />
           </div>
         </div>
 
         {/* Tabs and Download Button */}
-        <div className="flex flex-col lg:flex-row lg:items-center gap-4 mb-6 md:border-b border-gray-300 pb-3">
+        <div className="flex justify-between flex-col md:flex-row lg:items-center gap-4 mb-6 md:border-b border-gray-300 pb-3">
           {/* Tabs */}
           <div className="relative overflow-x-auto">
             <div className="flex gap-4 sm:gap-6 lg:gap-8 text-sm pb-3 min-w-max">
@@ -1497,7 +1497,7 @@ export default function TransactionHistory() {
           </div>
 
           {/* Download Button */}
-          <NavLink to="download" className="w-full lg:w-auto">
+          <NavLink to="download" className="w-auto">
             <button className="w-full lg:w-auto bg-[var(--primary-color)] cursor-pointer text-white px-4 py-2 rounded-lg flex items-center justify-center gap-2 hover:bg-[#2d4a6b] transition-colors whitespace-nowrap">
               <Download className="w-4 h-4" />
               <span className="hidden sm:inline">Download Statement</span>
@@ -1532,119 +1532,113 @@ export default function TransactionHistory() {
             Error loading transactions: {error}
           </div>
         )}
-
         {/* Table - Desktop View */}
-        <div className="hidden md:overflow-x-auto lg:block ">
-          <table className="text-sm mr-6">
-            <thead>
-              <tr className="border-b border-gray-200">
-                <th className="text-left py-3 px-4 font-[600] text-black-700">Transaction ID</th>
-                <th className="text-left py-3 px-4 font-[600] text-black-700">Type</th>
-                <th className="text-left py-3 px-4 font-[600] text-black-700">Sender</th>
-                <th className="text-left py-3 px-4 font-[600] text-black-700">Amount Sent</th>
-                <th className="text-left py-3 px-4 font-[600] text-black-700">Beneficiary</th>
-                <th className="text-left py-3 px-4 font-[600] text-black-700">Amount Received</th>
-                <th className="text-left py-3 px-4 font-[600] text-black-700">Date</th>
-                <th className="text-left py-3 px-4 font-[600] text-black-700">Status</th>
-                <th className="text-left py-3 px-4 font-[600] text-black-700">Receipt</th>
-              </tr>
-            </thead>
-            <tbody>
-              {showEmptyState ? (
-                <tr>
-                  <td colSpan={8} className="py-12 px-4 text-center text-gray-500">
-                    <div className="flex flex-col items-center gap-3">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-400">
-                        <Search className="w-6 h-6" />
-                      </div>
-                      <p className="text-base font-medium">No transactions found</p>
-                      <p className="text-sm text-gray-400 max-w-xs">
-                        Try adjusting your search or switching tabs to see more transactions.
-                      </p>
-                      {isFilteredView && (
-                        <button
-                          onClick={() => {
-                            setSearchTerm('');
-                            setActiveTab('All');
-                          }}
-                          className="mt-2 px-4 py-1.5 text-sm font-medium text-[var(--primary-color)] border border-[var(--primary-color)] rounded-md transition duration-200 transform hover:bg-[var(--primary-color)] hover:text-white hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--primary-color)] active:scale-95"
-                        >
-                          Reset filters
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                pagination.currentData.map((transaction, index) => (
-                  <tr
-                    key={transaction.id}
-                    className={`${index % 2 === 0 ? "bg-white" : "bg-gray-50"
-                      } border-b border-gray-100 hover:bg-gray-50 cursor-pointer transition-colors`}
-                    onClick={() => openTransactionDetails(transaction)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault();
-                        openTransactionDetails(transaction);
-                      }
-                    }}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`View details for ${transaction.reason}`}
-                  >
-                    <td className="py-3 px-4">
-                      <div className="flex items-center gap-2">
-                        <span className="text-black-400">{transaction.id}</span>
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 text-black-400">{transaction.reason}</td>
-                    <td className="py-3 px-4">
-                      <div className="flex items-center gap-2">
-                        <CountryFlag country={transaction.country} />
-                        <span className="text-black-400">{transaction.sender}</span>
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 text-black-400">
-                      {transaction.currency_from && `${transaction.currency_from} `}
-                      {transaction.amount}
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="flex items-center gap-2">
-                        <CountryFlag country={transaction.countryReceived} />
-                        <span className="text-black-400">{transaction.beneficiary}</span>
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 text-black-400">
-                      {transaction.currency_to && `${transaction.currency_to} `}
-                      {transaction.amountReceived} (R:{transaction.exchange_rate})
-                    </td>
-                    <td className="py-3 px-4 text-black-400 whitespace-nowrap">{transaction.date}</td>
-                    <td className="py-3 px-4">
-                      <StatusBadge status={transaction.status} intent={transaction.statusGroup} />
-                    </td>
-                    <td className="py-3 px-4">
-                      <button
-                        type="button"
-                        onClick={(event) => handleShareTransaction(transaction, event)}
-                        disabled={tableShareLoadingId === transaction.id}
-                        onKeyDown={(event) => event.stopPropagation()}
-                        aria-label={`Share receipt for ${transaction.reason}`}
-                        aria-busy={tableShareLoadingId === transaction.id}
-                        className="flex items-center gap-2 rounded-lg border border-[#D61F7E] px-3 py-1.5 text-sm font-medium text-[#D61F7E] transition-colors hover:bg-[#D61F7E] hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
-                      >
-                        <Share2 className="h-4 w-4" />
-                        <span>{tableShareLoadingId === transaction.id ? 'Sharing...' : 'Share'}</span>
-                      </button>
-                    </td>
+        <div className="hidden lg:block w-full overflow-x-auto mb-12">
+          <div className="min-w-full inline-block align-middle">
+            <div className="overflow-hidden">
+              <table className="min-w-full text-sm table-fixed">
+
+                <thead>
+                  <tr className="border-b border-gray-200 text-black-700 text-left font-[600]">
+                    <th className="py-3 px-3 w-32">Transaction ID</th>
+                    <th className="py-3 px-3 w-28">Type</th>
+                    <th className="py-3 px-3 w-36">Sender</th>
+                    <th className="py-3 px-3 w-32">Amount Sent</th>
+                    <th className="py-3 px-3 w-36">Beneficiary</th>
+                    <th className="py-3 px-3 w-32">Amount Received</th>
+                    <th className="py-3 px-3 w-24">Date</th>
+                    <th className="py-3 px-3 w-24">Status</th>
+                    <th className="py-3 px-3 w-28">Receipt</th>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                </thead>
+                <tbody>
+                  {pagination.currentData.map((transaction, index) => (
+                    <tr
+                      key={transaction.id}
+                      className={`${index % 2 === 0 ? "bg-white" : "bg-gray-50"} 
+        border-b border-gray-100 hover:bg-gray-50 cursor-pointer transition-colors`}
+                      onClick={() => openTransactionDetails(transaction)}
+                      role="button"
+                      tabIndex={0}
+                    >
+                      {/* Transaction ID - with truncate */}
+                      <td className="py-3 px-3 truncate max-w-0">
+                        <div className="truncate" title={transaction.id}>
+                          <span className="text-black-400">{transaction.id}</span>
+                        </div>
+                      </td>
+
+                      {/* Type - with truncate */}
+                      <td className="py-3 px-3 truncate max-w-0" title={transaction.reason}>
+                        <span className="text-black-400 truncate block">{transaction.reason}</span>
+                      </td>
+
+                      {/* Sender - with truncate */}
+                      <td className="py-3 px-3 max-w-0">
+                        <div className="flex items-center gap-1 truncate" title={transaction.sender}>
+                          <CountryFlag country={transaction.country} />
+                          <span className="text-black-400 truncate">{transaction.sender}</span>
+                        </div>
+                      </td>
+
+                      {/* Amount Sent */}
+                      <td className="py-3 px-3 text-black-400 truncate max-w-0">
+                        <span className="truncate block">
+                          {transaction.currency_from && `${transaction.currency_from} `}
+                          {transaction.amount}
+                        </span>
+                      </td>
+
+                      {/* Beneficiary - with truncate */}
+                      <td className="py-3 px-3 max-w-0">
+                        <div className="flex items-center gap-1 truncate" title={transaction.beneficiary}>
+                          <CountryFlag country={transaction.countryReceived} />
+                          <span className="text-black-400 truncate">{transaction.beneficiary}</span>
+                        </div>
+                      </td>
+
+                      {/* Amount Received */}
+                      <td className="py-3 px-3 text-black-400 truncate max-w-0">
+                        <span className="truncate block">
+                          {transaction.currency_to && `${transaction.currency_to} `}
+                          {transaction.amountReceived} (R:{transaction.exchange_rate})
+                        </span>
+                      </td>
+
+                      {/* Date */}
+                      <td className="py-3 px-3 text-black-400 whitespace-nowrap">{transaction.date}</td>
+
+                      {/* Status */}
+                      <td className="py-3 px-3">
+                        <StatusBadge status={transaction.status} intent={transaction.statusGroup} />
+                      </td>
+
+                      {/* Receipt button */}
+                      <td className="py-3 px-3">
+                        <button
+                          type="button"
+                          onClick={(event) => handleShareTransaction(transaction, event)}
+                          disabled={tableShareLoadingId === transaction.id}
+                          onKeyDown={(event) => event.stopPropagation()}
+                          aria-label={`Share receipt for ${transaction.reason}`}
+                          className="flex items-center gap-1 rounded-lg border border-[#D61F7E] px-2 py-1 text-xs font-medium text-[#D61F7E] transition-colors hover:bg-[#D61F7E] hover:text-white disabled:cursor-not-allowed disabled:opacity-60 whitespace-nowrap"
+                        >
+                          <Share2 className="h-3 w-3" />
+                          <span className="hidden xl:inline">
+                            {tableShareLoadingId === transaction.id ? 'Sharing...' : 'Share'}
+                          </span>
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
 
         {/* Mobile Card View */}
-        <div className="lg:hidden space-y-4">
+        <div className="lg:hidden w-full max-w-full space-y-4 pb-6">
           {showEmptyState ? (
             <div className="py-12 text-center text-gray-500">
               <div className="flex flex-col items-center gap-3">
