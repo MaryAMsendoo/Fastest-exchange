@@ -9,11 +9,11 @@ export default function AccountSetting() {
   const { user } = useUser();
   
   return (
-    <div>
-      <h1 className='text-5xl font-[600] px-6 pt-6 text-[var(--primary-color)]'>Account Settings</h1>
+    <div className='md:px-6'>
+      <h1 className='text-5xl font-[600] pt-6 text-[var(--primary-color)]'>Account Settings</h1>
 
       {/* Personal Information */}
-      <div className='py-2 px-6 pt-4 text-[#555D68] rounded-b border-[#DAE0FD]'>
+      <div className='py-2 pt-4 text-[#555D68] rounded-b border-[#DAE0FD]'>
         <div className='flex justify-between'>
           <p className='text-[1rem] font-bold'>Personal Information</p>
           <NavLink to="edit-profile">
@@ -47,7 +47,7 @@ export default function AccountSetting() {
       </div>
 
       {/* Address */}
-      <div className='py-2 px-6 mt-4 text-[#555D68] rounded'>
+      <div className='py-2 mt-4 text-[#555D68] rounded'>
         <div className='flex justify-between'>
           <p className='text-[.8rem] font-bold'>Address</p>
         </div>

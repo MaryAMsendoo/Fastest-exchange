@@ -36,7 +36,7 @@ const DashboardRouting = () => {
       </aside>
 
       {/* Content area shifted right by sidebar width (320px) */}
-      <div className="flex flex-col md:px-[1px] md:pt-2 px-5%] flex-1 min-h-screen md:ml-[80px] lg:ml-[300px] mb-16">
+      <div className="flex flex-col md:px-[1px] md:pt-2 px-[1%] flex-1 min-h-screen md:ml-[80px] lg:ml-[300px] mb-16">
         {/* Header fixed on top */}
         <div className="fixed top-0 md:left-[80px] lg:left-[320px] right-0 z-10">
           <Header />
