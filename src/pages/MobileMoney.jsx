@@ -102,22 +102,22 @@ const MobileMoney = () => {
   const isFormValid = formData.network && formData.number && formData.name;
 
   return (
-    <div className='md:pt-10 px-[2.5%] pt-20 overflow-x-hidden'>
+    <div className='md:pt-10 pt-20 overflow-x-hidden'>
       <h2 className='text-[var(--primary-color)] md:text-5xl text-4xl font-bold'>Mobile Money</h2>
       <p className='text-gray-600 text-[.9rem] pt-4'>Input beneficiary details for your selected option</p>
 
       <div>
         <form onSubmit={handleSubmit} className='mt-6 mb-8 flex flex-col w-full gap-y-6 text-[var(--primary-color)]'>
           {/* Network Selection Tabs */}
-          <div className='my-8 border-b border-gray-400 w-[70%] flex flex-col md:flex-row gap-5 text-sm font-[600] text-gray-600'>
+          <div className='my-4 border-b border-gray-400 w-full max-w-md flex flex-row gap-2 sm:gap-5 text-sm font-[600] text-gray-600'>
             <div
               onClick={() => handleNetworkSelection('mtn')}
-              className={`relative p-4 cursor-pointer transition-all duration-300 hover:bg-gray-50 ${selectedNetwork === 'mtn' ? 'text-gray-900' : 'text-gray-600 hover:text-gray-900'
+              className={`relative p-2 sm:p-4 cursor-pointer transition-all duration-300 hover:bg-gray-50 flex-1 ${selectedNetwork === 'mtn' ? 'text-gray-900' : 'text-gray-600 hover:text-gray-900'
                 }`}
             >
-              <p className='flex gap-x-2'>
-                <img src={mtnIcon} alt="MTN" className='w-10 h-6' />
-                <span>MTN Mobile Money</span>
+              <p className='flex gap-x-1 sm:gap-x-2 items-center'>
+                <img src={mtnIcon} alt="MTN" className='w-8 sm:w-10 h-5 sm:h-6 flex-shrink-0' />
+                <span className='text-xs sm:text-sm whitespace-nowrap'>MTN Mobile Money</span>
               </p>
 
               {/* Active Pink Underline */}
@@ -127,12 +127,12 @@ const MobileMoney = () => {
 
             <div
               onClick={() => handleNetworkSelection('airtel')}
-              className={`relative p-4 cursor-pointer transition-all duration-300 hover:bg-gray-50 ${selectedNetwork === 'airtel' ? 'text-gray-900' : 'text-gray-600 hover:text-gray-900'
+              className={`relative p-2 sm:p-4 cursor-pointer transition-all duration-300 hover:bg-gray-50 flex-1 ${selectedNetwork === 'airtel' ? 'text-gray-900' : 'text-gray-600 hover:text-gray-900'
                 }`}
             >
-              <p className='flex gap-x-2'>
-                <img src={airtelIcon} alt="Airtel" className='w-8 h-5' />
-                <span>Airtel Money</span>
+              <p className='flex gap-x-1 sm:gap-x-2 items-center'>
+                <img src={airtelIcon} alt="Airtel" className='w-6 sm:w-8 h-4 sm:h-5 flex-shrink-0' />
+                <span className='text-xs sm:text-sm whitespace-nowrap'>Airtel Money</span>
               </p>
 
               {/* Active Pink Underline */}
@@ -142,7 +142,7 @@ const MobileMoney = () => {
           </div>
 
           {/* Form Fields */}
-<div className='w-full max-w-full sm:max-w-md'>
+          <div className='w-full max-w-full sm:max-w-md'>
             <FormRow
               name="number"
               value={formData.number}
@@ -155,7 +155,7 @@ const MobileMoney = () => {
             />
           </div>
 
-<div className='w-full max-w-full sm:max-w-md'>
+          <div className='w-full max-w-full sm:max-w-md'>
             <FormRow
               name="name"
               value={formData.name}
@@ -168,7 +168,7 @@ const MobileMoney = () => {
             />
           </div>
 
-<div className='w-full max-w-full sm:max-w-md'>
+          <div className='w-full max-w-full sm:max-w-md'>
             <FormRow
               name="narration"
               value={formData.narration}
