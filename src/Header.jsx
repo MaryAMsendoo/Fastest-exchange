@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useLocation, Link } from "react-router-dom";
-import { User, Share2, CheckCircle } from "lucide-react";
+import { useLocation, Link, NavLink, useNavigate } from "react-router-dom";
+import { User, CheckCircle, LogOut } from "lucide-react";
 import { useUser } from "./Components/auth/UserContext";
 
 const Header = () => {
@@ -12,6 +12,13 @@ const Header = () => {
     date: "",
     time: ""
   });
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    setShowProfileMenu(false);
+    navigate("/login");
+  }
 
   const toggleProfileMenu = () => setShowProfileMenu((prev) => !prev);
 
@@ -57,28 +64,34 @@ const Header = () => {
   const getUserDisplayName = () => {
     if (!user) return "Guest";
 
-    if (user.complete_signup && user.complete_signup.first_name) {
-      return `${user.complete_signup.first_name}`.trim();
+    // If user.complete_signup exists (from API)
+    if (user.complete_signup) {
+      const first = user.complete_signup.first_name || "";
+      const last = user.complete_signup.last_name || "";
+      if (first || last) return `${first} ${last}`.trim();
     }
 
-    if (user.first_name) {
-      return `${user.first_name} ${user.last_name || ''}`.trim();
+    // Handle other common property names
+    if (user.first_name || user.last_name) {
+      return `${user.first_name || ""} ${user.last_name || ""}`.trim();
     }
 
-    if (user.firstName) {
-      return `${user.firstName} ${user.lastName || ''}`.trim();
+    if (user.firstName || user.lastName) {
+      return `${user.firstName || ""} ${user.lastName || ""}`.trim();
     }
 
+    // Fallback to email or Guest
     if (user.email) return user.email.split("@")[0];
 
     return "Guest";
   };
 
+
   const pathSegments = location.pathname.split("/").filter(Boolean);
   const showBreadcrumb = location.pathname !== "/swap";
 
   return (
-<header className="bg-white fixed top-0 left-4 right-0 pl-14 md:pl-24 lg:pl-80 pr-3 pt-3 mb-4 ">
+    <header className="bg-white fixed top-0 left-4 right-0 pl-14 md:pl-24 lg:pl-80 pr-3 pt-3 mb-4 ">
       <div className="flex flex-row justify-between md:items-start gap-2">
         {/* Left Side */}
         <div className="flex flex-col">
@@ -136,12 +149,12 @@ const Header = () => {
 
               {showProfileMenu && (
                 <div className="absolute right-0 mt-2 w-60 bg-white shadow-lg rounded-md py-2 z-50 border border-gray-200">
-                  <div className="px-4 py-3 border-b border-gray-100">
+                  <div className="px-2 py-3 border-b border-gray-100">
                     <div className="flex items-center space-x-3">
                       <div className="bg-[#E6E9EE] rounded-full h-10 w-10 flex items-center justify-center">
                         <User className="h-5 w-5 text-gray-700" />
                       </div>
-                      <div className="flex-1 min-w-0">
+                      <NavLink to="/dashboard/settings" className="flex- cursor-pointer min-w-0">
                         <p className="text-sm font-medium text-gray-900 truncate">
                           {getUserDisplayName()}
                         </p>
@@ -150,22 +163,22 @@ const Header = () => {
                             {user.email}
                           </p>
                         )}
-                      </div>
-                      {user.email && (
+                      </NavLink>
+                      {/* {user.email && (
                         <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
-                      )}
+                      )} */}
                     </div>
                   </div>
 
                   <div className="py-1">
-                    <Link
-                      to="/dashboard/settings"
-                      className="flex items-center px-4 py-2 text-[1rem] text-gray-700 hover:bg-gray-50"
-                      onClick={() => setShowProfileMenu(false)}
+                    <button
+                      onClick={handleLogout}
+                      className="w-full text-left flex items-center cursor-pointer px-4 py-2 text-[1rem] text-orange-600 hover:bg-gray-50"
                     >
-                      <User className="w-4 h-4 mr-3" />
-                      Profile Settings
-                    </Link>
+                      <LogOut className="w-5 h-5 mr-3" />
+                      Logout
+                    </button>
+
 
                     {/* <Link
                       to="/dashboard/referrals"
