@@ -95,7 +95,7 @@ const Header = () => {
       <div className="flex flex-row justify-between md:items-start gap-2">
         {/* Left Side */}
         <div className="flex flex-col">
-          <span className="font-semibold text-[1.5rem] text-gray-900">
+          <span className="font-semibold text-[1.3rem] md:text-[1.5rem] text-gray-900">
             Hi {getUserDisplayName()}
           </span>
           <div className="flex max-[370px]:flex-col min-[371px]:flex-row min-[371px]:gap-2">
