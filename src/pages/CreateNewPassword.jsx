@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import FormRow from '../Components/molecules/FormRow';
 import Button from '../Components/atoms/Button';
@@ -11,6 +11,7 @@ export default function CreateNewPassword() {
   const [repeatPassword, setRepeatPassword] = useState('');
   const [errors, setErrors] = useState({});
   const [showModal, setShowModal] = useState(false);
+  const [touched, setTouched] = useState({ password: false, repeatPassword: false });
   const navigate = useNavigate();
 
   const {
@@ -19,6 +20,51 @@ export default function CreateNewPassword() {
     setNewPassword,
     clearResetData
   } = usePasswordReset();
+
+  // Real-time validation
+  useEffect(() => {
+    const validateField = (field, value) => {
+      const symbolRegex = /[!@#$%^&*(),.?":{}|<>]/;
+      const numberRegex = /[0-9]/;
+      const letterRegex = /[a-zA-Z]/;
+
+      switch (field) {
+        case 'password':
+          if (!value.trim()) return "Password is required.";
+          if (value.length < 8) return "Password must be at least 8 characters.";
+          if (!symbolRegex.test(value) || !numberRegex.test(value) || !letterRegex.test(value)) {
+            return "Password must include at least one letter, one number, and one symbol.";
+          }
+          return '';
+        
+        case 'repeatPassword':
+          if (!value.trim()) return "Please confirm your password.";
+          if (password !== value) return "Passwords do not match.";
+          return '';
+        
+        default:
+          return '';
+      }
+    };
+
+    const newErrors = {};
+    
+    // Only validate fields that have been touched or have values
+    if (touched.password || password) {
+      newErrors.password = validateField('password', password);
+    }
+    
+    if (touched.repeatPassword || repeatPassword) {
+      newErrors.repeatPassword = validateField('repeatPassword', repeatPassword);
+    }
+
+    // Remove empty error messages
+    Object.keys(newErrors).forEach(key => {
+      if (!newErrors[key]) delete newErrors[key];
+    });
+
+    setErrors(newErrors);
+  }, [password, repeatPassword, touched]);
 
   const validateForm = () => {
     const newErrors = {};
@@ -45,7 +91,10 @@ export default function CreateNewPassword() {
 
   const handleSubmit = async (e) => {
     e?.preventDefault();
-    
+
+    // Mark all fields as touched to show all errors
+    setTouched({ password: true, repeatPassword: true });
+
     const validationErrors = validateForm();
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
@@ -56,7 +105,7 @@ export default function CreateNewPassword() {
 
     try {
       const result = await setNewPassword(password, repeatPassword);
-      
+
       if (result.success) {
         setShowModal(true);
       } else {
@@ -78,16 +127,42 @@ export default function CreateNewPassword() {
     if (field === 'password') setPassword(value);
     if (field === 'repeatPassword') setRepeatPassword(value);
     
-    if (errors[field]) {
-      setErrors(prev => ({ ...prev, [field]: '' }));
+    // Mark field as touched when user starts typing
+    if (!touched[field]) {
+      setTouched(prev => ({ ...prev, [field]: true }));
     }
+    
+    // Clear submit errors when user types
     if (errors.submit) {
       setErrors(prev => ({ ...prev, submit: '' }));
     }
   };
 
+  const handleInputBlur = (field) => {
+    // Mark field as touched when user leaves the field
+    if (!touched[field]) {
+      setTouched(prev => ({ ...prev, [field]: true }));
+    }
+  };
+
   const resetData = getResetData();
-  const isFormValid = password.trim() && repeatPassword.trim() && password === repeatPassword;
+  
+  const isFormValid = () => {
+    const symbolRegex = /[!@#$%^&*(),.?":{}|<>]/;
+    const numberRegex = /[0-9]/;
+    const letterRegex = /[a-zA-Z]/;
+
+    return (
+      password.trim() &&
+      repeatPassword.trim() &&
+      password === repeatPassword &&
+      password.length >= 8 &&
+      symbolRegex.test(password) &&
+      numberRegex.test(password) &&
+      letterRegex.test(password) &&
+      Object.keys(errors).length === 0
+    );
+  };
 
   return (
     <div className='pt-6'>
@@ -97,7 +172,7 @@ export default function CreateNewPassword() {
           Setting new password for {resetData.email || 'your account'}
         </p>
       </div>
-      
+
       <form onSubmit={handleSubmit} className='flex flex-col mt-6 gap-6'>
         <div className='w-sm'>
           <FormRow
@@ -110,6 +185,7 @@ export default function CreateNewPassword() {
               placeholder: '***************',
               value: password,
               onChange: (e) => handleInputChange('password', e.target.value),
+              onBlur: () => handleInputBlur('password'),
               disabled: confirmingPassword
             }}
           />
@@ -127,6 +203,7 @@ export default function CreateNewPassword() {
               placeholder: '***************',
               value: repeatPassword,
               onChange: (e) => handleInputChange('repeatPassword', e.target.value),
+              onBlur: () => handleInputBlur('repeatPassword'),
               disabled: confirmingPassword
             }}
           />
@@ -149,9 +226,9 @@ export default function CreateNewPassword() {
         <div className='w-[230px]'>
           <Button
             label={confirmingPassword ? 'Resetting Password...' : 'Reset Password'}
-            buttonVariant={isFormValid && !confirmingPassword ? 'primary' : 'disabled'}
+            buttonVariant={isFormValid() && !confirmingPassword ? 'primary' : 'disabled'}
             type="submit"
-            disabled={confirmingPassword || !isFormValid}
+            disabled={confirmingPassword || !isFormValid()}
             image={<ArrowUp />}
           />
         </div>
