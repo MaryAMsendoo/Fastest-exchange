@@ -282,7 +282,7 @@ export default function CompleteSignup() {
                     placeholder: "yourname@mail.com",
                     value: formData.email,
                     onChange: (e) => handleChange('email', e.target.value),
-                    disabled: true // Email should be read-only since it came from verification
+                    disabled: true 
                   }}
                 />
                 {errors.email && <span className="text-red-500 text-sm">{errors.email}</span>}

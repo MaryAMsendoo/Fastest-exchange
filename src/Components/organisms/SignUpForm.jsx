@@ -1,4 +1,3 @@
-// src/components/SignUpForm.js
 import React, { useState } from 'react';
 import FormRow from '../molecules/FormRow';
 import Button from '../atoms/Button';
@@ -7,6 +6,7 @@ import usePost from '../../hooks/usePost';
 import arrowrotate from '../../assets/arrowrotate.png';
 import { toastError, toastSuccess } from '../../services/toastService';
 import Loader from '../atoms/Loader';
+import disabledArrow from '../../assets/disabledarrow.png';
 
 export default function SignUpForm() {
   const [email, setEmail] = useState('');
@@ -19,6 +19,10 @@ export default function SignUpForm() {
   // Combined loading state
   const loading = isSubmitting || hookLoading;
 
+  // Form validation
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const isFormValid = email.trim() && emailRegex.test(email);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLocalError('');
@@ -30,7 +34,6 @@ export default function SignUpForm() {
       return;
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
       setLocalError('Invalid email format.');
       setIsSubmitting(false);
@@ -87,16 +90,37 @@ export default function SignUpForm() {
       </div>
 
       <div className='w-full mt-6 flex flex-col gap-3'>
+        {/* Reactive Sign Up Button */}
         <Button
-          label={loading ? <Loader /> : 'Continue with Email'}
-          image={!loading && <img src={arrowrotate} alt='Next' />}
-          buttonVariant='primary'
+          label={loading ? (
+            <div className="flex items-center justify-center gap-2">
+              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+              Processing...
+            </div>
+          ) : 'Continue with Email'}
+          image={
+            loading || !isFormValid 
+              ? <img src={disabledArrow} alt="arrow" className="w-6 h-6" />
+              : <img src={arrowrotate} alt="Next" />
+          }
+          buttonVariant={
+            loading || !isFormValid 
+              ? "disabled" 
+              : "primary"
+          }
           type='submit'
-          className='w-full'
-          disabled={loading}
+          className="w-full transition-all duration-200"
+          disabled={loading || !isFormValid}
         />
 
-        <p className='text-[1.1rem]'>Already have account? <NavLink to='/' className='text-[var(--secondary-color)]'>Login</NavLink> </p>
+        <p className='text-[1.1rem] text-center'>
+          Already have account? <NavLink 
+            to='/' 
+            className='text-[var(--secondary-color)] hover:text-[var(--primary-color)] transition-colors duration-200'
+          >
+            Login
+          </NavLink>
+        </p>
       </div>
     </form>
   );

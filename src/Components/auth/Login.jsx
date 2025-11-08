@@ -11,6 +11,7 @@ import usePost from "../../hooks/usePost";
 import { TokenManager } from "../../services/api";
 import Loading from "../atoms/Loading";
 import { toastSuccess, toastError } from "../../services/toastService";
+import disabledArrow from "../../assets/disabledarrow.png";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -25,6 +26,9 @@ export default function Login() {
 
   // Combined loading state
   const loading = isSubmitting || hookLoading;
+
+  // Form validation
+  const isFormValid = email.trim() && password.trim();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -78,9 +82,7 @@ export default function Login() {
           TokenManager.removeToken(); // Clear the token since user fetch failed
         }
       } else {
-        // toast.error("Login failed: missing access token.");
         toastSuccess(result.message || "Login successful!");
-
       }
     } catch (err) {
       let errorMsg = "Login failed";
@@ -177,10 +179,6 @@ export default function Login() {
               }}
             />
 
-            {/* {localError && (
-              // <p className="text-red-500 text-sm mt-2">{localError}</p>
-              toastError(localError)
-            )} */}
             {success && (
               <p className="text-green-600 text-sm mt-2">{success}</p>
             )}
@@ -188,23 +186,42 @@ export default function Login() {
             <div className="text-right mt-2 mb-4">
               <NavLink
                 to="/forgot-password"
-                className="text-[var(--secondary-color)] text-[1rem]"
+                className="text-[var(--secondary-color)] text-[1rem] hover:text-[var(--primary-color)] transition-colors duration-200"
               >
                 Forgot Password?
               </NavLink>
             </div>
 
+            {/* Reactive Login Button */}
             <Button
               type="submit"
-              buttonVariant="primary"
-              label={loading ? "Logging in..." : "Login"}
-              image={!loading && <ArrowUp />}
-              className="mt-5 w-full md:mb-4"
-              disabled={loading}
+              buttonVariant={
+                loading || !isFormValid 
+                  ? "disabled" 
+                  : "primary"
+              }
+              label={loading ? (
+                <div className="flex items-center justify-center gap-2">
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  Logging in...
+                </div>
+              ) : "Login"}
+              image={
+                loading || !isFormValid 
+                  ? <img src={disabledArrow} alt="arrow" className="w-6 h-6" />
+                  : <ArrowUp />
+              }
+              className="mt-5 w-full md:mb-4 transition-all duration-200"
+              disabled={loading || !isFormValid}
             />
 
             <p className='text-[1.1rem] mt-3'>
-              Don't have account? <NavLink to='/sign-up' className='text-[var(--secondary-color)]'>Sign Up</NavLink>
+              Don't have account? <NavLink 
+                to='/sign-up' 
+                className='text-[var(--secondary-color)] hover:text-[var(--primary-color)] transition-colors duration-200'
+              >
+                Sign Up
+              </NavLink>
             </p>
           </div>
         </form>

@@ -1225,7 +1225,7 @@ function TransactionDetailsModal({ transaction, onClose }) {
               <div className="space-y-2 rounded-lg border border-gray-200 p-4">
                 <PaymentProofPreview
                   url={modalTransaction.paymentProofUrl}
-                  name="Downloaded Payment Proof"
+                  name="Preview Payment Proof"
                 />
                 {/* {modalTransaction.paymentProofName && (
                   <p className="text-sm text-gray-600 break-words">{modalTransaction.paymentProofName}</p>

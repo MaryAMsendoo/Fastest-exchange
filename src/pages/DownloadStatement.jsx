@@ -67,7 +67,7 @@ export default function DownloadStatement() {
             onContinue={handleContinue}
             onClose={() => setShowModal(false)}
             title='Successful!'
-            message='You will receive your bank statement in a few minutes'
+            message='You will receive your transaction statement in a few minutes'
           />
         )}
      </div>
