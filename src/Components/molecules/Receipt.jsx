@@ -156,15 +156,15 @@ export default function Receipt() {
         };
         return [
           { 
-            label: `Receiver ${receivingCurrency} Name`, 
+            label: `Receiver Name`, 
             value: deliveryDetails.name || 'N/A' 
           },
           { 
-            label: `Receiver ${receivingCurrency} Number`, 
+            label: `Receiver Number`, 
             value: deliveryDetails.number || 'N/A' 
           },
           { 
-            label: `Receiver ${receivingCurrency} Network`, 
+            label: `Receiver Network`, 
             value: networkMap[deliveryDetails.network] || deliveryDetails.network || 'N/A' 
           },
           { 
