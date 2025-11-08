@@ -39,8 +39,8 @@ const formatTwoDecimalString = (value) => roundToTwoDecimals(value).toFixed(2);
 
 export function SwapProvider({ children }) {
   const [conversion, setConversion] = useState({
-    amountSent: 1,
-    currencyFrom: 'USD',
+    amountSent: 1000,
+    currencyFrom: 'NGN',
     currencyTo: 'UGX',
     amountReceived: 0,
     rate: 0,
@@ -849,8 +849,8 @@ export function SwapProvider({ children }) {
   // Reset the entire swap context
   const resetSwap = useCallback(() => {
     setConversion({
-      amountSent: 1,
-      currencyFrom: 'USD',
+      amountSent: 1000,
+      currencyFrom: 'NGN',
       currencyTo: 'UGX',
       amountReceived: 0,
       rate: 0,
