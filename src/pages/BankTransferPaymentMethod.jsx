@@ -24,7 +24,7 @@ export default function BankTransferPaymentMethod() {
 
   const [copiedField, setCopiedField] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
-  const [message, setMessage] = useState('PNG | Max 512KB');
+  const [message, setMessage] = useState('PNG, JPG, JPEG, PDF | Max 512KB');
   const [showModal, setShowModal] = useState(false);
   const [showTransactionStatus, setShowTransactionStatus] = useState(false);
   const [isValidating, setIsValidating] = useState(true);
@@ -62,14 +62,14 @@ export default function BankTransferPaymentMethod() {
       setIsUploading(true);
 
       try {
-        const allowedTypes = [ 'image/png'];
+        const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg',  'application/pdf'];
         if (!allowedTypes.includes(file.type)) {
-          setMessage('Only PNG files are allowed');
+setMessage('Only PNG, JPG, JPEG, or PDF files are allowed');
           setIsUploading(false);
           return;
         }
 
-        if (file.size > 512 * 1024 ) {
+        if (file.size > 512 * 1024) {
           setMessage('File size must be less than 513kb');
           setIsUploading(false);
           return;
@@ -215,7 +215,7 @@ export default function BankTransferPaymentMethod() {
               ref={fileInputRef}
               style={{ display: 'none' }}
               onChange={handleFileChange}
-              accept=".png"
+              accept=".png, .jpg, .jpeg, .pdf"
               disabled={isUploading}
             />
           </div>
