@@ -160,7 +160,7 @@ api.interceptors.response.use(
         if (tokenInvalidDetail || tokenInvalidCode || tokenInvalidMessages) {
           TokenManager.clear();
           toastError('Session expired. Please log in again.');
-          window.location.href = '/dashboard';
+          window.location.href = '/login';
         }
 
         return Promise.reject(err);

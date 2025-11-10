@@ -24,7 +24,7 @@ export default function MobileMoneyPaymentMethod() {
 
   const [copiedField, setCopiedField] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
-  const [message, setMessage] = useState('PNG | Max 512KB');
+  const [message, setMessage] = useState('PNG, JPG, JPEG, PDF | Max 512KB');
   const [showModal, setShowModal] = useState(false);
   const [showTransactionStatus, setShowTransactionStatus] = useState(false);
   const [isValidating, setIsValidating] = useState(true);
@@ -41,7 +41,7 @@ export default function MobileMoneyPaymentMethod() {
   useEffect(() => {
     const checkValidation = () => {
       setIsValidating(true);
-      
+
       setIsValidating(false);
     };
 
@@ -60,16 +60,16 @@ export default function MobileMoneyPaymentMethod() {
     const file = e.target.files[0];
     if (file) {
       setIsUploading(true);
-      
+
       try {
-        const allowedTypes = ['image/png'];
+        const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'application/pdf'];
         if (!allowedTypes.includes(file.type)) {
-          setMessage('Only PNG files are allowed');
+          setMessage('Only PNG, JPG, JPEG, or PDF files are allowed');
           setIsUploading(false);
           return;
         }
 
-        if (file.size > 512 * 1024 ) {
+        if (file.size > 512 * 1024) {
           setMessage('File size must be less than 513KB');
           setIsUploading(false);
           return;
@@ -77,7 +77,7 @@ export default function MobileMoneyPaymentMethod() {
 
         setSelectedFile(file);
         setMessage('Uploaded successfully');
-               
+
         // Save payment proof to context with a small delay to ensure update
         updateConversion({
           paymentProof: file,
@@ -86,7 +86,7 @@ export default function MobileMoneyPaymentMethod() {
 
         // Wait for context update to complete
         await new Promise(resolve => setTimeout(resolve, 100));
-                
+
       } catch (error) {
         setMessage('Error uploading file');
         toast.error('Failed to upload file');
@@ -117,7 +117,7 @@ export default function MobileMoneyPaymentMethod() {
         toast.error('Payment proof is required');
         return;
       }
-      
+
       await createSwap(pin);
       setShowModal(false);
       setShowTransactionStatus(true);
@@ -213,7 +213,7 @@ export default function MobileMoneyPaymentMethod() {
               ref={fileInputRef}
               style={{ display: 'none' }}
               onChange={handleFileChange}
-              accept=".png"
+              accept=".png, .jpg, .jpeg, .pdf"
               disabled={isUploading}
             />
           </div>
