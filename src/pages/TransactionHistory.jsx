@@ -918,95 +918,6 @@ const isLikelyUrl = (value) => {
   }
 };
 
-function PaymentProofPreview({ url, name }) {
-  const [imageError, setImageError] = useState(false);
-  const validUrl = useMemo(() => isLikelyUrl(url), [url]);
-
-  useEffect(() => {
-    setImageError(false);
-  }, [validUrl]);
-
-  const extension = useMemo(() => getFileExtension(validUrl), [validUrl]);
-  const isImage = IMAGE_PREVIEW_EXTENSIONS.includes(extension);
-  const isPdf = extension === 'pdf';
-  const linkLabel = name ? `${name}` : 'Open file';
-
-  if (!validUrl || imageError) {
-    return (
-      <div className="space-y-2">
-        <p className="text-sm text-gray-500">Preview not available</p>
-        {validUrl ? (
-          <a
-            href={validUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-sm font-medium text-[var(--primary-color)] underline"
-          >
-            {linkLabel}
-          </a>
-        ) : null}
-      </div>
-    );
-  }
-
-  if (isImage) {
-    return (
-      <div className="space-y-2">
-        <img
-          src={validUrl}
-          alt={name ? `Payment proof preview for ${name}` : 'Payment proof preview'}
-          className="max-h-64 w-full rounded-lg border border-gray-200 bg-gray-50 object-contain"
-          onError={() => setImageError(true)}
-          loading="lazy"
-        />
-        <a
-          href={validUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-sm font-medium text-[var(--primary-color)] underline"
-        >
-          {linkLabel}
-        </a>
-      </div>
-    );
-  }
-
-  if (isPdf) {
-    return (
-      <div className="space-y-2">
-        <object
-          data={validUrl}
-          type="application/pdf"
-          className="h-64 w-full rounded-lg border border-gray-200"
-        >
-          <p className="text-sm text-gray-500">Preview not available</p>
-        </object>
-        <a
-          href={validUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-sm font-medium text-[var(--primary-color)] underline"
-        >
-          {linkLabel}
-        </a>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-2">
-      <p className="text-sm text-gray-500">Preview not available</p>
-      <a
-        href={validUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="text-sm font-medium text-[var(--primary-color)] underline"
-      >
-        {linkLabel}
-      </a>
-    </div>
-  );
-}
 
 function TransactionDetailsModal({ transaction, onClose }) {
   const modalTransaction = transaction;
@@ -1219,20 +1130,7 @@ function TransactionDetailsModal({ transaction, onClose }) {
             </section>
           )}
 
-          {(modalTransaction.paymentProofUrl || modalTransaction.paymentProofName) && (
-            <section className="mt-8 space-y-4">
-              <h4 className="text-sm font-semibold uppercase tracking-wide text-gray-500">Payment Proof</h4>
-              <div className="space-y-2 rounded-lg border border-gray-200 p-4">
-                <PaymentProofPreview
-                  url={modalTransaction.paymentProofUrl}
-                  name="Preview Payment Proof"
-                />
-                {/* {modalTransaction.paymentProofName && (
-                  <p className="text-sm text-gray-600 break-words">{modalTransaction.paymentProofName}</p>
-                )} */}
-              </div>
-            </section>
-          )}
+          
 
           {/* {paymentItems.length > 0 && (
             <section className="mt-8 space-y-4">

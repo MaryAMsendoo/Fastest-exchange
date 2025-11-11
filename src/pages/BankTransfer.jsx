@@ -332,7 +332,7 @@ export default function BankTransfer() {
   const canValidateAccount = formData.bank && formData.accountNumber.length === ACCOUNT_NUMBER_LENGTH && !isFetchingAccountName && !loadingBanks;
 
   return (
-    <div className='md:pt-8 mx-auto md:mx-0 w-full pt-20 md:pt-12 overflow-x-hidden'>
+    <div className='mx-auto md:mx-0 w-full pt-20 md:pt-12 overflow-x-hidden'>
       <h2 className='text-[var(--primary-color)] md:text-5xl text-4xl font-bold '>Bank Transfer</h2>
       <p className='text-[var(--gray1-color)] text-[1rem] pt-4'>Input Beneficiary Details</p>
 
