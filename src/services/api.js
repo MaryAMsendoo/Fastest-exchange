@@ -159,6 +159,9 @@ api.interceptors.response.use(
         if (tokenInvalidDetail || tokenInvalidCode || tokenInvalidMessages) {
           TokenManager.clear();
           toastError('Session expired. Please log in again.');
+
+            window.dispatchEvent(new Event('unauthorized'));
+            
           window.location.href = '/login';
         }
 

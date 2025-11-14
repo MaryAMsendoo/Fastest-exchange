@@ -1,4 +1,4 @@
-import React, { createContext, useState, useContext, useCallback } from "react";
+import React, { createContext, useState, useContext, useCallback, useEffect } from "react";
 import api, { TokenManager } from "../../services/api";
 import { toastInfo } from "../../services/toastService";
 
@@ -9,20 +9,48 @@ export const UserProvider = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    const token = TokenManager.getAccessToken();
+    const userData = localStorage.getItem('fastest_user');
+    
+    if (token) {
+      setIsAuthenticated(true);
+      if (userData) {
+        try {
+          setUser(JSON.parse(userData));
+        } catch (e) {
+          setUser(null);
+        }
+      }
+    } else {
+      setIsAuthenticated(false);
+      setUser(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      console.log('Token expired, updating context...');
+      setIsAuthenticated(false);
+      setUser(null);
+    };
+
+    window.addEventListener('unauthorized', handleUnauthorized);
+    return () => {
+      window.removeEventListener('unauthorized', handleUnauthorized);
+    };
+  }, []);
+
   const fetchUser = useCallback(async (email) => {
     setLoading(true);
     try {
-
-
       let res;
       try {
-        // email parameter
         res = await api.get("/get-user/", { params: { email } });
       } catch (err) {
         res = await api.get("/get-user/", { params: { user_email: email } });
       }
 
-      // Handle the actual response structure from your backend
       if (res.data?.user) {
         const hasPin = Boolean(res.data?.user?.has_pin ?? res.data?.has_pin);
 
@@ -30,7 +58,7 @@ export const UserProvider = ({ children }) => {
         setIsAuthenticated(true);
         TokenManager.setUserEmail(email);
 
-  if (!hasPin && typeof window !== "undefined") {
+        if (!hasPin && typeof window !== "undefined") {
           const alreadyOnCreatePin = window.location?.pathname?.includes("/create-pin");
 
           if (!alreadyOnCreatePin) {
@@ -68,10 +96,7 @@ export const UserProvider = ({ children }) => {
       setUser(null);
       setIsAuthenticated(false);
 
-      // Provide more specific error message
-      if (err.response?.status === 404) {
-        throw new Error("User not found with this email");
-      } else if (err.response?.status === 401) {
+      if (err.response?.status === 401) {
         throw new Error("Authentication failed. Please login again.");
       } else {
         throw new Error("Failed to fetch user data. Please try again.");
@@ -95,6 +120,7 @@ export const UserProvider = ({ children }) => {
     try {
       await api.post("/auth/logout");
     } catch (err) {
+      // Ignore errors
     } finally {
       TokenManager.clear();
       setUser(null);
