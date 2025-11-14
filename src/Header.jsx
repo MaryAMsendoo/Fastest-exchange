@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useLocation, Link, NavLink, useNavigate } from "react-router-dom";
-import { User, CheckCircle, LogOut } from "lucide-react";
+import { User, CheckCircle, LogOut, Share2 } from "lucide-react";
 import { useUser } from "./Components/auth/UserContext";
 
 const Header = () => {
@@ -164,10 +164,15 @@ const Header = () => {
                           </p>
                         )}
                       </NavLink>
-                      {/* {user.email && (
-                        <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
-                      )} */}
                     </div>
+                    <NavLink
+                        to="/dashboard/referrals"
+                        className="flex items-center px-4 py-2 text-[1rem] text-gray-700 hover:bg-gray-50"
+                        onClick={() => setShowProfileMenu(false)}
+                      >
+                        <Share2 className="w-4 h-4 mr-3" />
+                        Referrals
+                      </NavLink>
                   </div>
 
                   <div className="py-1">
@@ -178,16 +183,6 @@ const Header = () => {
                       <LogOut className="w-5 h-5 mr-3" />
                       Logout
                     </button>
-
-
-                    {/* <Link
-                      to="/dashboard/referrals"
-                      className="flex items-center px-4 py-2 text-[1rem] text-gray-700 hover:bg-gray-50"
-                      onClick={() => setShowProfileMenu(false)}
-                    >
-                      <Share2 className="w-4 h-4 mr-3" />
-                      Referrals
-                    </Link> */}
 
                     {(user.isAdmin || (user.complete_signup && user.complete_signup.is_staff)) && (
                       <Link
