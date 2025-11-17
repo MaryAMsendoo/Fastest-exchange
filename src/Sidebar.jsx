@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Menu, X, LogOut } from "lucide-react";
+import Icon from './Components/atoms/Icon';
 import fastestlogo from './assets/fastestnav.png';
 import swapicon from "./assets/svg/menu/swap.svg";
 import exchangeicon from './assets/svg/menu/rates.svg';
@@ -33,6 +34,12 @@ const Sidebar = () => {
       icon: <img src={transactionicon} alt="transaction-icon" className="w-full h-10" />,
       label: "Transactions",
       path: "/dashboard/transactions",
+      textColor: "text-blue-500",
+    },
+    {
+      icon: <div className="w-6 h-6 flex items-center justify-center"><Icon name="notification" size={18} color="white" /></div>,
+      label: "Notifications",
+      path: "/dashboard/notifications",
       textColor: "text-blue-500",
     },
   ];
