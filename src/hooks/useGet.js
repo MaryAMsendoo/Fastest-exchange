@@ -1,6 +1,7 @@
 // src/hooks/useGet.js
 import { useEffect, useState, useCallback } from "react";
 import api from "../services/api";
+import { humanizeApiError } from '../services/errorParser';
 
 const useGet = (url, params = {}, dependencies = [], options = {}) => {
   const [data, setData] = useState(null);
@@ -22,10 +23,8 @@ const useGet = (url, params = {}, dependencies = [], options = {}) => {
       setData(res.data);
       return res; // Return the response for manual calls
     } catch (err) {
-      const message = err.response?.data?.message ||
-                      err.response?.data?.detail ||
-                      err.response?.data?.error ||
-                      'Failed to fetch data';
+      const human = humanizeApiError(err, 'Failed to fetch data');
+      const message = human.message;
       setError(message);
 
       if (err.response?.status !== 401 && !options.suppressErrorToast) {

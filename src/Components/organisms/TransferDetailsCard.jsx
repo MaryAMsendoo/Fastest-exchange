@@ -1,5 +1,5 @@
 // src/components/TransferDetailsCard.js
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import Button from "../atoms/Button";
 import ArrowUp from "../atoms/ArrowUp";
@@ -91,7 +91,7 @@ function CurrencySelector({
 
   if (disabled) {
     return (
-      <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-full px-6 p4-2">
+      <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-full px-6 py-2">
         <span className="text-lg">{renderCurrencyIcon(currentMeta)}</span>
         <span className="text-[1rem] font-medium text-gray-700">
           {currentMeta.code || currency}
@@ -187,11 +187,15 @@ export default function TransferDetailsCard({
   const receiveCurrency = conversion.currencyTo;
   const [inputValue, setInputValue] = useState("");
   const [openDropdown, setOpenDropdown] = useState(null);
+  const [initError, setInitError] = useState(null);
   const initialQuoteRequested = useRef(false);
   const amountInputRef = useRef(null);
   const dropdownContainerRef = useRef(null);
+  
+  // FIX: Initialize ref with all required properties
   const lastSyncedValuesRef = useRef({
     amount: sendAmount,
+    from: sendCurrency,
     to: receiveCurrency,
   });
 
@@ -222,7 +226,8 @@ export default function TransferDetailsCard({
     return Array.from(codes).sort();
   }, [adminRates, availablePairs, sendCurrency, receiveCurrency]);
 
-  const normalizeAmount = (value) => {
+
+  const normalizeAmount = useCallback((value) => {
     if (value === null || value === undefined || value === "") {
       return 0;
     }
@@ -242,7 +247,18 @@ export default function TransferDetailsCard({
     }
 
     return Math.round(parsed * 100) / 100;
-  };
+  }, []);
+
+  const formatInputValue = useCallback((value) => {
+    if (value === null || value === undefined || value === "") {
+      return "";
+    }
+
+    const normalized = normalizeAmount(value);
+    const [integerPart, decimalPart] = normalized.toFixed(2).split(".");
+    const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return `${formattedInteger}.${decimalPart}`;
+  }, [normalizeAmount]);
 
   const handleDropdownToggle = (dropdownId, shouldOpen) => {
     setOpenDropdown((current) => {
@@ -270,18 +286,30 @@ export default function TransferDetailsCard({
     };
   }, []);
 
-  // Initialize on component mount
+  // FIX: Add cleanup for debounced calls
+  useEffect(() => {
+    return () => {
+      if (calculateConversionDebounced?.cancel) {
+        calculateConversionDebounced.cancel();
+      }
+    };
+  }, [calculateConversionDebounced]);
+
+  // FIX: Show initialization errors to users
   useEffect(() => {
     const init = async () => {
       try {
+        setInitError(null);
         await initialize();
       } catch (error) {
         console.error("Initialization error:", error);
+        setInitError("Failed to initialize. Please refresh the page.");
       }
     };
     init();
   }, [initialize]);
 
+  // FIX: Simplified initial quote with empty dependency array since it should only run once
   useEffect(() => {
     if (initialQuoteRequested.current) return;
     initialQuoteRequested.current = true;
@@ -295,7 +323,8 @@ export default function TransferDetailsCard({
       receiveCurrency,
       { immediate: true, force: true }
     );
-  }, [sendAmount, sendCurrency, receiveCurrency, calculateConversionDebounced]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Empty array - intentionally runs once on mount
 
   // Sync input value with context amount
   useEffect(() => {
@@ -307,7 +336,7 @@ export default function TransferDetailsCard({
     } else {
       setInputValue("");
     }
-  }, [sendAmount]);
+  }, [sendAmount, formatInputValue]);
 
   // Clear error when currencies change
   useEffect(() => {
@@ -351,7 +380,7 @@ export default function TransferDetailsCard({
         { delay: 600, skipIfSame: true }
       );
     }
-  }, [sendAmount, sendCurrency, receiveCurrency, calculateConversionDebounced]);
+  }, [sendAmount, sendCurrency, receiveCurrency, calculateConversionDebounced, normalizeAmount]);
 
   // Handle currency swap
   const handleSwapCurrencies = () => {
@@ -397,7 +426,7 @@ export default function TransferDetailsCard({
 
     let nextReceiveCurrency = receiveCurrency;
     if (receiveCurrency === newCurrency) {
-      const availableOptions = Object.keys(countries).filter(
+      const availableOptions = currencyOptions.filter(
         (code) => code !== newCurrency
       );
       nextReceiveCurrency = availableOptions[0] || receiveCurrency;
@@ -424,7 +453,7 @@ export default function TransferDetailsCard({
 
     let nextSendCurrency = sendCurrency;
     if (sendCurrency === newCurrency) {
-      const availableOptions = Object.keys(countries).filter(
+      const availableOptions = currencyOptions.filter(
         (code) => code !== newCurrency
       );
       nextSendCurrency = availableOptions[0] || sendCurrency;
@@ -444,17 +473,6 @@ export default function TransferDetailsCard({
     );
   };
 
-  const formatInputValue = (value) => {
-    if (value === null || value === undefined || value === "") {
-      return "";
-    }
-
-    const normalized = normalizeAmount(value);
-    const [integerPart, decimalPart] = normalized.toFixed(2).split(".");
-    const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-    return `${formattedInteger}.${decimalPart}`;
-  };
-
   const parseInputValue = (value) => {
     if (!value || value === "") return 0;
 
@@ -462,11 +480,13 @@ export default function TransferDetailsCard({
     return parseFloat(numberValue) || 0;
   };
 
-  // Validate input to accept only numbers and decimal point
+  // FIX: Improved input validation
   const validateNumberInput = (value) => {
     if (value === "") return true;
-
-    const numberRegex = /^(\d+)?([.]?\d{0,2})?$/;
+    if (value === ".") return true; // Allow typing decimal point
+    
+    // Allow valid number patterns: digits with optional decimal and up to 2 decimal places
+    const numberRegex = /^\d*\.?\d{0,2}$/;
     return numberRegex.test(value);
   };
 
@@ -531,22 +551,35 @@ export default function TransferDetailsCard({
   };
 
   // Format amount with proper currency formatting
-  const formatAmount = (value) => {
+  const formatAmount = useCallback((value) => {
     const normalized = normalizeAmount(value);
     if (normalized <= 0) return "0.00";
     return new Intl.NumberFormat("en-US", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(normalized);
-  };
+  }, [normalizeAmount]);
 
-  const formatRate = (rate) => {
+  const formatRate = useCallback((rate) => {
     if (!rate || rate <= 0) return "0.00";
     return new Intl.NumberFormat("en-US", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 6,
     }).format(rate);
-  };
+  }, []);
+
+  const rateDisplay = useMemo(() => {
+    if (!conversion || !conversion.rate || conversion.rate <= 0) return '';
+    const fmtRate = formatRate(conversion.rate);
+    let text = `Rate: 1 ${sendCurrency} = ${fmtRate} ${receiveCurrency}`;
+    if (conversion.low_rate) {
+      const fmtMin = formatAmount(conversion.minimum_amount ?? 0);
+      const fmtLow = formatRate(conversion.low_rate);
+      const currencyFromCode = conversion.currencyFrom || sendCurrency;
+      text += ` / (Below ${fmtMin} ${currencyFromCode} @ ${fmtLow})`;
+    }
+    return text;
+  }, [conversion, sendCurrency, receiveCurrency, formatRate, formatAmount]);
 
   const handleContinue = () => {
     if (conversion.amountReceived > 0 && conversion.rate > 0) {
@@ -578,6 +611,22 @@ export default function TransferDetailsCard({
       ref={dropdownContainerRef}
       className={`bg-white overflow-x-hidden rounded-lg py-6 md:mr-20 max-w-full mx-auto ${className}`}
     >
+      {/* FIX: Show initialization errors */}
+      {initError && (
+        <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
+          <div className="flex justify-between items-center">
+            <span className="flex-1">{initError}</span>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="ml-2 px-3 py-1 bg-red-600 text-white text-sm rounded hover:bg-red-700 whitespace-nowrap"
+            >
+              Refresh
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Error Display */}
       {rateError && (
         <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
@@ -643,33 +692,24 @@ export default function TransferDetailsCard({
             className="w-20 h-20 flex items-center justify-center hover:rounded-full cursor-pointer hover:bg-gray-100 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
             title="Swap currencies"
           >
-            <img src={swapSymbol} alt="swap" className="w-10 h-32" />
+            <img src={swapSymbol} alt="swap" className="w-30 h-30" />
           </button>
           <div className="text-sm text-gray-600">
-            {/* {loading ? (
+            {/* FIX: Enable loading state for better UX */}
+            {loading ? (
               <div className="flex items-center gap-2">
                 <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
                 Loading rates...
               </div>
-            ) : */}
-            {conversion.rate > 0 ? (
+            ) : conversion.rate > 0 ? (
               <>
-                <div className="font-[600]">
-                  <span className="font-medium">Rate: 1 </span>
-                  {sendCurrency} = {formatRate(conversion.rate)}{" "}
-                  {receiveCurrency}
-                </div>
-                {conversion.fees > 0 && (
+                <div className="font-[600]">{rateDisplay}</div>
+                {/* {conversion.fees > 0 && (
                   <div className="text-xl text-gray-400 mt-1">
                     Fees:{" "}
                     <span className="font-[700]">
                       {formatAmount(conversion.fees)} {sendCurrency}
                     </span>
-                  </div>
-                )}
-                {/* {conversion.provider && conversion.provider !== 'system' && (
-                  <div className="text-xs text-gray-400 mt-1">
-                    Rate provided by {conversion.provider}
                   </div>
                 )} */}
               </>

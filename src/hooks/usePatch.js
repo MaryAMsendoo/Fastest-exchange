@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import api from '../services/api';
+import { humanizeApiError } from '../services/errorParser';
 
 const usePatch = (url) => {
   const [loading, setLoading] = useState(false);
@@ -37,10 +38,8 @@ const usePatch = (url) => {
     } catch (err) {
       // Let the api interceptor handle toasts and most error cases
       // Only extract the error message for the hook's error state
-      const errorMessage = err.response?.data?.detail || 
-                          err.response?.data?.message || 
-                          err.message || 
-                          'Patch request failed';
+      const human = humanizeApiError(err, 'Patch request failed');
+      const errorMessage = human.message;
 
       if (isMounted.current) {
         setError(errorMessage);

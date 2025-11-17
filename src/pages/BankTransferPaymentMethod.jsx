@@ -11,6 +11,8 @@ import TransactionStatusModal from '../Components/molecules/TransactionStatusMod
 import { useNavigate } from 'react-router-dom';
 import { useSwap } from '../context/SwapContext';
 import { toast } from 'react-toastify';
+import { getPaymentMethods } from '../services/endPoints';
+import countries from '../Components/Countries';
 
 export default function BankTransferPaymentMethod() {
   const {
@@ -29,6 +31,9 @@ export default function BankTransferPaymentMethod() {
   const [showTransactionStatus, setShowTransactionStatus] = useState(false);
   const [isValidating, setIsValidating] = useState(true);
   const [isUploading, setIsUploading] = useState(false);
+  // we only store the selected bank transfer method
+  const [selectedBankPaymentMethod, setSelectedBankPaymentMethod] = useState(null);
+  const [bankTransfers, setBankTransfers] = useState([]);
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
 
@@ -36,6 +41,35 @@ export default function BankTransferPaymentMethod() {
   useEffect(() => {
     setPaymentMethod('bank-transfer');
   }, [setPaymentMethod]);
+
+  // fetch and select a random bank transfer method for display
+  useEffect(() => {
+    let active = true;
+
+    const fetchMethods = async () => {
+      try {
+        const res = await getPaymentMethods();
+        const methods = res?.data || [];
+        if (!active) return;
+
+        // setPaymentMethods(methods);
+
+        // filter for bank transfers
+        const bankTransfers = methods.filter(m => (m?.type || '').toLowerCase() === 'bank transfer' && m?.isActive);
+
+        if (bankTransfers?.length > 0) {
+          setBankTransfers(bankTransfers);
+          const idx = Math.floor(Math.random() * bankTransfers.length);
+          setSelectedBankPaymentMethod(bankTransfers[idx]);
+        }
+      } catch (err) {
+        console.error('Error fetching payment methods', err);
+      }
+    }
+
+    fetchMethods();
+    return () => { active = false };
+  }, []);
 
   // Check if user has completed previous steps
   useEffect(() => {
@@ -123,8 +157,9 @@ setMessage('Only PNG, JPG, JPEG, or PDF files are allowed');
       await createSwap(pin);
       setShowModal(false);
       setShowTransactionStatus(true);
-    } catch (error) {
-      // Error handled in createSwap
+    } catch (err) {
+      // Error handled in createSwap - but log for developer awareness
+      console.error('createSwap error', err);
     }
   };
 
@@ -135,6 +170,18 @@ setMessage('Only PNG, JPG, JPEG, or PDF files are allowed');
 
   // Combined loading state
   const isLoading = loading || isUploading;
+
+  // derive country/flag from selected method
+  const countryCode = selectedBankPaymentMethod?.countryCode;
+  const countryName = selectedBankPaymentMethod?.countryName || countries.find(c => c.code === countryCode)?.name;
+  const localFlag = countries.find(c => c.code === countryCode)?.flag;
+  const flagSrc = localFlag || (countryCode ? `https://flagcdn.com/${countryCode.toLowerCase()}.svg` : null);
+
+  const shuffleBank = () => {
+    if (!bankTransfers?.length) return;
+    const idx = Math.floor(Math.random() * bankTransfers.length);
+    setSelectedBankPaymentMethod(bankTransfers[idx]);
+  };
 
   // Show loading while validating
   if (isValidating) {
@@ -153,16 +200,41 @@ setMessage('Only PNG, JPG, JPEG, or PDF files are allowed');
       <div className='lg:col-span-8 col-span-12 text-[var(--primary-color)] text-[.9rem] font-[600] flex flex-col'>
         <h5 className='text-[1.1rem] mb-4'>Account Details</h5>
 
+        {/* List of available bank transfer options */}
+        {bankTransfers?.length > 0 && (
+          <div className='flex items-center gap-2 overflow-x-auto pb-2'>
+            {bankTransfers.map((bt) => {
+              const isActive = bt?.id === selectedBankPaymentMethod?.id;
+
+              const flag = countries.find(c => c.code === bt?.countryCode)?.flag || `https://flagcdn.com/${(bt?.countryCode || '').toLowerCase()}.svg`;
+
+              return (
+                <button
+                  key={bt.id}
+                  onClick={() => setSelectedBankPaymentMethod(bt)}
+                  type='button'
+                  className={`flex items-center gap-2 px-3 py-1 rounded-md border ${isActive ? 'border-blue-500 bg-blue-50' : 'border-gray-200'} cursor-pointer`}
+                >
+                  {flag && <img src={flag} alt={bt.countryName || bt.countryCode} className='w-5 h-5 rounded-full' />}
+                  <span className='text-[.85rem] font-[600]'>{bt?.bank || bt?.label}</span>
+                </button>
+              );
+            })}
+
+            <button type='button' onClick={shuffleBank} className='text-[.85rem] rounded-md border border-gray-200 px-3 py-1 hover:bg-gray-50'>Change bank</button>
+          </div>
+        )}
+
         {/* Bank Field with Copy Button */}
         <div className='flex flex-col gap-y-1'>
           <Label text='Bank' />
           <p className='flex w-[300px] justify-between gap-x-24'>
-            <span className='flex'>Equity Bank Uganda (USD)</span>
+            <span className='flex'>{selectedBankPaymentMethod ? (selectedBankPaymentMethod.bank || selectedBankPaymentMethod.label) : 'Equity Bank Uganda (USD)'}</span>
             <span className='text-gray-400 cursor-pointer flex items-center gap-1'>
               <Copy
                 size={16}
                 className="cursor-pointer text-gray-500 hover:text-black"
-                onClick={() => handleCopy('bank', 'Equity Bank Uganda (USD)')}
+                onClick={() => handleCopy('bank', selectedBankPaymentMethod ? (selectedBankPaymentMethod.bank || selectedBankPaymentMethod.label) : 'Equity Bank Uganda (USD)')}
               />
               {copiedField === 'bank' && (
                 <span className='text-gray-700 text-[.6rem] font-[200]'>Copied</span>
@@ -175,12 +247,12 @@ setMessage('Only PNG, JPG, JPEG, or PDF files are allowed');
         <div className='flex flex-col gap-y-1 pt-6'>
           <Label text='Account Number' />
           <p className='flex w-[300px] justify-between gap-x-24'>
-            <span>1037201522025</span>
+            <span>{selectedBankPaymentMethod?.accountNumber || '1037201522025'}</span>
             <span className='text-gray-400 cursor-pointer flex items-center gap-1'>
               <Copy
                 size={16}
                 className="cursor-pointer text-gray-500 hover:text-black"
-                onClick={() => handleCopy('accountNumber', '1037201522025')}
+                onClick={() => handleCopy('accountNumber', selectedBankPaymentMethod?.accountNumber || '1037201522025')}
               />
               {copiedField === 'accountNumber' && (
                 <span className='text-gray-700 text-[.6rem] font-[200]'>Copied</span>
@@ -193,7 +265,20 @@ setMessage('Only PNG, JPG, JPEG, or PDF files are allowed');
         <div className='flex flex-col gap-y-1 pt-6'>
           <Label text='Account Name' />
           <p className='flex w-[300px] justify-between gap-x-24'>
-            <span>GANDARIA VENTURES LIMITED</span>
+            <span>{selectedBankPaymentMethod?.accountName || 'GANDARIA VENTURES LIMITED'}</span>
+          </p>
+        </div>
+
+        {/* Country & Flag Display */}
+        <div className='flex flex-col gap-y-1 pt-6'>
+          <Label text='Country' />
+          <p className='flex w-[300px] justify-between gap-x-24 items-center'>
+            <span className='flex items-center gap-3'>
+              {flagSrc && (
+                <img src={flagSrc} alt={countryName ?? countryCode} className='w-6 h-6 rounded-full object-cover' />
+              )}
+              <span>{countryName || countryCode || 'Uganda'}</span>
+            </span>
           </p>
         </div>
 

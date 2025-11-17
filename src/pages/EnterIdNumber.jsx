@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import FormRow from '../Components/molecules/FormRow';
 import Button from '../Components/atoms/Button';
 import ArrowUp from '../Components/atoms/ArrowUp';
@@ -50,6 +50,7 @@ export default function EnterIdNumber() {
     const [error, setError] = useState('');
     const [showModal, setShowModal] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false); // Local loading state
+    const submittingRef = useRef(false); // synchronous guard to prevent double submits
     const navigate = useNavigate();
 
     const { user, setUser } = useUser();
@@ -110,7 +111,7 @@ export default function EnterIdNumber() {
                 return 'NIN is required';
             }
             if (!formData.documentId.trim()) {
-                return 'Document ID is required';
+                return 'Card Number is required';
             }
             if (!formData.dateOfBirth) {
                 return 'Date of birth is required';
@@ -128,6 +129,10 @@ export default function EnterIdNumber() {
     const handleSubmit = async (e) => {
         e.preventDefault();
         e.stopPropagation();
+
+        // Prevent double submission (e.g., from double-click or form-enter + button click)
+        if (submittingRef.current) return;
+        submittingRef.current = true;
 
 
         if (missingParams) {
@@ -172,7 +177,7 @@ export default function EnterIdNumber() {
                 kycData.date_of_birth = formData.dateOfBirth;
             }
 
-            const result = await verifyKYC(kycData);
+            const result = await verifyKYC(kycData, { preventDuplicate: true });
 
             // Update user context
             if (result && user) {
@@ -216,11 +221,28 @@ export default function EnterIdNumber() {
 
             if (error.message.includes('timeout')) {
                 setError('Verification is taking longer than expected. Please try again.');
-            } else {
-                setError(error.response?.data?.detail || error.response?.data?.message || 'Verification failed. Please check your information.');
+                } else {
+                    // Prefer a human-friendly message if it was attached by the request hook
+                    // and show a multi-line list of field errors when present.
+                    const human = error.humanMessage || error.response?.data?.message;
+                    const details = error.humanError || error.response?.data?.detail;
+
+                    if (details && typeof details === 'object') {
+                        // Convert details into a readable list. If `_general` exists,
+                        // show it first; then show field-specific errors on separate lines.
+                        const lines = [];
+                        if (details._general) lines.push(details._general);
+                        const fieldLines = Object.entries(details)
+                            .filter(([k]) => k !== '_general')
+                            .map(([k, v]) => `${k.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}: ${v}`);
+                        setError([...lines, ...fieldLines].join('\n') || human || 'Verification failed. Please check your information.');
+                    } else {
+                        setError(human || 'Verification failed. Please check your information.');
+                    }
             }
         } finally {
             setIsSubmitting(false);
+            submittingRef.current = false;
         }
     };
 
@@ -249,7 +271,7 @@ export default function EnterIdNumber() {
             case 'lastName':
                 return 'Enter your last name';
             case 'documentId':
-                return 'Enter document ID';
+                return 'Enter your card number';
             case 'dateOfBirth':
                 return '';
             case 'state':
@@ -348,7 +370,7 @@ export default function EnterIdNumber() {
                                     placeholder: getPlaceholderText('documentId'),
                                     disabled: loading
                                 }}
-                                labelText="Document ID"
+                                labelText="Card Number"
                                 labelVariant='default'
                                 formVariant='standard'
                                 inputVariant='default'
@@ -425,7 +447,12 @@ export default function EnterIdNumber() {
                     )}
 
                     {displayError && (
-                        <p className='text-red-600 text-sm mt-1'>{displayError}</p>
+                        typeof displayError === 'string' && displayError.includes('\n') ?
+                        displayError.split('\n').map((line, i) => (
+                            <p key={i} className='text-red-600 text-sm mt-1'>{line}</p>
+                        )) : (
+                            <p className='text-red-600 text-sm mt-1'>{displayError}</p>
+                        )
                     )}
                 </div>
 
