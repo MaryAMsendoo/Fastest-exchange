@@ -12,6 +12,7 @@ import ExchangeRates from "../pages/ExchangeRates";
 import Logout from "../pages/Logout";
 import SettingsRoutes from "./SettingsRoutes";
 import TransactionHistory from "../pages/TransactionHistory";
+import Notifications from "../pages/Notifications";
 import DownloadStatement from "../pages/DownloadStatement";
 import BankTransfer from "../pages/BankTransfer"
 import DeliveryLayout from "../pages/DeliveryLayout";
@@ -66,6 +67,7 @@ const DashboardRouting = () => {
 
             <Route path="exchange-rates" element={<ExchangeRates />} />
             <Route path="transactions" element={<TransactionHistory />} />
+            <Route path="notifications" element={<Notifications />} />
             <Route path="transactions/download" element={<DownloadStatement />} />
             <Route path="settings/*" element={<SettingsRoutes />} />
             <Route path="create-pin" element={<CreatePinPage />} />

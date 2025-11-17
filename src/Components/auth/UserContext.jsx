@@ -18,7 +18,7 @@ export const UserProvider = ({ children }) => {
       if (userData) {
         try {
           setUser(JSON.parse(userData));
-        } catch (e) {
+        } catch {
           setUser(null);
         }
       }
@@ -47,7 +47,7 @@ export const UserProvider = ({ children }) => {
       let res;
       try {
         res = await api.get("/get-user/", { params: { email } });
-      } catch (err) {
+      } catch {
         res = await api.get("/get-user/", { params: { user_email: email } });
       }
 
@@ -116,10 +116,88 @@ export const UserProvider = ({ children }) => {
     setIsAuthenticated(true);
   }, [setUser, setIsAuthenticated]);
 
+  // Poll backend to determine login status periodically (every 20 seconds)
+  // The instructions asked to "run this endpoint always... after 20 seconds" —
+  // we implement this by starting a timer 20s after authentication and then
+  // repeating the call every 20s until the user logs out.
+  useEffect(() => {
+    let pollInterval = null;
+    let pollTimeout = null;
+
+    const startPolling = (email) => {
+      // first check will happen after 20 seconds, then every 20 seconds
+      pollTimeout = setTimeout(async () => {
+        try {
+          // Reuse existing fetch logic but without changing global loading state
+          let res;
+          try {
+            res = await api.get("/get-user/", { params: { email } });
+          } catch {
+            res = await api.get("/get-user/", { params: { user_email: email } });
+          }
+
+          if (res?.data?.user) {
+            setUser(res.data);
+            setIsAuthenticated(true);
+          } else {
+            // If there is no user, consider the session invalid
+            setIsAuthenticated(false);
+            setUser(null);
+          }
+        } catch (err) {
+          // If unauthorized, cleanup token and dispatch unauthorized event
+          if (err?.response?.status === 401) {
+            TokenManager.clear();
+            window.dispatchEvent(new Event('unauthorized'));
+            setIsAuthenticated(false);
+            setUser(null);
+          }
+        }
+
+        // set an interval to repeat checks every 20s
+        pollInterval = setInterval(async () => {
+          try {
+            let res;
+            try {
+              res = await api.get("/get-user/", { params: { email } });
+            } catch {
+              res = await api.get("/get-user/", { params: { user_email: email } });
+            }
+
+            if (res?.data?.user) {
+              setUser(res.data);
+              setIsAuthenticated(true);
+            } else {
+              setIsAuthenticated(false);
+              setUser(null);
+            }
+          } catch (err) {
+            if (err?.response?.status === 401) {
+              TokenManager.clear();
+              window.dispatchEvent(new Event('unauthorized'));
+              setIsAuthenticated(false);
+              setUser(null);
+            }
+          }
+        }, 20000);
+      }, 20000);
+    };
+
+    if (isAuthenticated) {
+      const email = TokenManager.getUserEmail();
+      if (email) startPolling(email);
+    }
+
+    return () => {
+      if (pollTimeout) clearTimeout(pollTimeout);
+      if (pollInterval) clearInterval(pollInterval);
+    };
+  }, [isAuthenticated, setUser, setIsAuthenticated]);
+
   const logout = useCallback(async () => {
     try {
       await api.post("/auth/logout");
-    } catch (err) {
+    } catch {
       // Ignore errors
     } finally {
       TokenManager.clear();

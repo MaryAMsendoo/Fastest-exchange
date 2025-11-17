@@ -1,0 +1,50 @@
+// utils/convertWithBridge.js
+
+import { getRate } from "./getRate";
+import { findBridgeCurrency } from "./findBridgeCurrency";
+
+export function convertWithBridge({ amount, from, to, adminRates, availablePairs }) {
+  const bridge = findBridgeCurrency(from, to, availablePairs);
+
+  // ---------------------------------------------------
+  // CASE 1: DIRECT RATE
+  // ---------------------------------------------------
+  if (!bridge) {
+    const rateObj = getRate(from, to, adminRates);
+    if (!rateObj) return null;
+
+    const rate = Number(rateObj.rate);
+    const finalAmount = Number(amount) / rate;
+
+    return {
+      finalAmount,
+      bridge: null,
+      path: [from, to],
+      rateUsed: rate
+    };
+  }
+
+  // ---------------------------------------------------
+  // CASE 2: BRIDGE RATE (2-STEP)
+  // ---------------------------------------------------
+  const rate1 = getRate(from, bridge, adminRates);
+  const rate2 = getRate(bridge, to, adminRates);
+
+  if (!rate1 || !rate2) return null;
+
+  const r1 = Number(rate1.rate);
+  const r2 = Number(rate2.rate);
+
+  // Step 1: from → bridge
+  const step1 = Number(amount) / r1;
+
+  // Step 2: bridge → target
+  const finalAmount = step1 / r2;
+
+  return {
+    finalAmount,
+    bridge,
+    path: [from, bridge, to],
+    rateUsed: { step1: r1, step2: r2 }
+  };
+}
