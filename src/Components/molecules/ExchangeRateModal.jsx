@@ -4,6 +4,9 @@ import { exchangeRateService } from '../../services/exchangeRateService';
 import close from "../../assets/closesymbol.png";
 import { getCurrencyIcon } from '../../utils/currencyIcons';
 import Loader from '../atoms/Loader';
+import Sparkline from '../atoms/Sparkline';
+import { timeAgo } from '../../utils/timeAgo';
+import { formatDateTime } from '../../utils/receiptShare';
 
 
 const ANIMATION_DURATION = 220;
@@ -81,6 +84,15 @@ export default function ExchangeRateModal({ heading, currencyText, closeModal, s
   const lowRate = detailedRate?.low_amount || selectedRate?.lowRate || '0.00';
   const minAmount = detailedRate?.low_amount_limit || selectedRate?.minAmount || '0.00';
 
+  // Prefer the most authoritative history available from the returned payload.
+  // History can exist at root, inside rate_details, or inside stored_rate depending on the response.
+  const historyList =
+    (detailedRate && (detailedRate.history || detailedRate.rate_details?.history || detailedRate.stored_rate?.history)) ||
+    [];
+
+  // Ensure history is sorted oldest -> newest
+  const sortedHistory = (historyList || []).slice().sort((a, b) => new Date(a.recorded_at) - new Date(b.recorded_at));
+
   // Format numbers properly
   const formatNumber = (value, minDigits = 2, maxDigits = 6) => {
     const numValue = parseFloat(value || 0);
@@ -110,6 +122,16 @@ export default function ExchangeRateModal({ heading, currencyText, closeModal, s
       </div>
     );
   };
+
+  // derive small trend indicator from history
+  const trend = (() => {
+    if (!sortedHistory || sortedHistory.length < 2) return null;
+    const first = parseFloat(sortedHistory[0].rate || 0);
+    const last = parseFloat(sortedHistory[sortedHistory.length - 1].rate || 0);
+    const diff = last - first;
+    const pct = first === 0 ? 0 : (diff / Math.abs(first)) * 100;
+    return { diff, pct, up: diff >= 0 };
+  })();
 
   return (
     <div 
@@ -165,8 +187,18 @@ export default function ExchangeRateModal({ heading, currencyText, closeModal, s
         <div className='flex gap-2 text-gray-600 font-[400] p-6 flex-col text-[.9rem] bg-gray-100 rounded-lg'>
           <div className='flex justify-between items-center py-2 border-b border-gray-200'>
             <span className="font-semibold">Current Rate</span>
-            <span className="font-bold text-green-600 text-lg">
-              {formatNumber(currentRate)}
+            <span className="font-bold text-lg flex items-center gap-2">
+              <span className={trend?.up ? 'text-green-600' : 'text-red-500'}>{formatNumber(currentRate)}</span>
+              {trend && (
+                <span className={`text-sm font-semibold ${trend.up ? 'text-green-600' : 'text-red-500'} flex items-center gap-1 bg-white px-2 py-0.5 rounded-md shadow-sm`}> 
+                  {trend.up ? (
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="inline-block"><path d="M5 11l7-7 7 7" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"/></svg>
+                  ) : (
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="inline-block"><path d="M19 13l-7 7-7-7" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"/></svg>
+                  )}
+                  {Math.abs(trend.pct).toFixed(2)}%
+                </span>
+              )}
             </span>
           </div>
           
@@ -190,6 +222,42 @@ export default function ExchangeRateModal({ heading, currencyText, closeModal, s
               <p className="text-xs text-gray-500 text-center">
                 Last updated: {new Date().toLocaleTimeString()}
               </p>
+            </div>
+          )}
+        </div>
+
+        {/* History Section */}
+        <div className="mt-4">
+          <h3 className="text-md font-semibold text-gray-700 mb-2">Rate history</h3>
+          {/* Sparkline showing history trend */}
+          <div className="flex items-center gap-3 mb-3">
+            <div className="w-48 h-12 bg-white shadow rounded px-2 flex items-center justify-center">
+              <Sparkline data={sortedHistory.map(i => parseFloat(i.rate || 0))} width={200} height={48} strokeWidth={3} />
+            </div>
+            <div className="text-sm text-gray-500 flex flex-col">
+              <span className="text-xs">Latest</span>
+              <span className="text-sm font-semibold">{sortedHistory.length > 0 ? timeAgo(sortedHistory[sortedHistory.length - 1].recorded_at) : 'No recent history'}</span>
+            </div>
+          </div>
+          {historyList.length === 0 ? (
+            <div className="text-sm text-gray-500">No historical records available</div>
+          ) : (
+            <div className="max-h-40 overflow-y-auto divide-y divide-gray-100 rounded-lg border border-gray-100 p-2 bg-white">
+              {sortedHistory.map((item, idx) => (
+                <div key={idx} className="py-2 px-2 flex justify-between items-start gap-4">
+                  <div className="flex-1">
+                    <div className="text-sm font-semibold text-gray-900">
+                      {Number(item.rate || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 6 })}
+                    </div>
+                    <div className="text-xs text-gray-500">Low amount: {item.low_amount || 'N/A'}</div>
+                    <div className="text-xs text-gray-500">Limit: {item.low_amount_limit || 'N/A'}</div>
+                    {/* Source removed per request - keep UI clean */}
+                  </div>
+                  <div className="text-xs text-gray-500 whitespace-nowrap" title={formatDateTime(item.recorded_at)}>
+                    {item.recorded_at ? timeAgo(item.recorded_at) : '—'}
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>

@@ -1,11 +1,19 @@
 // src/components/TransferDetailsCard.js
-import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useMemo,
+  useCallback,
+} from "react";
 import { useNavigate } from "react-router-dom";
 import Button from "../atoms/Button";
 import ArrowUp from "../atoms/ArrowUp";
 import swapSymbol from "../../assets/svg/swap.svg";
 import { useSwap } from "../../context/SwapContext";
 import { currencyIcons } from "../../utils/currencyIcons";
+import { convertWithBridge } from "../utils/convertWithBridge";
+import { debounce } from "lodash";
 
 const CURRENCY_NAMES = {
   USD: "United States Dollar",
@@ -191,7 +199,58 @@ export default function TransferDetailsCard({
   const initialQuoteRequested = useRef(false);
   const amountInputRef = useRef(null);
   const dropdownContainerRef = useRef(null);
-  
+  const [convertedAmount, setConvertedAmount] = useState("");
+  const [bridgeCurrency, setBridgeCurrency] = useState(null);
+  const [path, setPath] = useState([]);
+  const [rateUsed, setRateUsed] = useState(null);
+  const [isValidAmount, setIsValidAmount] = useState(false);
+  const [isConverting, setIsConverting] = useState(false);
+
+  // Local preview of conversion (uses admin rates / available pairs to compute
+  // a bridged conversion for display). This intentionally does not mutate the
+  // shared `conversion` context — that should still be handled by the
+  // SwapContext `calculateConversionDebounced` function. We create a debounced
+  // wrapper so that expensive calculations are throttled while the user types.
+  const calculateBridgePreview = useCallback(
+    (value, fromCurrency, toCurrency) => {
+      setIsConverting(true);
+
+      setTimeout(() => {
+        setIsConverting(false);
+
+        const result = convertWithBridge({
+          amount: value,
+          from: fromCurrency,
+          to: toCurrency,
+          adminRates,
+          availablePairs,
+        });
+
+        if (!result) {
+          setConvertedAmount("");
+          setIsValidAmount(false);
+          setBridgeCurrency(null);
+          setPath([]);
+          setRateUsed(null);
+          return;
+        }
+
+        setConvertedAmount(result.finalAmount.toFixed(2));
+        setIsValidAmount(true);
+        setBridgeCurrency(result.bridge);
+        setPath(result.path);
+        setRateUsed(result.rateUsed);
+      }, 350);
+    },
+    [adminRates, availablePairs]
+  );
+
+  // Debounce the preview so typing doesn't cause a flood of calculations.
+  const calculateBridgePreviewDebounced = useMemo(
+    () => debounce(calculateBridgePreview, 300),
+    [calculateBridgePreview]
+  );
+
   // FIX: Initialize ref with all required properties
   const lastSyncedValuesRef = useRef({
     amount: sendAmount,
@@ -226,7 +285,6 @@ export default function TransferDetailsCard({
     return Array.from(codes).sort();
   }, [adminRates, availablePairs, sendCurrency, receiveCurrency]);
 
-
   const normalizeAmount = useCallback((value) => {
     if (value === null || value === undefined || value === "") {
       return 0;
@@ -249,16 +307,22 @@ export default function TransferDetailsCard({
     return Math.round(parsed * 100) / 100;
   }, []);
 
-  const formatInputValue = useCallback((value) => {
-    if (value === null || value === undefined || value === "") {
-      return "";
-    }
+  const formatInputValue = useCallback(
+    (value) => {
+      if (value === null || value === undefined || value === "") {
+        return "";
+      }
 
-    const normalized = normalizeAmount(value);
-    const [integerPart, decimalPart] = normalized.toFixed(2).split(".");
-    const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-    return `${formattedInteger}.${decimalPart}`;
-  }, [normalizeAmount]);
+      const normalized = normalizeAmount(value);
+      const [integerPart, decimalPart] = normalized.toFixed(2).split(".");
+      const formattedInteger = integerPart.replace(
+        /\B(?=(\d{3})+(?!\d))/g,
+        ","
+      );
+      return `${formattedInteger}.${decimalPart}`;
+    },
+    [normalizeAmount]
+  );
 
   const handleDropdownToggle = (dropdownId, shouldOpen) => {
     setOpenDropdown((current) => {
@@ -289,11 +353,11 @@ export default function TransferDetailsCard({
   // FIX: Add cleanup for debounced calls
   useEffect(() => {
     return () => {
-      if (calculateConversionDebounced?.cancel) {
-        calculateConversionDebounced.cancel();
+      if (calculateBridgePreviewDebounced?.cancel) {
+        calculateBridgePreviewDebounced.cancel();
       }
     };
-  }, [calculateConversionDebounced]);
+  }, [calculateBridgePreviewDebounced]);
 
   // FIX: Show initialization errors to users
   useEffect(() => {
@@ -323,6 +387,8 @@ export default function TransferDetailsCard({
       receiveCurrency,
       { immediate: true, force: true }
     );
+    // Also compute a bridged preview locally for UI display
+    calculateBridgePreviewDebounced(normalizedDefault, sendCurrency, receiveCurrency);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Empty array - intentionally runs once on mount
 
@@ -368,6 +434,8 @@ export default function TransferDetailsCard({
         receiveCurrency,
         { immediate: true, force: true }
       );
+      // also get local preview
+      calculateBridgePreviewDebounced(normalizedSendAmount, sendCurrency, receiveCurrency);
       return;
     }
 
@@ -379,8 +447,16 @@ export default function TransferDetailsCard({
         receiveCurrency,
         { delay: 600, skipIfSame: true }
       );
+      calculateBridgePreviewDebounced(normalizedSendAmount, sendCurrency, receiveCurrency);
     }
-  }, [sendAmount, sendCurrency, receiveCurrency, calculateConversionDebounced, normalizeAmount]);
+  }, [
+    sendAmount,
+    sendCurrency,
+    receiveCurrency,
+    calculateConversionDebounced,
+    calculateBridgePreviewDebounced,
+    normalizeAmount,
+  ]);
 
   // Handle currency swap
   const handleSwapCurrencies = () => {
@@ -416,6 +492,7 @@ export default function TransferDetailsCard({
       sendCurrency,
       { immediate: true, force: true }
     );
+    calculateBridgePreviewDebounced(sanitizedAmount, receiveCurrency, sendCurrency);
   };
 
   // Handle currency changes
@@ -444,6 +521,7 @@ export default function TransferDetailsCard({
       nextReceiveCurrency,
       { immediate: true, force: true }
     );
+    calculateBridgePreviewDebounced(normalizedAmount, newCurrency, nextReceiveCurrency);
   };
 
   const handleReceiveCurrencyChange = (newCurrency) => {
@@ -471,6 +549,7 @@ export default function TransferDetailsCard({
       newCurrency,
       { immediate: true, force: true }
     );
+    calculateBridgePreviewDebounced(normalizedAmount, nextSendCurrency, newCurrency);
   };
 
   const parseInputValue = (value) => {
@@ -484,7 +563,7 @@ export default function TransferDetailsCard({
   const validateNumberInput = (value) => {
     if (value === "") return true;
     if (value === ".") return true; // Allow typing decimal point
-    
+
     // Allow valid number patterns: digits with optional decimal and up to 2 decimal places
     const numberRegex = /^\d*\.?\d{0,2}$/;
     return numberRegex.test(value);
@@ -517,6 +596,7 @@ export default function TransferDetailsCard({
         receiveCurrency,
         { delay: 600, skipIfSame: true }
       );
+      calculateBridgePreviewDebounced(normalizedAmount, sendCurrency, receiveCurrency);
     } else {
       clearError();
       updateConversion({
@@ -530,6 +610,7 @@ export default function TransferDetailsCard({
         delay: 0,
         force: true,
       });
+      calculateBridgePreviewDebounced(0, sendCurrency, receiveCurrency);
     }
   };
 
@@ -551,14 +632,17 @@ export default function TransferDetailsCard({
   };
 
   // Format amount with proper currency formatting
-  const formatAmount = useCallback((value) => {
-    const normalized = normalizeAmount(value);
-    if (normalized <= 0) return "0.00";
-    return new Intl.NumberFormat("en-US", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(normalized);
-  }, [normalizeAmount]);
+  const formatAmount = useCallback(
+    (value) => {
+      const normalized = normalizeAmount(value);
+      if (normalized <= 0) return "0.00";
+      return new Intl.NumberFormat("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }).format(normalized);
+    },
+    [normalizeAmount]
+  );
 
   const formatRate = useCallback((rate) => {
     if (!rate || rate <= 0) return "0.00";
@@ -569,7 +653,7 @@ export default function TransferDetailsCard({
   }, []);
 
   const rateDisplay = useMemo(() => {
-    if (!conversion || !conversion.rate || conversion.rate <= 0) return '';
+    if (!conversion || !conversion.rate || conversion.rate <= 0) return "";
     const fmtRate = formatRate(conversion.rate);
     let text = `Rate: 1 ${sendCurrency} = ${fmtRate} ${receiveCurrency}`;
     if (conversion.low_rate) {
@@ -729,6 +813,23 @@ export default function TransferDetailsCard({
           <div className="text-2xl font-[500] text-gray-900">
             {formatAmount(conversion.amountReceived)}
           </div>
+            {/* Local bridge preview for better UX */}
+            <div className="text-xs text-gray-500 mt-1">
+              {isConverting ? (
+                <span>Calculating preview...</span>
+              ) : isValidAmount && convertedAmount ? (
+                <span>
+                  Preview: {formatAmount(convertedAmount)} {receiveCurrency}
+                  {bridgeCurrency ? ` via ${bridgeCurrency}` : ""}
+                  {path && path.length > 0 ? (
+                    <span className="ml-1 text-xs text-gray-400">({path.join(" → ")})</span>
+                  ) : null}
+                  {rateUsed ? (
+                    <span className="ml-1 text-xs text-gray-400">@ rate {JSON.stringify(rateUsed)}</span>
+                  ) : null}
+                </span>
+              ) : null}
+            </div>
           <CurrencySelector
             currency={receiveCurrency}
             onCurrencyChange={handleReceiveCurrencyChange}
