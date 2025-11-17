@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import api from '../services/api';
 import { toastError, toastSuccess } from '../services/toastService';
+import { humanizeApiError } from '../services/errorParser';
 
 const DEFAULT_HEADERS = { 'Content-Type': 'application/json' };
 const AXIOS_CONFIG_KEYS = new Set([
@@ -40,6 +41,7 @@ const normalizeOptions = (options) => {
     'showSuccessToast' in options ||
     'successMessage' in options ||
     'showErrorToast' in options ||
+    'preventDuplicate' in options ||
     'errorMessage' in options ||
     'onSuccess' in options ||
     'onError' in options
@@ -65,6 +67,7 @@ const usePost = (url, hookOptions = {}) => {
   const [error, setError] = useState(null);
   const [response, setResponse] = useState(null);
   const isMounted = useRef(true);
+  const lastRequestRef = useRef(null);
   const defaultsRef = useRef({
     showSuccessToast: hookOptions.showSuccessToast ?? false,
     successMessage: hookOptions.successMessage,
@@ -75,6 +78,7 @@ const usePost = (url, hookOptions = {}) => {
   });
 
   useEffect(() => {
+    // update defaultsRef when hookOptions changes
     defaultsRef.current = {
       showSuccessToast: hookOptions.showSuccessToast ?? false,
       successMessage: hookOptions.successMessage,
@@ -85,16 +89,11 @@ const usePost = (url, hookOptions = {}) => {
     };
   }, [hookOptions]);
 
-  useEffect(() => {
-    return () => {
-      isMounted.current = false;
-    };
-  }, []);
-
   const mutate = useCallback(
     async (data, options) => {
       const normalized = normalizeOptions(options);
       const config = normalized.config || {};
+      const preventDuplicate = normalized.preventDuplicate ?? false;
 
       const showSuccessToast = normalized.showSuccessToast ?? defaultsRef.current.showSuccessToast;
       const successMessage = normalized.successMessage ?? defaultsRef.current.successMessage;
@@ -108,51 +107,68 @@ const usePost = (url, hookOptions = {}) => {
         setError(null);
       }
 
-      try {
-        const res = await api.post(url, data, {
-          ...config,
-          headers: {
-            ...DEFAULT_HEADERS,
-            ...config.headers,
-          },
-        });
+      if (preventDuplicate && lastRequestRef.current) {
+        return lastRequestRef.current;
+      }
 
-        if (isMounted.current) {
-          setResponse(res.data);
-        }
+      const performRequest = async () => {
+        try {
+          const res = await api.post(url, data, {
+            ...config,
+            headers: {
+              ...DEFAULT_HEADERS,
+              ...config.headers,
+            },
+          });
 
-        if (showSuccessToast) {
-          const message = successMessage ?? res.data?.message;
-          if (message) {
-            toastSuccess(message);
+          if (isMounted.current) {
+            setResponse(res.data);
           }
+
+          if (showSuccessToast) {
+            const message = successMessage ?? res.data?.message;
+            if (message) {
+              toastSuccess(message);
+            }
+          }
+
+          onSuccess?.(res.data);
+          return res.data;
+        } catch (err) {
+          const human = humanizeApiError(err, 'Request failed');
+          const message = errorMessage || human.message;
+
+          if (isMounted.current) {
+            setError(message);
+          }
+
+          if (showErrorToast) {
+            toastError(message);
+          }
+
+          try {
+            err.humanMessage = message;
+            err.humanError = human.details || null;
+            if (!err.message) err.message = message;
+          } catch {
+            /* ignore */
+          }
+
+          onError?.(err, message);
+          throw err;
         }
+      };
 
-        onSuccess?.(res.data);
-        return res.data;
-      } catch (err) {
-        const message =
-          errorMessage ||
-          err.response?.data?.detail ||
-          err.response?.data?.message ||
-          err.response?.data?.error ||
-          err.message ||
-          'Request failed';
+      const requestPromise = performRequest();
+      lastRequestRef.current = requestPromise;
 
-        if (isMounted.current) {
-          setError(message);
-        }
-
-        if (showErrorToast) {
-          toastError(message);
-        }
-
-        onError?.(err, message);
-        throw err;
+      try {
+        return await requestPromise;
       } finally {
         if (isMounted.current) {
           setLoading(false);
         }
+        lastRequestRef.current = null;
       }
     },
     [url]

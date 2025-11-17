@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import api from '../services/api';
+import { humanizeApiError } from '../services/errorParser';
 
 const useDelete = (url) => {
   const [loading, setLoading] = useState(false);
@@ -14,7 +15,8 @@ const useDelete = (url) => {
       setResponse(res.data);
       return res.data;
     } catch (err) {
-      const message = err.response?.data?.message || 'Delete failed';
+      const human = humanizeApiError(err, 'Delete failed');
+      const message = human.message;
       setError(message);
       throw new Error(message);
     } finally {

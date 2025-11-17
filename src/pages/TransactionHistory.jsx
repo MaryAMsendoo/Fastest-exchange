@@ -195,15 +195,15 @@ const getDeliveryFields = (transaction) => {
     case 'bank-transfer':
       return [
         {
-          label: `Receiver ${receivingCurrency} Account Name`,
+          label: `Receiver Account Name`,
           value: details.accountName || details.account_name || 'N/A',
         },
         {
-          label: `Receiver ${receivingCurrency} Account Number`,
+          label: `Receiver Account Number`,
           value: details.accountNumber || details.account_number || 'N/A',
         },
         {
-          label: `Receiver ${receivingCurrency} Bank`,
+          label: `Receiver Bank`,
           value: details.bankName || details.bank || 'N/A',
         },
         {
@@ -214,15 +214,15 @@ const getDeliveryFields = (transaction) => {
     case 'mobile-money':
       return [
         {
-          label: `Receiver ${receivingCurrency} Name`,
+          label: `Receiver Name`,
           value: details.name || 'N/A',
         },
         {
-          label: `Receiver ${receivingCurrency} Number`,
+          label: `Receiver Number`,
           value: details.number || details.phone || 'N/A',
         },
         {
-          label: `Receiver ${receivingCurrency} Network`,
+          label: `Receiver Network`,
           value: networkMap[networkKey] || details.network || 'N/A',
         },
         {

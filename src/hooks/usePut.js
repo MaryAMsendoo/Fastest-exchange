@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import api from '../services/api';
+import { humanizeApiError } from '../services/errorParser';
 
 const usePut = (url) => {
   const [loading, setLoading] = useState(false);
@@ -35,11 +36,8 @@ const usePut = (url) => {
 
       return res.data;
     } catch (err) {
-      // api handles error
-      const errorMessage = err.response?.data?.detail || 
-                          err.response?.data?.message || 
-                          err.message || 
-                          'Request failed';
+      const human = humanizeApiError(err, 'Request failed');
+      const errorMessage = human.message;
 
       if (isMounted.current) {
         setError(errorMessage);

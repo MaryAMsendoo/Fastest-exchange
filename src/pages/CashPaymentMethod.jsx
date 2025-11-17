@@ -1,6 +1,9 @@
 // src/components/CashPaymentMethod.js
 import React, { useState, useEffect } from "react";
 import Receipt from "../Components/molecules/Receipt";
+import { Copy } from 'lucide-react';
+import { getPaymentMethods } from '../services/endPoints';
+import countries from '../Components/Countries';
 import Label from "../Components/atoms/Label";
 import { useNavigate } from "react-router-dom";
 import Button from "../Components/atoms/Button";
@@ -12,6 +15,9 @@ import { useSwap } from "../context/SwapContext";
 export default function CashPaymentMethod() {
   const [showModal, setShowModal] = useState(false);
   const [showTransactionStatus, setShowTransactionStatus] = useState(false);
+  const [cashMethods, setCashMethods] = useState([]);
+  const [selectedCashMethod, setSelectedCashMethod] = useState(null);
+  const [copiedField, setCopiedField] = useState('');
   const [isValidating, setIsValidating] = useState(true);
   const navigate = useNavigate();
   
@@ -28,6 +34,31 @@ export default function CashPaymentMethod() {
     setPaymentMethod('cash');
   }, [setPaymentMethod]);
 
+  // fetch cash locations and select one at random
+  useEffect(() => {
+    let active = true;
+
+    const loadCashMethods = async () => {
+      try {
+        const res = await getPaymentMethods();
+        const methods = res?.data || [];
+        if (!active) return;
+
+        const cash = methods.filter(m => (m?.type || '').toLowerCase() === 'cash' && m?.isActive);
+        if (cash?.length > 0) {
+          setCashMethods(cash);
+          const idx = Math.floor(Math.random() * cash.length);
+          setSelectedCashMethod(cash[idx]);
+        }
+      } catch (err) {
+        console.error('Failed to load cash methods', err);
+      }
+    };
+
+    loadCashMethods();
+    return () => { active = false };
+  }, []);
+
   // Check if user has completed previous steps
   useEffect(() => {
     const checkValidation = () => {
@@ -43,8 +74,9 @@ export default function CashPaymentMethod() {
       await createSwap(pin);
       setShowModal(false);
       setShowTransactionStatus(true);
-    } catch (error) {
-      // Error handled in createSwap
+      } catch (err) {
+        // Error handled in createSwap
+        console.error('createSwap err', err);
     }
   };
 
@@ -52,6 +84,25 @@ export default function CashPaymentMethod() {
     setShowTransactionStatus(false);
     navigate("/dashboard/transactions");
   };
+
+  const shuffleCash = () => {
+    if (!cashMethods?.length) return;
+    const idx = Math.floor(Math.random() * cashMethods.length);
+    setSelectedCashMethod(cashMethods[idx]);
+  };
+
+  const handleCopy = (fieldKey, text) => {
+    navigator.clipboard.writeText(text)
+      .then(() => {
+        setCopiedField(fieldKey);
+        setTimeout(() => setCopiedField(''), 1000);
+      });
+  };
+
+  const countryCode = selectedCashMethod?.countryCode;
+  const countryName = selectedCashMethod?.countryName || countries.find(c => c.code === countryCode)?.name;
+  const localFlag = countries.find(c => c.code === countryCode)?.flag;
+  const flagSrc = localFlag || (countryCode ? `https://flagcdn.com/${countryCode.toLowerCase()}.svg` : null);
 
   // Show loading while validating
   if (isValidating) {
@@ -70,18 +121,55 @@ export default function CashPaymentMethod() {
       <div className='lg:col-span-8 col-span-12 text-[var(--primary-color)] text-[.9rem] mt- mb-9 font-[600] flex gap-y-6 flex-col'>
         <h5>How to make payment using cash</h5>
 
+        {/* Available cash pickup locations */}
+        {cashMethods?.length > 0 && (
+          <div className='flex items-center gap-2 overflow-x-auto pb-3'>
+            {cashMethods.map((c) => {
+              const isActive = selectedCashMethod?.id === c.id;
+              const flag = countries.find(ct => ct.code === c?.countryCode)?.flag || `https://flagcdn.com/${(c?.countryCode || '').toLowerCase()}.svg`;
+
+              return (
+                <button
+                  key={c.id}
+                  type='button'
+                  onClick={() => setSelectedCashMethod(c)}
+                  className={`flex items-center gap-2 px-3 py-1 rounded-md border ${isActive ? 'border-blue-500 bg-blue-50' : 'border-gray-200'} cursor-pointer`}
+                >
+                  {flag && <img src={flag} alt={c.countryName || c.countryCode} className='w-5 h-5 rounded-full' />}
+                  <span className='text-[.85rem] font-[600]'>{c.label || c.countryName || c.countryCode}</span>
+                </button>
+              );
+            })}
+
+            <button type='button' onClick={shuffleCash} className='text-[.85rem] rounded-md border border-gray-200 px-3 py-1 hover:bg-gray-50'>Change location</button>
+          </div>
+        )}
+
         <div>
+          <Label text='Country' />
+          <p className='flex w-[300px] justify-between gap-x-24 items-center mb-2'>
+            <span className='flex items-center gap-3'>
+              {flagSrc && <img src={flagSrc} alt={countryName ?? countryCode} className='w-6 h-6 rounded-full object-cover' />}
+              <span>{countryName || countryCode || 'Uganda'}</span>
+            </span>
+          </p>
           <Label text="Step 1" />
           <p>
-            <span className="text-[var(--secondary-color)]">
-              Contact our agent to arrange cash pickup via:{" "}
-            </span>{" "}
-            hello@fastest.exchange{" "}
+            <span className="text-[var(--secondary-color)]">Contact our agent to arrange cash pickup via: </span>
+            <span className='text-[var(--primary-color)] cursor-pointer flex items-center gap-2'>
+              <span onClick={() => handleCopy('cash-email', selectedCashMethod?.email || 'hello@fastest.exchange')}>{selectedCashMethod?.email || 'hello@fastest.exchange'}</span>
+              <Copy size={16} className='cursor-pointer text-gray-500 hover:text-black' onClick={() => handleCopy('cash-email', selectedCashMethod?.email || 'hello@fastest.exchange')} />
+              {copiedField === 'cash-email' && (<span className='text-gray-700 text-[.6rem] font-[200]'>Copied</span>)}
+            </span>
             <span className="text-[var(--secondary-color)]">
               <br />
               or Call:
-            </span>{" "}
-            +256780433930
+            </span>
+            <span className='text-[var(--primary-color)] cursor-pointer flex items-center gap-2'>
+              <span onClick={() => handleCopy('cash-phone', selectedCashMethod?.phoneNumber || '+256780433930')}>{selectedCashMethod?.phoneNumber || '+256780433930'}</span>
+              <Copy size={16} className='cursor-pointer text-gray-500 hover:text-black' onClick={() => handleCopy('cash-phone', selectedCashMethod?.phoneNumber || '+256780433930')} />
+              {copiedField === 'cash-phone' && (<span className='text-gray-700 text-[.6rem] font-[200]'>Copied</span>)}
+            </span>
           </p>
         </div>
 

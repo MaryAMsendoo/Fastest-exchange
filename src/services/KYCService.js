@@ -33,9 +33,9 @@ export const validateIdNumber = (docType, idNumber, countryCode) => {
       if (countryCode === 'NG' && !/^\d{11}$/.test(cleanIdNumber)) {
         return 'Nigerian NIN must be 11 digits';
       }
-      if (countryCode === 'UG' && !/^\d{14}$/.test(cleanIdNumber)) {
-        return 'Ugandan NIN must be 14 digits';
-      }
+      // if (countryCode === 'UG' && !/^\d{14}$/.test(cleanIdNumber)) {
+      //   return 'Ugandan NIN must be 14 digits';
+      // }
       break;
     case 'PASSPORT':
       if (countryCode === 'NG' && !/^[A-Z]\d{8}$/.test(cleanIdNumber)) {
@@ -77,7 +77,7 @@ export const validateUgandaKYCData = (data) => {
   }
 
   if (!data.document_id?.trim()) {
-    errors.document_id = 'Document ID is required';
+    errors.document_id = 'Card Number is required';
   }
 
   if (!data.date_of_birth) {

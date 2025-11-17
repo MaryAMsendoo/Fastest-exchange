@@ -39,7 +39,7 @@ const formatTwoDecimalString = (value) => roundToTwoDecimals(value).toFixed(2);
 
 export function SwapProvider({ children }) {
   const [conversion, setConversion] = useState({
-    amountSent: 1000,
+    amountSent: 1,
     currencyFrom: 'NGN',
     currencyTo: 'UGX',
     amountReceived: 0,
@@ -62,6 +62,7 @@ export function SwapProvider({ children }) {
   const [rateError, setRateError] = useState(null);
   const [availablePairs, setAvailablePairs] = useState([]);
   const [adminRates, setAdminRates] = useState([]);
+  const adminRatesRef = useRef(adminRates);
   const [transactionHistory, setTransactionHistory] = useState([]);
   const calculationTimeoutRef = useRef(null);
   const lastConversionRequestRef = useRef(null);
@@ -105,7 +106,7 @@ export function SwapProvider({ children }) {
 
   const fetchAdminRates = useCallback(async () => {
     if (adminRatesFetchInFlightRef.current) {
-      return adminRates;
+      return adminRatesRef.current;
     }
 
     try {
@@ -115,6 +116,7 @@ export function SwapProvider({ children }) {
       const normalizedRates = extractRatesArray(ratesPayload);
       const sanitizedRates = Array.isArray(normalizedRates) ? normalizedRates : [];
       setAdminRates(sanitizedRates);
+      adminRatesRef.current = sanitizedRates;
       return sanitizedRates;
     } catch (error) {
       console.error('Error fetching admin exchange rates:', error);
@@ -123,7 +125,7 @@ export function SwapProvider({ children }) {
     } finally {
       adminRatesFetchInFlightRef.current = false;
     }
-  }, [adminRates]);
+  }, []);
 
   const getAdminRateForPair = useCallback(
     (fromCurrency, toCurrency, ratesOverride) => {
@@ -161,9 +163,6 @@ export function SwapProvider({ children }) {
       const normalizedTo = normalizeCurrency(toCurrency);
 
       let availableAdminRates = adminRates;
-      if (!Array.isArray(availableAdminRates) || availableAdminRates.length === 0) {
-        availableAdminRates = await fetchAdminRates();
-      }
 
       let adminRateEntry = getAdminRateForPair(normalizedFrom, normalizedTo, availableAdminRates);
 
@@ -179,9 +178,17 @@ export function SwapProvider({ children }) {
           );
 
           if (Number.isFinite(parsedReverseRate) && parsedReverseRate > 0) {
+            // If reverse pair exists, invert the rate and any low_rate if present
+            const parsedReverseLow = parseFloat(
+              reverseEntry?.low_rate ?? reverseEntry?.lowRate ?? reverseEntry?.low_rate_value ?? 0
+            );
+            const invertedLow = Number.isFinite(parsedReverseLow) && parsedReverseLow > 0 ? 1 / parsedReverseLow : undefined;
+
             adminRateEntry = {
               ...reverseEntry,
               rate: 1 / parsedReverseRate,
+              low_rate: invertedLow,
+              minimum_amount: reverseEntry?.minimum_amount ?? reverseEntry?.minimumAmount ?? reverseEntry?.min_amount ?? undefined
             };
           }
         }
@@ -196,13 +203,29 @@ export function SwapProvider({ children }) {
           0
         );
 
+        const parsedLowRate = parseFloat(
+          adminRateEntry?.low_rate ?? adminRateEntry?.lowRate ?? adminRateEntry?.low_rate_value ?? 0
+        );
+
+        const rawMinimum = adminRateEntry?.minimum_amount ?? adminRateEntry?.minimumAmount ?? adminRateEntry?.min_amount ?? 0;
+        const minimumAmount = Number(parseFloat(rawMinimum) || 0);
+
         if (Number.isFinite(parsedAdminRate) && parsedAdminRate > 0) {
           const rawFees = parseFloat(adminRateEntry?.fees ?? adminRateEntry?.fee ?? 0);
           const fees = Number.isFinite(rawFees) && rawFees > 0 ? rawFees : 0;
-          const receivedAmount = amount * parsedAdminRate;
+
+          // If low rate exists and amount is below minimum, use low rate
+          let chosenRate = parsedAdminRate;
+          if (Number.isFinite(parsedLowRate) && parsedLowRate > 0 && minimumAmount > 0 && amount < minimumAmount) {
+            chosenRate = parsedLowRate;
+          }
+
+          const receivedAmount = amount * chosenRate;
 
           return {
-            rate: parsedAdminRate,
+            rate: chosenRate,
+            low_rate: Number.isFinite(parsedLowRate) && parsedLowRate > 0 ? parsedLowRate : null,
+            minimum_amount: minimumAmount || null,
             receivedAmount,
             fees,
             rateId: adminRateEntry?.id ?? adminRateEntry?.uuid ?? `admin_${normalizedFrom}_${normalizedTo}`,
@@ -212,113 +235,69 @@ export function SwapProvider({ children }) {
         }
       }
 
-      const params = {
-        from_currency: fromCurrency,
-        to_currency: toCurrency,
-        amount: amount
-      };
+      // If no admin rate found, try the public convert/current rate API
+      try {
+        // backend expects from_currency / to_currency parameter names
+        const resp = await exchangeRateService.convertCurrency({ from_currency: normalizedFrom, to_currency: normalizedTo, amount });
+        const payload = resp?.data ?? resp;
 
-      const response = await exchangeRateService.convertCurrency(params);
-      const rateData = response.data;
+        const parsedApiRate = parseFloat(
+          payload?.rate ??
+          payload?.exchange_rate ??
+          payload?.mid_rate ??
+          payload?.data?.rate ??
+          payload?.data?.exchange_rate ??
+          payload?.result?.rate ??
+          0
+        );
 
-      if (!response.data) {
-        throw new Error('No data received from convert endpoint');
-      }
+        const apiReceivedAmount =
+          payload?.received_amount ??
+          payload?.converted_amount ??
+          payload?.data?.received_amount ??
+          (Number.isFinite(parsedApiRate) ? amount * parsedApiRate : null);
 
-      // Parse the rate from response
-      let rate = 0;
-      let receivedAmount = 0;
-      let fees = 0;
+        const apiFees = parseFloat(payload?.fees ?? payload?.fee ?? payload?.data?.fees ?? 0) || 0;
 
-      if (rateData.rate) {
-        rate = parseFloat(rateData.rate);
-      } else if (rateData.exchange_rate) {
-        rate = parseFloat(rateData.exchange_rate);
-      } else if (rateData.converted_amount && amount > 0) {
-        receivedAmount = parseFloat(rateData.converted_amount);
-        rate = receivedAmount / amount;
-      }
-
-      // Get fees if available
-      if (rateData.fees) {
-        fees = parseFloat(rateData.fees);
-      } else if (rateData.total_fees) {
-        fees = parseFloat(rateData.total_fees);
-      }
-
-      // Fallback to getCurrentRate endpoint
-      if (rate === 0) {
-        const currentRateResponse = await exchangeRateService.getCurrentRate({
-          from_currency: fromCurrency,
-          to_currency: toCurrency
-        });
-
-        if (currentRateResponse.data && currentRateResponse.data.rate) {
-          rate = parseFloat(currentRateResponse.data.rate);
-          if (currentRateResponse.data.fees) {
-            fees = parseFloat(currentRateResponse.data.fees);
-          }
+        if (Number.isFinite(parsedApiRate) && parsedApiRate > 0) {
+          return {
+            rate: parsedApiRate,
+            receivedAmount: apiReceivedAmount ?? amount * parsedApiRate,
+            fees: apiFees,
+            rateId: payload?.id ?? payload?.rate_id ?? `api_${normalizedFrom}_${normalizedTo}`,
+            expiresAt: payload?.expires_at ?? payload?.expiresAt ?? null,
+            provider: payload?.provider ?? 'api'
+          };
         }
+      } catch (err) {
+        // Non-fatal: fall through to fallback behaviour
+        console.warn('Public convert API failed', err);
       }
 
-      // Final fallback - use mock rates
-      if (rate === 0) {
-        const mockRates = {
-          'USD-UGX': 3800,
-          'USD-NGN': 1500,
-          'USD-XAF': 600,
-          'UGX-USD': 0.00026,
-          'NGN-USD': 0.00067,
-          'XAF-USD': 0.001667,
-          'UGX-NGN': 0.40,
-          'NGN-UGX': 2.50,
-          'UGX-XAF': 0.158,
-          'XAF-UGX': 6.329,
-          'NGN-XAF': 0.40,
-          'XAF-NGN': 2.50,
-        };
-
-        const pair = `${fromCurrency}-${toCurrency}`;
-        rate = mockRates[pair] || 1;
-        fees = amount * 0.01;
-      }
+      // Final fallback - no hardcoded mock rates
+      const rate = 1;
+      const fees = amount * 0.01;
 
       return {
-        rate: rate,
-        receivedAmount: receivedAmount || amount * rate,
-        fees: fees,
-        rateId: rateData.rate_id || `rate_${Date.now()}`,
-        expiresAt: rateData.expires_at || new Date(Date.now() + 5 * 60000).toISOString(),
-        provider: rateData.provider || 'system'
+        rate,
+        receivedAmount: amount * rate,
+        fees,
+        rateId: `fallback_${Date.now()}`,
+        expiresAt: new Date(Date.now() + 5 * 60000).toISOString(),
+        provider: 'fallback'
       };
 
     } catch (error) {
       console.error('Error fetching exchange rate:', error);
 
-      // Use fallback rates if API fails
-      const fallbackRates = {
-        'USD-UGX': 3800,
-        'USD-NGN': 1500,
-        'USD-XAF': 600,
-        'UGX-USD': 0.00026,
-        'NGN-USD': 0.00067,
-        'XAF-USD': 0.001667,
-        'UGX-NGN': 0.40,
-        'NGN-UGX': 2.50,
-        'UGX-XAF': 0.158,
-        'XAF-UGX': 6.329,
-        'NGN-XAF': 0.40,
-        'XAF-NGN': 2.50,
-      };
-
-      const pair = `${fromCurrency}-${toCurrency}`;
-      const rate = fallbackRates[pair] || 1;
+      // Use simple fallback if API or admin rates fail
+      const rate = 1;
       const fees = amount * 0.01;
 
       return {
-        rate: rate,
+        rate,
         receivedAmount: amount * rate,
-        fees: fees,
+        fees,
         rateId: `fallback_${Date.now()}`,
         expiresAt: new Date(Date.now() + 2 * 60000).toISOString(),
         provider: 'fallback'
@@ -326,7 +305,7 @@ export function SwapProvider({ children }) {
     } finally {
       setLoading(false);
     }
-  }, [adminRates, fetchAdminRates, getAdminRateForPair]);
+  }, [adminRates, getAdminRateForPair]);
 
   // Check if a currency pair is available
   const isPairAvailable = useCallback((fromCurrency, toCurrency) => {
@@ -402,6 +381,8 @@ export function SwapProvider({ children }) {
         currencyTo: toCurrency,
         amountReceived: finalReceivedAmount,
         rate: rateData.rate,
+        low_rate: rateData.low_rate ?? null,
+        minimum_amount: rateData.minimum_amount ?? null,
         fees: normalizedFees,
         totalAmount: normalizedTotalAmount,
         rateId: rateData.rateId,
@@ -491,6 +472,15 @@ export function SwapProvider({ children }) {
       cancelPendingCalculation();
     };
   }, [cancelPendingCalculation]);
+
+  // Fetch admin rates every 20 seconds
+  useEffect(() => {
+    const interval = setInterval(() => {
+      fetchAdminRates();
+    }, 200000); // 20 seconds
+
+    return () => clearInterval(interval);
+  }, [fetchAdminRates]);
 
   // Refresh rate for current pair
   const refreshRate = useCallback(async () => {

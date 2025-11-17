@@ -1,25 +1,25 @@
 // src/components/TransferDetailsCard.js
-import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
-import Button from '../atoms/Button';
-import ArrowUp from '../atoms/ArrowUp';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
+import Button from "../atoms/Button";
+import ArrowUp from "../atoms/ArrowUp";
 import swapSymbol from "../../assets/svg/swap.svg";
-import { useSwap } from '../../context/SwapContext';
-import { currencyIcons } from '../../utils/currencyIcons';
+import { useSwap } from "../../context/SwapContext";
+import { currencyIcons } from "../../utils/currencyIcons";
 
 const CURRENCY_NAMES = {
-  USD: 'United States Dollar',
-  UGX: 'Ugandan Shilling',
-  NGN: 'Nigerian Naira',
-  XAF: 'Central African CFA Franc',
-  BTC: 'Bitcoin',
+  USD: "United States Dollar",
+  UGX: "Ugandan Shilling",
+  NGN: "Nigerian Naira",
+  XAF: "Central African CFA Franc",
+  BTC: "Bitcoin",
 };
 
 const getCurrencyMeta = (code) => {
   if (!code) {
     return {
-      code: '',
-      name: 'Unknown Currency',
+      code: "",
+      name: "Unknown Currency",
       icon: null,
     };
   }
@@ -41,16 +41,25 @@ function CurrencySelector({
   disabled = false,
   excludeCurrency = null,
   options = [],
-  placement = 'bottom',
+  placement = "bottom",
   isOpen = false,
-  onToggle = () => {}
+  onToggle = () => {},
 }) {
   const currentMeta = getCurrencyMeta(currency);
 
   const availableCurrencies = useMemo(() => {
-    const normalizedExclude = excludeCurrency?.toString?.().trim().toUpperCase();
-    const sourceCodes = options.length > 0 ? options : ['USD', 'UGX', 'NGN'];
-    const uniqueCodes = Array.from(new Set(sourceCodes.map((item) => item?.toString?.().trim().toUpperCase()).filter(Boolean)));
+    const normalizedExclude = excludeCurrency
+      ?.toString?.()
+      .trim()
+      .toUpperCase();
+    const sourceCodes = options.length > 0 ? options : ["USD", "UGX", "NGN"];
+    const uniqueCodes = Array.from(
+      new Set(
+        sourceCodes
+          .map((item) => item?.toString?.().trim().toUpperCase())
+          .filter(Boolean)
+      )
+    );
     return uniqueCodes
       .filter((code) => code !== normalizedExclude)
       .map((code) => getCurrencyMeta(code));
@@ -70,7 +79,7 @@ function CurrencySelector({
 
     return (
       <div className="w-6 h-6 rounded-full bg-gray-200 flex items-center justify-center text-xs font-semibold text-gray-600">
-        {meta.code.slice(0, 1) || '?'}
+        {meta.code.slice(0, 1) || "?"}
       </div>
     );
   };
@@ -82,11 +91,11 @@ function CurrencySelector({
 
   if (disabled) {
     return (
-      <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-full px-6 p4-2">
-        <span className="text-lg">
-          {renderCurrencyIcon(currentMeta)}
+      <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-full px-6 py-2">
+        <span className="text-lg">{renderCurrencyIcon(currentMeta)}</span>
+        <span className="text-[1rem] font-medium text-gray-700">
+          {currentMeta.code || currency}
         </span>
-        <span className="text-[1rem] font-medium text-gray-700">{currentMeta.code || currency}</span>
       </div>
     );
   }
@@ -100,29 +109,36 @@ function CurrencySelector({
         aria-haspopup="listbox"
         aria-expanded={isOpen}
       >
-        <span className="text-lg">
-          {renderCurrencyIcon(currentMeta)}
-        </span>
-        <span className=''>{currentMeta.code || currency}</span>
+        <span className="text-lg">{renderCurrencyIcon(currentMeta)}</span>
+        <span className="">{currentMeta.code || currency}</span>
         <svg
-          className={`w-4 h-4 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+          className={`w-4 h-4 transition-transform ${
+            isOpen ? "rotate-180" : ""
+          }`}
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
         >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M19 9l-7 7-7-7"
+          />
         </svg>
       </button>
 
       {isOpen && (
         <div
           className={`currency-selector-menu absolute right-0 w-64 max-h-64 overflow-y-auto bg-white border border-gray-200 rounded-md shadow-lg z-10 ${
-            placement === 'top' ? 'bottom-full mb-2 origin-bottom-right' : 'top-full mt-2 origin-top-right'
+            placement === "top"
+              ? "bottom-full mb-2 origin-bottom-right"
+              : "top-full mt-2 origin-top-right"
           }`}
           role="listbox"
           tabIndex={-1}
           onKeyDown={(event) => {
-            if (event.key === 'Escape') {
+            if (event.key === "Escape") {
               event.stopPropagation();
               onToggle(false);
             }
@@ -136,9 +152,7 @@ function CurrencySelector({
               className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 focus:bg-gray-100 focus:outline-none first:rounded-t-md last:rounded-b-md"
               role="option"
             >
-              <span className="text-lg">
-                {renderCurrencyIcon(meta)}
-              </span>
+              <span className="text-lg">{renderCurrencyIcon(meta)}</span>
               <span className="font-medium">{meta.code}</span>
             </button>
           ))}
@@ -149,8 +163,8 @@ function CurrencySelector({
 }
 
 export default function TransferDetailsCard({
-  onContinue = () => { },
-  className = ''
+  onContinue = () => {},
+  className = "",
 }) {
   const {
     conversion,
@@ -162,7 +176,7 @@ export default function TransferDetailsCard({
     initialize,
     updateConversion,
     adminRates,
-    availablePairs
+    availablePairs,
   } = useSwap();
 
   const navigate = useNavigate();
@@ -171,18 +185,22 @@ export default function TransferDetailsCard({
   const sendAmount = conversion.amountSent;
   const sendCurrency = conversion.currencyFrom;
   const receiveCurrency = conversion.currencyTo;
-  const [inputValue, setInputValue] = useState('');
+  const [inputValue, setInputValue] = useState("");
   const [openDropdown, setOpenDropdown] = useState(null);
+  const [initError, setInitError] = useState(null);
   const initialQuoteRequested = useRef(false);
   const amountInputRef = useRef(null);
   const dropdownContainerRef = useRef(null);
+  
+  // FIX: Initialize ref with all required properties
   const lastSyncedValuesRef = useRef({
     amount: sendAmount,
-    to: receiveCurrency
+    from: sendCurrency,
+    to: receiveCurrency,
   });
 
   const currencyOptions = useMemo(() => {
-    const codes = new Set(['USD', 'UGX', 'NGN']);
+    const codes = new Set(["USD", "UGX", "NGN"]);
 
     const addCode = (value) => {
       if (!value) return;
@@ -208,17 +226,18 @@ export default function TransferDetailsCard({
     return Array.from(codes).sort();
   }, [adminRates, availablePairs, sendCurrency, receiveCurrency]);
 
-  const normalizeAmount = (value) => {
-    if (value === null || value === undefined || value === '') {
+
+  const normalizeAmount = useCallback((value) => {
+    if (value === null || value === undefined || value === "") {
       return 0;
     }
 
-    if (typeof value === 'number' && Number.isFinite(value)) {
+    if (typeof value === "number" && Number.isFinite(value)) {
       return Math.round(value * 100) / 100;
     }
 
-    const cleanedValue = value.toString().replace(/,/g, '').trim();
-    if (cleanedValue === '') {
+    const cleanedValue = value.toString().replace(/,/g, "").trim();
+    if (cleanedValue === "") {
       return 0;
     }
 
@@ -228,7 +247,18 @@ export default function TransferDetailsCard({
     }
 
     return Math.round(parsed * 100) / 100;
-  };
+  }, []);
+
+  const formatInputValue = useCallback((value) => {
+    if (value === null || value === undefined || value === "") {
+      return "";
+    }
+
+    const normalized = normalizeAmount(value);
+    const [integerPart, decimalPart] = normalized.toFixed(2).split(".");
+    const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return `${formattedInteger}.${decimalPart}`;
+  }, [normalizeAmount]);
 
   const handleDropdownToggle = (dropdownId, shouldOpen) => {
     setOpenDropdown((current) => {
@@ -241,30 +271,45 @@ export default function TransferDetailsCard({
 
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (dropdownContainerRef.current && !dropdownContainerRef.current.contains(event.target)) {
+      if (
+        dropdownContainerRef.current &&
+        !dropdownContainerRef.current.contains(event.target)
+      ) {
         setOpenDropdown(null);
       }
     };
 
-    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
 
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener("mousedown", handleClickOutside);
     };
   }, []);
 
-  // Initialize on component mount
+  // FIX: Add cleanup for debounced calls
+  useEffect(() => {
+    return () => {
+      if (calculateConversionDebounced?.cancel) {
+        calculateConversionDebounced.cancel();
+      }
+    };
+  }, [calculateConversionDebounced]);
+
+  // FIX: Show initialization errors to users
   useEffect(() => {
     const init = async () => {
       try {
+        setInitError(null);
         await initialize();
       } catch (error) {
-        console.error('Initialization error:', error);
+        console.error("Initialization error:", error);
+        setInitError("Failed to initialize. Please refresh the page.");
       }
     };
     init();
   }, [initialize]);
 
+  // FIX: Simplified initial quote with empty dependency array since it should only run once
   useEffect(() => {
     if (initialQuoteRequested.current) return;
     initialQuoteRequested.current = true;
@@ -272,22 +317,26 @@ export default function TransferDetailsCard({
     const defaultAmount = sendAmount && sendAmount > 0 ? sendAmount : 1;
     const normalizedDefault = normalizeAmount(defaultAmount);
     setInputValue(formatInputValue(normalizedDefault));
-    calculateConversionDebounced(normalizedDefault, sendCurrency, receiveCurrency, { immediate: true, force: true });
-  }, [sendAmount, sendCurrency, receiveCurrency, calculateConversionDebounced]);
+    calculateConversionDebounced(
+      normalizedDefault,
+      sendCurrency,
+      receiveCurrency,
+      { immediate: true, force: true }
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Empty array - intentionally runs once on mount
 
   // Sync input value with context amount
   useEffect(() => {
     if (sendAmount > 0) {
       const isFocused = amountInputRef.current === document.activeElement;
       setInputValue(
-        isFocused
-          ? sendAmount.toString()
-          : formatInputValue(sendAmount)
+        isFocused ? sendAmount.toString() : formatInputValue(sendAmount)
       );
     } else {
-      setInputValue('');
+      setInputValue("");
     }
-  }, [sendAmount]);
+  }, [sendAmount, formatInputValue]);
 
   // Clear error when currencies change
   useEffect(() => {
@@ -298,15 +347,14 @@ export default function TransferDetailsCard({
   useEffect(() => {
     const previous = lastSyncedValuesRef.current;
     const currenciesChanged =
-      previous.from !== sendCurrency ||
-      previous.to !== receiveCurrency;
+      previous.from !== sendCurrency || previous.to !== receiveCurrency;
     const normalizedSendAmount = normalizeAmount(sendAmount);
     const amountChanged = previous.amount !== normalizedSendAmount;
 
     lastSyncedValuesRef.current = {
       amount: normalizedSendAmount,
       from: sendCurrency,
-      to: receiveCurrency
+      to: receiveCurrency,
     };
 
     if (sendAmount <= 0) {
@@ -314,31 +362,42 @@ export default function TransferDetailsCard({
     }
 
     if (currenciesChanged) {
-      calculateConversionDebounced(normalizedSendAmount, sendCurrency, receiveCurrency, { immediate: true, force: true });
+      calculateConversionDebounced(
+        normalizedSendAmount,
+        sendCurrency,
+        receiveCurrency,
+        { immediate: true, force: true }
+      );
       return;
     }
 
     const isInputFocused = amountInputRef.current === document.activeElement;
     if (amountChanged && !isInputFocused) {
-      calculateConversionDebounced(normalizedSendAmount, sendCurrency, receiveCurrency, { delay: 600, skipIfSame: true });
+      calculateConversionDebounced(
+        normalizedSendAmount,
+        sendCurrency,
+        receiveCurrency,
+        { delay: 600, skipIfSame: true }
+      );
     }
-  }, [sendAmount, sendCurrency, receiveCurrency, calculateConversionDebounced]);
+  }, [sendAmount, sendCurrency, receiveCurrency, calculateConversionDebounced, normalizeAmount]);
 
   // Handle currency swap
   const handleSwapCurrencies = () => {
     clearError();
 
     const typedAmount = parseInputValue(inputValue);
-    const nextSendAmount = conversion.amountReceived && conversion.amountReceived > 0
-      ? conversion.amountReceived
-      : (typedAmount || sendAmount || 0);
+    const nextSendAmount =
+      conversion.amountReceived && conversion.amountReceived > 0
+        ? conversion.amountReceived
+        : typedAmount || sendAmount || 0;
 
     const sanitizedAmount = normalizeAmount(nextSendAmount);
 
     if (sanitizedAmount > 0) {
       setInputValue(formatInputValue(sanitizedAmount));
     } else {
-      setInputValue('');
+      setInputValue("");
     }
 
     updateConversion({
@@ -348,7 +407,7 @@ export default function TransferDetailsCard({
       fees: 0,
       rate: 0,
       currencyFrom: receiveCurrency,
-      currencyTo: sendCurrency
+      currencyTo: sendCurrency,
     });
 
     calculateConversionDebounced(
@@ -367,17 +426,24 @@ export default function TransferDetailsCard({
 
     let nextReceiveCurrency = receiveCurrency;
     if (receiveCurrency === newCurrency) {
-      const availableOptions = Object.keys(countries).filter(code => code !== newCurrency);
+      const availableOptions = currencyOptions.filter(
+        (code) => code !== newCurrency
+      );
       nextReceiveCurrency = availableOptions[0] || receiveCurrency;
     }
 
     updateConversion({
       currencyFrom: newCurrency,
       currencyTo: nextReceiveCurrency,
-      amountSent: normalizedAmount
+      amountSent: normalizedAmount,
     });
 
-    calculateConversionDebounced(normalizedAmount, newCurrency, nextReceiveCurrency, { immediate: true, force: true });
+    calculateConversionDebounced(
+      normalizedAmount,
+      newCurrency,
+      nextReceiveCurrency,
+      { immediate: true, force: true }
+    );
   };
 
   const handleReceiveCurrencyChange = (newCurrency) => {
@@ -387,49 +453,47 @@ export default function TransferDetailsCard({
 
     let nextSendCurrency = sendCurrency;
     if (sendCurrency === newCurrency) {
-      const availableOptions = Object.keys(countries).filter(code => code !== newCurrency);
+      const availableOptions = currencyOptions.filter(
+        (code) => code !== newCurrency
+      );
       nextSendCurrency = availableOptions[0] || sendCurrency;
     }
 
     updateConversion({
       currencyFrom: nextSendCurrency,
       currencyTo: newCurrency,
-      amountSent: normalizedAmount
+      amountSent: normalizedAmount,
     });
 
-    calculateConversionDebounced(normalizedAmount, nextSendCurrency, newCurrency, { immediate: true, force: true });
-  };
-
-  const formatInputValue = (value) => {
-    if (value === null || value === undefined || value === '') {
-      return '';
-    }
-
-    const normalized = normalizeAmount(value);
-    const [integerPart, decimalPart] = normalized.toFixed(2).split('.');
-    const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    return `${formattedInteger}.${decimalPart}`;
+    calculateConversionDebounced(
+      normalizedAmount,
+      nextSendCurrency,
+      newCurrency,
+      { immediate: true, force: true }
+    );
   };
 
   const parseInputValue = (value) => {
-    if (!value || value === '') return 0;
+    if (!value || value === "") return 0;
 
-    const numberValue = value.replace(/,/g, '');
+    const numberValue = value.replace(/,/g, "");
     return parseFloat(numberValue) || 0;
   };
 
-  // Validate input to accept only numbers and decimal point
+  // FIX: Improved input validation
   const validateNumberInput = (value) => {
-    if (value === '') return true;
-
-    const numberRegex = /^(\d+)?([.]?\d{0,2})?$/;
+    if (value === "") return true;
+    if (value === ".") return true; // Allow typing decimal point
+    
+    // Allow valid number patterns: digits with optional decimal and up to 2 decimal places
+    const numberRegex = /^\d*\.?\d{0,2}$/;
     return numberRegex.test(value);
   };
 
   // Handle amount change with validation
   const handleAmountChange = (event) => {
     const { value: rawValue } = event.target;
-    const sanitizedValue = rawValue.replace(/,/g, '');
+    const sanitizedValue = rawValue.replace(/,/g, "");
 
     if (!validateNumberInput(sanitizedValue)) {
       return;
@@ -444,10 +508,15 @@ export default function TransferDetailsCard({
       updateConversion({
         amountSent: normalizedAmount,
         currencyFrom: sendCurrency,
-        currencyTo: receiveCurrency
+        currencyTo: receiveCurrency,
       });
 
-      calculateConversionDebounced(normalizedAmount, sendCurrency, receiveCurrency, { delay: 600, skipIfSame: true });
+      calculateConversionDebounced(
+        normalizedAmount,
+        sendCurrency,
+        receiveCurrency,
+        { delay: 600, skipIfSame: true }
+      );
     } else {
       clearError();
       updateConversion({
@@ -455,22 +524,25 @@ export default function TransferDetailsCard({
         amountReceived: 0,
         rate: 0,
         fees: 0,
-        totalAmount: 0
+        totalAmount: 0,
       });
-      calculateConversionDebounced(0, sendCurrency, receiveCurrency, { delay: 0, force: true });
+      calculateConversionDebounced(0, sendCurrency, receiveCurrency, {
+        delay: 0,
+        force: true,
+      });
     }
   };
 
   // Handle final input formatting
   const handleInputBlur = () => {
-    if (inputValue && inputValue !== '') {
+    if (inputValue && inputValue !== "") {
       const formattedValue = formatInputValue(inputValue);
       setInputValue(formattedValue);
     }
   };
 
   const handleInputFocus = () => {
-    if (!inputValue || inputValue === '') return;
+    if (!inputValue || inputValue === "") return;
 
     const rawValue = parseInputValue(inputValue);
     if (rawValue > 0) {
@@ -479,26 +551,41 @@ export default function TransferDetailsCard({
   };
 
   // Format amount with proper currency formatting
-  const formatAmount = (value) => {
+  const formatAmount = useCallback((value) => {
     const normalized = normalizeAmount(value);
-    if (normalized <= 0) return '0.00';
-    return new Intl.NumberFormat('en-US', {
+    if (normalized <= 0) return "0.00";
+    return new Intl.NumberFormat("en-US", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(normalized);
-  };
+  }, [normalizeAmount]);
 
-  const formatRate = (rate) => {
-    if (!rate || rate <= 0) return '0.00';
-    return new Intl.NumberFormat('en-US', {
+  const formatRate = useCallback((rate) => {
+    if (!rate || rate <= 0) return "0.00";
+    return new Intl.NumberFormat("en-US", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 6,
     }).format(rate);
-  };
+  }, []);
+
+  const rateDisplay = useMemo(() => {
+    if (!conversion || !conversion.rate || conversion.rate <= 0) return '';
+    const fmtRate = formatRate(conversion.rate);
+    let text = `Rate: 1 ${sendCurrency} = ${fmtRate} ${receiveCurrency}`;
+    if (conversion.low_rate) {
+      const fmtMin = formatAmount(conversion.minimum_amount ?? 0);
+      const fmtLow = formatRate(conversion.low_rate);
+      const currencyFromCode = conversion.currencyFrom || sendCurrency;
+      text += ` / (Below ${fmtMin} ${currencyFromCode} @ ${fmtLow})`;
+    }
+    return text;
+  }, [conversion, sendCurrency, receiveCurrency, formatRate, formatAmount]);
 
   const handleContinue = () => {
     if (conversion.amountReceived > 0 && conversion.rate > 0) {
-      const normalizedSent = normalizeAmount(parseInputValue(inputValue) || sendAmount || 0);
+      const normalizedSent = normalizeAmount(
+        parseInputValue(inputValue) || sendAmount || 0
+      );
       const normalizedReceived = normalizeAmount(conversion.amountReceived);
       const normalizedTotal = normalizeAmount(conversion.totalAmount);
       const normalizedFees = normalizeAmount(conversion.fees);
@@ -507,24 +594,39 @@ export default function TransferDetailsCard({
         amountSent: normalizedSent,
         amountReceived: normalizedReceived,
         totalAmount: normalizedTotal,
-        fees: normalizedFees
+        fees: normalizedFees,
       });
 
-      navigate('/dashboard/swap/delivery-method');
+      navigate("/dashboard/swap/delivery-method");
       onContinue();
     }
   };
 
   // Check if continue button should be enabled
   const isContinueEnabled =
-    conversion.amountReceived > 0 &&
-    conversion.rate > 0;
+    conversion.amountReceived > 0 && conversion.rate > 0;
 
   return (
     <div
       ref={dropdownContainerRef}
       className={`bg-white overflow-x-hidden rounded-lg py-6 md:mr-20 max-w-full mx-auto ${className}`}
     >
+      {/* FIX: Show initialization errors */}
+      {initError && (
+        <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
+          <div className="flex justify-between items-center">
+            <span className="flex-1">{initError}</span>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="ml-2 px-3 py-1 bg-red-600 text-white text-sm rounded hover:bg-red-700 whitespace-nowrap"
+            >
+              Refresh
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Error Display */}
       {rateError && (
         <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
@@ -536,15 +638,17 @@ export default function TransferDetailsCard({
               className="ml-2 px-3 py-1 bg-red-600 text-white text-sm rounded hover:bg-red-700 whitespace-nowrap"
               disabled={loading}
             >
-              {loading ? 'Retrying...' : 'Retry'}
+              {loading ? "Retrying..." : "Retry"}
             </button>
           </div>
         </div>
       )}
 
       {/* You are Sending */}
-<div className="bg-gray-100 rounded-lg p-4 mb-6 w-[300px] max-[370px]:w-[308px] min-[371px]:w-full">
-        <div className="text-[1rem] font-[600] text-gray-600 mb-3">You are Sending</div>
+      <div className="bg-gray-100 rounded-lg p-4 mb-6 w-[300px] max-[370px]:w-[308px] min-[371px]:w-full">
+        <div className="text-[1rem] font-[600] text-gray-600 mb-3">
+          You are Sending
+        </div>
         <div className="flex items-center gap-2 mb-4 flex-wrap">
           <input
             type="text"
@@ -552,7 +656,7 @@ export default function TransferDetailsCard({
             value={inputValue}
             onChange={handleAmountChange}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') {
+              if (e.key === "Enter") {
                 e.preventDefault();
               }
             }}
@@ -568,12 +672,14 @@ export default function TransferDetailsCard({
             excludeCurrency={receiveCurrency}
             options={currencyOptions}
             placement="bottom"
-            isOpen={openDropdown === 'send'}
-            onToggle={(nextState) => handleDropdownToggle('send', nextState)}
+            isOpen={openDropdown === "send"}
+            onToggle={(nextState) => handleDropdownToggle("send", nextState)}
           />
         </div>
-        {sendAmount <= 0 && inputValue !== '' && (
-          <p className="text-red-500 text-sm mt-1">Please enter an amount greater than 0</p>
+        {sendAmount <= 0 && inputValue !== "" && (
+          <p className="text-red-500 text-sm mt-1">
+            Please enter an amount greater than 0
+          </p>
         )}
       </div>
 
@@ -586,26 +692,24 @@ export default function TransferDetailsCard({
             className="w-20 h-20 flex items-center justify-center hover:rounded-full cursor-pointer hover:bg-gray-100 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
             title="Swap currencies"
           >
-            <img src={swapSymbol} alt="swap" className="w-10 h-32" />
+            <img src={swapSymbol} alt="swap" className="w-30 h-30" />
           </button>
           <div className="text-sm text-gray-600">
-            {/* {loading ? (
+            {/* FIX: Enable loading state for better UX */}
+            {loading ? (
               <div className="flex items-center gap-2">
                 <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
                 Loading rates...
               </div>
-            ) : */}
-             {conversion.rate > 0 ? ( 
+            ) : conversion.rate > 0 ? (
               <>
-                <div className="font-[600]"><span className='font-medium'>Rate: 1 </span>{sendCurrency} = {formatRate(conversion.rate)} {receiveCurrency}</div>
-                {conversion.fees > 0 && (
+                <div className="font-[600]">{rateDisplay}</div>
+                {/* {conversion.fees > 0 && (
                   <div className="text-xl text-gray-400 mt-1">
-                    Fees: <span className='font-[700]'>{formatAmount(conversion.fees)} {sendCurrency}</span>
-                  </div>
-                )}
-                {/* {conversion.provider && conversion.provider !== 'system' && (
-                  <div className="text-xs text-gray-400 mt-1">
-                    Rate provided by {conversion.provider}
+                    Fees:{" "}
+                    <span className="font-[700]">
+                      {formatAmount(conversion.fees)} {sendCurrency}
+                    </span>
                   </div>
                 )} */}
               </>
@@ -617,13 +721,13 @@ export default function TransferDetailsCard({
       </div>
 
       {/* Beneficiary will Receive */}
-<div className="bg-gray-100 rounded-lg p-4 mb-6 w-[300px] max-[370px]:w-[308px] min-[371px]:w-full">
-        <div className="text-[1rem] font-[600] text-gray-600 mb-2">Beneficiary will Receive</div>
+      <div className="bg-gray-100 rounded-lg p-4 mb-6 w-[300px] max-[370px]:w-[308px] min-[371px]:w-full">
+        <div className="text-[1rem] font-[600] text-gray-600 mb-2">
+          Beneficiary will Receive
+        </div>
         <div className="flex items-center justify-between">
           <div className="text-2xl font-[500] text-gray-900">
-
             {formatAmount(conversion.amountReceived)}
-
           </div>
           <CurrencySelector
             currency={receiveCurrency}
@@ -631,14 +735,13 @@ export default function TransferDetailsCard({
             excludeCurrency={sendCurrency}
             options={currencyOptions}
             placement="top"
-            isOpen={openDropdown === 'receive'}
-            onToggle={(nextState) => handleDropdownToggle('receive', nextState)}
+            isOpen={openDropdown === "receive"}
+            onToggle={(nextState) => handleDropdownToggle("receive", nextState)}
           />
         </div>
-
       </div>
 
-      <div className='md:w-[300px] w-[200px]'>
+      <div className="md:w-[300px] w-[200px]">
         <Button
           onClick={handleContinue}
           label="Continue"

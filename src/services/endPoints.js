@@ -58,6 +58,9 @@ export const signUp = (email) => {
   return api.post("/auth/signup/", { email });
 };
 
+// PAYMENT METHODS
+export const getPaymentMethods = (params = {}) => api.get('/api/payment-methods/', { params });
+
 export const resendMail = (email) => {
   return api.post("/auth/resend-mail/", { email });
 };
