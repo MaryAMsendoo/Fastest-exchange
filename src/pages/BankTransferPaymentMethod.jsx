@@ -38,9 +38,9 @@ export default function BankTransferPaymentMethod() {
   const fileInputRef = useRef(null);
 
   // Setting payment method when component mounts
-  useEffect(() => {
-    setPaymentMethod('bank-transfer');
-  }, [setPaymentMethod]);
+  // useEffect(() => {
+  //   setPaymentMethod('bank-transfer');
+  // }, [setPaymentMethod]);
 
   // fetch and select a random bank transfer method for display
   useEffect(() => {

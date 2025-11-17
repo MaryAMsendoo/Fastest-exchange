@@ -37,9 +37,9 @@ export default function MobileMoneyPaymentMethod() {
   const fileInputRef = useRef(null);
 
   // Set payment method when component mounts
-  useEffect(() => {
-    setPaymentMethod('mobile-money');
-  }, [setPaymentMethod]);
+  // useEffect(() => {
+  //   setPaymentMethod('mobile-money');
+  // }, [setPaymentMethod]);
 
   // fetch mobile money payment methods and pick a random one
   useEffect(() => {

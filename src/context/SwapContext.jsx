@@ -5,6 +5,22 @@ import api from '../services/api';
 import { createTransaction } from '../services/endPoints';
 import { toastSuccess, toastError } from '../services/toastService';
 
+// Delivery method checks based on "to" currency
+const deliveryMethodRules = {
+  'UGX': ['bank-transfer', 'cash', 'mobile-money'],
+  'NGN': ['bank-transfer'],
+  'XAF': ['bank-transfer', 'mobile-money'],
+  'USD': ['bep20', 'erc20', 'trc20']
+};
+
+// Payment method checks based on "from" currency
+const paymentMethodRules = {
+  'UGX': ['cash', 'mobile-money'],
+  'NGN': ['bank-transfer'],
+  'XAF': ['mobile-money'],
+  'USD': ['bep20', 'erc20', 'trc20']
+};
+
 const SwapContext = createContext();
 
 const toNumericValue = (value) => {
@@ -67,6 +83,10 @@ export function SwapProvider({ children }) {
   const calculationTimeoutRef = useRef(null);
   const lastConversionRequestRef = useRef(null);
   const adminRatesFetchInFlightRef = useRef(false);
+  const [availableMethods, setAvailableMethods] = useState({
+  deliveryMethods: [],
+  paymentMethods: []
+});
 
   // Fetch available currency pairs
   const fetchCurrencyPairs = useCallback(async () => {
@@ -151,6 +171,36 @@ export function SwapProvider({ children }) {
     },
     [adminRates]
   );
+
+// Function to update available methods based on currency pair
+const updateAvailableMethods = useCallback((fromCurrency, toCurrency) => {
+  // Get delivery methods based on "to" currency
+  const deliveryMethods = deliveryMethodRules[toCurrency] || [];
+  // Get payment methods based on "from" currency
+  const paymentMethods = paymentMethodRules[fromCurrency] || [];
+  
+  // Update available methods state
+  setAvailableMethods(prev => ({
+    ...prev,
+    deliveryMethods,
+    paymentMethods
+  }));
+
+  // Auto-select methods ONLY if current selection is invalid
+  setConversion(prev => {
+    const currentDeliveryMethod = prev.deliveryMethod;
+    const currentPaymentMethod = prev.paymentMethod;
+    
+    const shouldAutoSelectDelivery = !currentDeliveryMethod || !deliveryMethods.includes(currentDeliveryMethod);
+    const shouldAutoSelectPayment = !currentPaymentMethod || !paymentMethods.includes(currentPaymentMethod);
+    
+    return {
+      ...prev,
+      deliveryMethod: shouldAutoSelectDelivery ? deliveryMethods[0] || null : currentDeliveryMethod,
+      paymentMethod: shouldAutoSelectPayment ? paymentMethods[0] || null : currentPaymentMethod
+    };
+  });
+}, []);
 
   // Get current exchange rate
   const fetchExchangeRate = useCallback(async (fromCurrency, toCurrency, amount = 1) => {
@@ -388,7 +438,11 @@ export function SwapProvider({ children }) {
         rateId: rateData.rateId,
         expiresAt: rateData.expiresAt,
         provider: rateData.provider
+        
       }));
+
+      updateAvailableMethods(fromCurrency, toCurrency);
+
 
     } catch (error) {
       console.error('Error in calculateConversion:', error);
@@ -583,19 +637,23 @@ export function SwapProvider({ children }) {
     }));
   }, []);
 
-  const setSendCurrency = useCallback((currency) => {
-    setConversion(prev => ({
-      ...prev,
-      currencyFrom: currency
-    }));
-  }, []);
+ const setSendCurrency = useCallback((currency) => {
+  setConversion(prev => {
+    const newState = { ...prev, currencyFrom: currency };
+    return newState;
+  });
+  // Update available methods when send currency changes
+  updateAvailableMethods(currency, conversion.currencyTo);
+}, [conversion.currencyTo, updateAvailableMethods]);
 
   const setReceiveCurrency = useCallback((currency) => {
-    setConversion(prev => ({
-      ...prev,
-      currencyTo: currency
-    }));
-  }, []);
+  setConversion(prev => {
+    const newState = { ...prev, currencyTo: currency };
+    return newState;
+  });
+  // Update available methods when receive currency changes (this is key!)
+  updateAvailableMethods(conversion.currencyFrom, currency);
+}, [conversion.currencyFrom, updateAvailableMethods]);
 
   // Create a new swap transaction
   const createSwap = useCallback(async (transactionPin) => {
@@ -902,6 +960,7 @@ export function SwapProvider({ children }) {
     availablePairs,
     adminRates,
     transactionHistory,
+    availableMethods,
 
     // Conversion Actions
     calculateConversion,
