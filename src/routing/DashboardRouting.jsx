@@ -24,6 +24,8 @@ import Referrals from "../pages/Refferals";
 import AccountSetting from "../pages/AccountSetting";
 import KycRequirementModal from "../Components/organisms/KycRequirementModal";
 import CreatePinPage from "../pages/CreatePin";
+import CryptoPaymentMethod from "../pages/CryptoPaymentMethod";
+import CryptoBankTransfer from "../pages/CryptoBanKTransfer";
 
 const DashboardRouting = () => {
   return (
@@ -60,10 +62,15 @@ const DashboardRouting = () => {
               <Route path="bank-transfer" element={<BankTransfer />} />
               <Route path="mobile-money" element={<MobileMoney />} />
               <Route path="cash" element={<Cash />} />
+              <Route path="bep20" element={<CryptoBankTransfer />} />
+              <Route path="erc20" element={<CryptoBankTransfer />} />
+              <Route path="trc20" element={<CryptoBankTransfer />} />
+
             </Route>
 
             {/* Single payment method route - handles all payment methods */}
             <Route path="swap/payment-method" element={<PaymentMethodLayout />} />
+            <Route path="swap/crypto-payment" element={<CryptoPaymentMethod />} />
 
             <Route path="exchange-rates" element={<ExchangeRates />} />
             <Route path="transactions" element={<TransactionHistory />} />
