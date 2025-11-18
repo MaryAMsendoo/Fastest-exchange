@@ -188,7 +188,7 @@ export default function CompleteSignup() {
       localStorage.setItem('signupData', JSON.stringify(formData));
 
       setTimeout(() => {
-        navigate(`/create-pin?token=${token}`);
+        navigate(`/login`);
       }, 2000);
     } catch (err) {
       let errorMsg = err.message || "Account Creation Failed";
