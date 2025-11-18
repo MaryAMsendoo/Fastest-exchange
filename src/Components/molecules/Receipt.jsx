@@ -194,6 +194,28 @@ export default function Receipt() {
 
         ];
       
+      case 'bep20':
+      case 'erc20':
+      case 'trc20':
+        return [
+          {
+            label: 'Network',
+            value: conversion?.deliveryMethod || 'N/A'
+          },
+          {
+            label: 'Wallet Address',
+            value: deliveryDetails.address || 'N/A'
+          },
+          {
+            label: 'Receiver',
+            value: deliveryDetails.accountName || deliveryDetails.name || 'N/A'
+          },
+          {
+            label: 'Narration',
+            value: deliveryDetails.narration || 'No narration'
+          }
+        ];
+
       default:
         return [
           { 

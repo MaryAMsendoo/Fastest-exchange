@@ -9,30 +9,36 @@ import { useSwap } from '../context/SwapContext';
 
 export default function CryptoBankTransfer() {
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { setDeliveryMethod, updateConversion } = useSwap();
+  const { setDeliveryMethod, updateConversion, conversion } = useSwap();
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
-    bank: '',
-    accountNumber: '',
-    accountName: ''
+    address: '',
+    narration: '',
+    name: ''
   });
 
   useEffect(() => {
-    // Set delivery method when component mounts
-    setDeliveryMethod('bank-transfer');
-  }, [setDeliveryMethod]);
+    // Set delivery method when component mounts - default to existing conversion delivery method
+    // or a reasonable crypto network (trc20) if nothing chosen yet
+    setDeliveryMethod(conversion?.deliveryMethod || 'trc20');
+  }, [setDeliveryMethod, conversion?.deliveryMethod]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     
     const sanitizedValue = (() => {
-      if (name === 'accountNumber') {
-        // Remove non-numeric characters and limit length
-        return value.replace(/\D/g, '').slice(0, 20);
+      if (name === 'address') {
+        // Trim whitespace from wallet address
+        return value.trim();
       }
-      if (name === 'accountName') {
-        return value.toUpperCase();
+      if (name === 'narration') {
+        // Limit narration to a reasonable length
+        return value.slice(0, 120);
+        }
+        if (name === 'name') {
+          // Trim whitespace for recipient name and limit length
+          return value.trim().slice(0, 64);
       }
       return value;
     })();
@@ -51,13 +57,17 @@ export default function CryptoBankTransfer() {
     setIsSubmitting(true);
 
     try {
-      // Save beneficiary details to context
+      // Save crypto beneficiary details to context
+      const deliveryType = conversion?.deliveryMethod || 'crypto';
+
       updateConversion({
         deliveryDetails: {
-          bank: formData.bank,
-          accountNumber: formData.accountNumber,
-          accountName: formData.accountName,
-          type: 'bank-transfer'
+          address: formData.address,
+          // include a recipient name so the Receipt shows the receiver
+          accountName: formData.name,
+          name: formData.name,
+          narration: formData.narration,
+          type: deliveryType
         }
       });
 
@@ -66,66 +76,64 @@ export default function CryptoBankTransfer() {
 
       navigate('/dashboard/swap/crypto-payment');
     } catch (error) {
-      console.error('Error saving bank details:', error);
+      console.error('Error saving delivery details:', error);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const isFormValid = formData.bank && formData.accountNumber && formData.accountName;
+  // require recipient name as part of validation so it appears on receipt
+  const isFormValidWithName = Boolean(formData.address && formData.address.length > 3 && formData.name && formData.name.trim() !== '');
 
   return (
     <div className='mx-auto md:mx-0 w-full pt-20 md:pt-12 overflow-x-hidden'>
-      <h2 className='text-[var(--primary-color)] md:text-5xl text-4xl font-bold'>Bank Transfer</h2>
-      <p className='text-[var(--gray1-color)] text-[1rem] pt-4'>Input Beneficiary Details</p>
+      <h2 className='text-[var(--primary-color)] md:text-5xl text-4xl font-bold'>Crypto Transfer</h2>
+      <p className='text-[var(--gray1-color)] text-[1rem] pt-4'>Input beneficiary wallet address and optional narration</p>
 
       <form onSubmit={handleSubmit} className='mt-6 mb-8 flex flex-col gap-y-6 w-full max-w-sm md:mx-0 text-[var(--primary-color)]'>
         
-        {/* Bank Name Field */}
+        {/* Wallet Address Field */}
+
+        {/* Crypto Address Field */}
         <div className='flex flex-col gap-2'>
           <FormRow
-            name="bank"
-            value={formData.bank}
+            name="address"
+            value={formData.address}
             onChange={handleChange}
-            labelText='Bank'
+            labelText='Wallet Address'
             type='text'
             formVariant='standard'
-            placeholder="Enter bank name"
+            placeholder="Enter recipient's wallet address"
             required
             inputClassName='w-full text-base'
           />
         </div>
 
-        {/* Account Number Field */}
+        {/* Recipient Name */}
         <div className='flex flex-col gap-2'>
           <FormRow
-            name="accountNumber"
-            value={formData.accountNumber}
+            name="name"
+            value={formData.name}
             onChange={handleChange}
-            labelText='Account Number'
+            labelText="Recipient Name"
             type='text'
             formVariant='standard'
-            placeholder="Enter account number"
+            placeholder="e.g. John Doe"
             required
-            inputProps={{
-              inputMode: 'numeric',
-              pattern: '[0-9]*'
-            }}
             inputClassName='w-full text-base'
           />
         </div>
 
-        {/* Account Name Field */}
+        {/* Narration Field */}
         <div className='flex flex-col gap-2'>
           <FormRow
-            name="accountName"
-            value={formData.accountName}
+            name="narration"
+            value={formData.narration}
             onChange={handleChange}
-            labelText='Account Name'
+            labelText='Narration'
             type='text'
             formVariant='standard'
-            placeholder="Enter account holder name"
-            required
+            placeholder="Optional: transaction narration"
             inputClassName='w-full text-base'
           />
         </div>
@@ -134,13 +142,13 @@ export default function CryptoBankTransfer() {
         <div className='w-full mt-8'>
           <Button
             label={isSubmitting ? 'Saving...' : 'Continue'}
-            buttonVariant={isFormValid && !isSubmitting ? 'primary' : 'disabled'}
-            image={!isFormValid || isSubmitting ? 
+            buttonVariant={isFormValidWithName && !isSubmitting ? 'primary' : 'disabled'}
+            image={!isFormValidWithName || isSubmitting ? 
               <img src={disabledArrow} alt="arrow" className='w-6 h-6 md:w-8 md:h-8' /> : 
               <ArrowUp />
             }
             type="submit"
-            disabled={!isFormValid || isSubmitting}
+            disabled={!isFormValidWithName || isSubmitting}
             className='w-full h-[52px] md:h-[56px] text-base font-normal shadow-md'
           />
         </div>

@@ -1,13 +1,11 @@
 // src/components/PaymentMethodLayout.js
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Banknote, Landmark, PanelLeftOpen } from 'lucide-react';
 import { useSwap } from '../context/SwapContext';
 import BankTransferPaymentMethod from '../pages/BankTransferPaymentMethod';
 import MobileMoneyPaymentMethod from '../pages/MobileMoneyPaymentMethod';
 import CashPaymentMethod from '../pages/CashPaymentMethod';
-import bank from "../assets/svg/transfer.svg";
-import mobile from "../assets/svg/money.svg";
-import cash from "../assets/svg/cash.svg";
+import CryptoPaymentMethod from '../pages/CryptoPaymentMethod';
 
 export default function PaymentMethodLayout() {
   const { conversion, setPaymentMethod, availableMethods } = useSwap();
@@ -47,7 +45,7 @@ export default function PaymentMethodLayout() {
 
   // Determine heading and message based on available methods
   let heading = "Payment Method";
-  let message = `Pay using ${availableMethods.paymentMethods[0] || 'your preferred method'}`;
+  let message = `Pay using your preferred method`;
 
   // If only one payment method is available, show specific message
   if (availableMethods.paymentMethods.length === 1) {
@@ -83,17 +81,17 @@ export default function PaymentMethodLayout() {
       description: 'Pay with cash'
     },
     'bep20': {
-      label: 'BEP20',
+      label: 'USDT - BEP20',
       icon: Banknote, // You might want a crypto icon here
       description: 'Pay via BEP20 network'
     },
     'erc20': {
-      label: 'ERC20',
+      label: 'USDT - ERC20',
       icon: Banknote, // You might want a crypto icon here  
       description: 'Pay via ERC20 network'
     },
     'trc20': {
-      label: 'TRC20',
+      label: 'USDT - TRC20',
       icon: Banknote, // You might want a crypto icon here
       description: 'Pay via TRC20 network'
     }
@@ -123,8 +121,7 @@ export default function PaymentMethodLayout() {
       case 'bep20':
       case 'erc20':
       case 'trc20':
-        // You'll need to create CryptoPaymentMethod components
-        return <div key={activePaymentMethod}>Crypto payment component for {activePaymentMethod} - Need to create this</div>;
+        return <CryptoPaymentMethod key={activePaymentMethod} />;
       default:
         return <BankTransferPaymentMethod key="default" />;
     }

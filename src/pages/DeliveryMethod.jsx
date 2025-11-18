@@ -39,9 +39,9 @@ const DeliveryMethod = () => {
     'bank-transfer': 'Bank Transfer',
     'mobile-money': 'Mobile Money',
     'cash': 'Cash',
-    'bep20': 'BEP20',
-    'erc20': 'ERC20',
-    'trc20': 'TRC20'
+    'bep20': 'USDT-BEP20',
+    'erc20': 'USDT-ERC20',
+    'trc20': 'USDT-TRC20'
   }
 
   // Get current currency info
@@ -71,7 +71,7 @@ const DeliveryMethod = () => {
         <div className='mt-4'>
           <div className='text-black-700 font-[700]'>
             <div className='flex gap-x-2 items-center mb-2'>
-              <img src={currentCountry?.flag} alt={currentCurrency} className='w-6 h-6' />
+              <img src={currentCountry?.flag ?? '/src/assets/svg/btc.svg'} alt={currentCurrency} className='w-6 h-6' />
               <span className='font-bold'>{currentCountry?.name} ({currentCurrency})</span>
             </div>
             

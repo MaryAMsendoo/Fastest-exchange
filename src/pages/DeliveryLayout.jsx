@@ -28,9 +28,9 @@ export default function DeliveryLayout() {
     'bank-transfer': 'Bank Transfer',
     'mobile-money': 'Mobile Money',
     'cash': 'Cash',
-    'bep20': 'BEP20',
-    'erc20': 'ERC20',
-    'trc20': 'TRC20'
+    'bep20': 'USDT-BEP20',
+    'erc20': 'USDT-ERC20',
+    'trc20': 'USDT-TRC20'
   };
 
   // Get current delivery method display name
@@ -45,9 +45,9 @@ export default function DeliveryLayout() {
     '/dashboard/swap/delivery-method/bank-transfer': 'Bank Transfer',
     '/dashboard/swap/delivery-method/mobile-money': 'Mobile Money', 
     '/dashboard/swap/delivery-method/cash': 'Cash',
-    '/dashboard/swap/delivery-method/bep20': 'BEP20',
-    '/dashboard/swap/delivery-method/erc20': 'ERC20',
-    '/dashboard/swap/delivery-method/trc20': 'TRC20'
+    '/dashboard/swap/delivery-method/bep20': 'USDT-BEP20',
+    '/dashboard/swap/delivery-method/erc20': 'USDT-ERC20',
+    '/dashboard/swap/delivery-method/trc20': 'USDT-TRC20'
   };
 
   if (routeMap[pathname]) {
@@ -111,7 +111,7 @@ useEffect(() => {
                       ? 'text-cyan-400 bg-[var(--primary-color)] border-none'
                       : 'border-gray-200 hover:bg-gray-100'
                   }`}>
-                    <img src={methodIcons[method]} alt={methodNames[method]} />
+                    <img src={methodIcons[method]} alt={methodNames[method]} className='w-6 h-6 object-contain mr-4 select-none' />
                     <h5 className={`${isActive ? 'text-white' : 'text-gray-600'} truncate`}>
                       {methodNames[method]}
                     </h5>

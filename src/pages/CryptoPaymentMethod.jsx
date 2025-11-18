@@ -8,6 +8,8 @@ import Receipt from '../Components/molecules/Receipt';
 import TransactionPinModal from '../Components/molecules/TransactionPinModal';
 import TransactionStatusModal from '../Components/molecules/TransactionStatusModal';
 import { useNavigate } from 'react-router-dom';
+import { getPaymentMethods } from '../services/endPoints';
+import Label from '../Components/atoms/Label';
 import { useSwap } from '../context/SwapContext';
 import { toast } from 'react-toastify';
 
@@ -39,10 +41,68 @@ export default function CryptoPaymentMethod() {
     { id: 'bep20', label: 'USDT - BEP 20', walletAddress: '0x742d35Cc6634C0532925a3b8Df89A5f5B7f1e8B4' }
   ];
 
+  const [apiCryptoMethods, setApiCryptoMethods] = useState([]);
+  const [filteredCryptoMethods, setFilteredCryptoMethods] = useState([]);
+  const [selectedCryptoMethod, setSelectedCryptoMethod] = useState(null);
+
   // Set payment method when component mounts or network changes
   useEffect(() => {
     setPaymentMethod(selectedCryptoNetwork);
   }, [selectedCryptoNetwork, setPaymentMethod]);
+
+  // If we already have delivery details from the previous step, set the selected network
+  useEffect(() => {
+    if (conversion?.deliveryDetails?.type) {
+      setSelectedCryptoNetwork(conversion.deliveryDetails.type);
+    }
+  }, [conversion?.deliveryDetails?.type]);
+
+  // Fetch crypto methods from API and map them to networks
+  useEffect(() => {
+    let isActive = true;
+    const fetchCrypto = async () => {
+      try {
+        const res = await getPaymentMethods();
+        const methods = res?.data || [];
+
+        // Filter for crypto entries
+        const cryptos = methods.filter(m => (m?.type || '').toString().toLowerCase() === 'crypto' && m.isActive);
+
+        if (!isActive) return;
+
+        // Map to internal network IDs and prefer labels containing the network name
+        const parsed = cryptos.map(m => {
+          const label = m.label || '';
+          const lower = label.toLowerCase();
+          let id = 'trc20';
+          if (lower.includes('bep')) id = 'bep20';
+          else if (lower.includes('erc')) id = 'erc20';
+          else if (lower.includes('trc')) id = 'trc20';
+
+          return {
+            ...m,
+            networkId: id,
+            walletAddress: m.address || m.bank || ''
+          };
+        });
+
+        setApiCryptoMethods(parsed);
+        setFilteredCryptoMethods(parsed);
+
+        // If API provided a selected type that matches our current selection, use it
+        if (parsed.length > 0) {
+          const defaultNetwork = parsed[0].networkId || 'trc20';
+          setSelectedCryptoNetwork(defaultNetwork);
+          setSelectedCryptoMethod(parsed[0]);
+        }
+      } catch (error) {
+        console.warn('Failed to fetch crypto methods', error);
+      }
+    };
+
+    fetchCrypto();
+    return () => { isActive = false };
+  }, [conversion.currencyFrom]);
 
   // Check if user has completed previous steps
   useEffect(() => {
@@ -138,8 +198,13 @@ export default function CryptoPaymentMethod() {
   };
 
   // Get current wallet address based on selected network
-  const currentNetwork = cryptoNetworks.find(network => network.id === selectedCryptoNetwork);
-  const walletAddress = currentNetwork?.walletAddress || '';
+  // prefer API methods if found
+  const networksToShow = apiCryptoMethods?.length > 0 ? apiCryptoMethods : cryptoNetworks;
+
+  // current wallet address based on selected network
+  const current = networksToShow.find(network => (network.networkId || network.id) === selectedCryptoNetwork);
+  const walletAddress = current?.walletAddress || current?.address || current?.bank || '';
+  const selectedAddress = selectedCryptoMethod?.address || selectedCryptoMethod?.bank || walletAddress;
 
   // Combined loading state
   const isLoading = loading || isUploading;
@@ -161,24 +226,24 @@ export default function CryptoPaymentMethod() {
       {/* Left Column - Payment Method & Instructions */}
       <div className='lg:col-span-8 col-span-12'>
         {/* Payment Method Selection */}
-        <div className='mb-8 p-6'>
-          <h2 className='text-[var(--primary-color)] md:pt-6 text-2xl font-bold mb-2'>Payment Method</h2>
+        <div className='mb-8 p-8'>
+          <h2 className='text-[var(--primary-color)] md:pt-6 text-5xl font-bold mb-2'>Payment Method</h2>
           <p className='text-gray-600 mb-4'>What is your preferred payment Method?</p>
           
-          <div className='grid grid-cols-1 md:grid-cols-3 gap-3'>
-            {cryptoNetworks.map((network) => (
+          {/* <div className='grid grid-cols-1 md:grid-cols-3 gap-3'>
+            {networksToShow.map((network) => (
               <button
-                key={network.id}
+                key={network.id || network.networkId}
                 type='button'
-                onClick={() => setSelectedCryptoNetwork(network.id)}
+                onClick={() => setSelectedCryptoNetwork(network.networkId || network.id)}
                 className={`p-4 rounded-lg border-2 text-left transition-all ${
-                  selectedCryptoNetwork === network.id
+                  selectedCryptoNetwork === (network.networkId || network.id)
                     ? 'bg-[var(--primary-color)]'
                     : 'border-gray-200 hover:border-gray-300'
                 }`}
               >
                 <span className={`font-medium ${
-                  selectedCryptoNetwork === network.id 
+                  selectedCryptoNetwork === (network.networkId || network.id) 
                     ? 'text-gray-50' 
                     : 'text-gray-700'
                 }`}>
@@ -186,32 +251,86 @@ export default function CryptoPaymentMethod() {
                 </span>
               </button>
             ))}
-          </div>
+          </div> */}
+
+          {/* Crypto providers list - similar to Mobile Money */}
+          {filteredCryptoMethods?.length > 0 && (
+            <div className='flex items-center gap-2 overflow-x-auto pb-2 mt-4 pt-4'>
+              {filteredCryptoMethods.map((pm) => {
+                const activePm = pm?.id === selectedCryptoMethod?.id;
+                const img = pm?.image || null;
+
+                return (
+                  <button
+                    key={pm.id}
+                    type='button'
+                    onClick={() => {
+                      setSelectedCryptoMethod(pm);
+                      setSelectedCryptoNetwork(pm.networkId || pm.id || 'trc20');
+                      setPaymentMethod(pm.networkId || pm.id || 'trc20');
+                      // preserve any existing delivery details (e.g. recipient name) when selecting a provider
+                      updateConversion({
+                        deliveryDetails: {
+                          ...(conversion?.deliveryDetails || {}),
+                          address: pm.address || pm.bank || '',
+                          provider: pm.provider || pm.label,
+                          type: pm.networkId || 'trc20'
+                        }
+                      });
+                    }}
+                    className={`flex items-center gap-2 px-3 py-1 rounded-md border ${activePm ? 'border-blue-500 bg-blue-50' : 'border-gray-200'} cursor-pointer`}
+                    >
+                    
+                      <img src={'/src/assets/svg/usdt.svg'} alt={pm.provider || pm.label || 'crypto provider'} className='w-5 h-5 rounded-full object-contain' />
+                    
+                    <span className='text-[.85rem] font-[600]'>{pm.provider || pm.label}</span>
+                  </button>
+                );
+              })}
+
+              <button type='button' onClick={() => {
+                if (!filteredCryptoMethods?.length) return;
+                const idx = Math.floor(Math.random() * filteredCryptoMethods.length);
+                setSelectedCryptoMethod(filteredCryptoMethods[idx]);
+                setSelectedCryptoNetwork(filteredCryptoMethods[idx].networkId || 'trc20');
+              }} className='text-[.85rem] rounded-md border border-gray-200 px-3 py-1 hover:bg-gray-50'>Change provider</button>
+            </div>
+          )}
         </div>
 
         {/* How to Send Instructions */}
-        <div className='bg-white rounded-lg p-6 mb-6'>
+        <div className='bg-white rounded-lg p-4 mb-6'>
           <h3 className='text-[var(--primary-color)] text-xl font-bold mb-4'>How to send using crypto</h3>
           
           {/* Step 1 */}
-          <div className='mb-6'>
-            <h4 className='font-semibold text-gray-800 mb-2'>Step 1</h4>
-            <p className='text-gray-600 mb-4'>
+          <div className='mb-4'>
+            <h4 className='text-primary-400 mb-2'>Step 1</h4>
+            <p className='font-bold text-primary-900 mb-4 '>
               Kindly make the transfer to the wallet address below as shown in the transaction summary
             </p>
             
             {/* Wallet Address */}
-            <div className='bg-gray-50 rounded-lg p-4'>
-              <label className='block text-sm font-medium text-gray-700 mb-2'>Wallet Address</label>
-              <div className='flex items-center justify-between bg-white px-3 py-2 rounded'>
-                <span className='font-mono text-sm break-all'>{walletAddress}</span>
-                <button
-                  type='button'
-                  onClick={() => handleCopy('wallet', walletAddress)}
-                  className='ml-2 p-1 hover:bg-gray-100 rounded'
-                >
-                  <Copy size={16} className="text-gray-500" />
-                </button>
+            <div className='bg-gray-50 rounded-lg p-4 relative'>
+              {/* small icon beside the address (not watermark) */}
+              <label className='block text-sm font-medium text-gray-700 mb-2 relative z-20'>Wallet Address</label>
+              <div className='flex items-center justify-start bg-white px-3 py-2 rounded relative z-10'>
+                <img
+                  src={selectedCryptoMethod?.image || '/src/assets/svg/btc.svg'}
+                  alt={selectedCryptoMethod?.provider || 'qr code'}
+                  className='w-24 h-24 object-contain mr-4 select-none'
+                />
+
+                <div className='flex items-center'>
+                  <span className='font-mono text-sm break-all text-center'>{selectedAddress || walletAddress}</span>
+                  <button
+                    type='button'
+                    onClick={() => handleCopy('wallet', selectedAddress || walletAddress)}
+                    className='ml-2 p-1 hover:bg-gray-100 rounded'
+                    aria-label='Copy wallet address'
+                  >
+                    <Copy size={16} className="text-gray-500" />
+                  </button>
+                </div>
               </div>
               {copiedField === 'wallet' && (
                 <p className='text-green-600 text-xs mt-1'>Copied to clipboard!</p>
@@ -221,11 +340,11 @@ export default function CryptoPaymentMethod() {
 
           {/* Step 2 */}
           <div>
-            <h4 className='font-semibold text-gray-800 mb-2'>Step 2</h4>
-            <p className='text-gray-600 mb-4'>Attach screenshot of proof and continue</p>
+            <h4 className='text-primary-400 mb-2'>Step 2</h4>
+            <p className='font-bold text-primary-900 mb-4'>Attach screenshot of proof and continue</p>
             
             {/* File Upload Section */}
-            <div className='flex gap-4 md:flex-row flex-col'>
+            <div className='flex gap-2 md:flex-row flex-col'>
               <div className='md:w-[280px] w-full'>
                 <Button
                   label={isUploading ? 'Uploading...' : (selectedFile ? 'File Selected' : 'Upload Proof of Payment')}
@@ -262,6 +381,8 @@ export default function CryptoPaymentMethod() {
               </div>
             </div>
           </div>
+          {/* Provider summary - similar to mobile & bank pages */}
+          
         </div>
       </div>
 
