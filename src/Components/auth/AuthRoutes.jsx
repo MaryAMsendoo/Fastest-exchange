@@ -4,7 +4,7 @@ import Login from './Login';
 import CreatePassword from './CreatePassword';
 import SignUp from './SignUp';
 import CheckYourMail from './CheckYourMail';
-// import CreatePin from './CreatePin';
+import CreatePin from './CreatePin';
 
 export default function AuthRoutes() {
   return (
@@ -17,6 +17,10 @@ export default function AuthRoutes() {
       <Route path='/complete-signup' element={<CompleteSignup />} />
       {/* <Route path='/create-pin' element={<CreatePin />} /> */}
       <Route path='/login' element={<Login />} />
+      <Route path='/forgot-password' element={<ForgotPassword />} />
+      {/* Password reset flow for unauthenticated users */}
+      <Route path='/reset-password' element={<ResetPassword />} />
+      <Route path='/reset-password/create-new-password' element={<CreateNewPassword />} />
     </Routes>
   )
 }
