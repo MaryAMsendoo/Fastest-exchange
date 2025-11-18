@@ -21,7 +21,7 @@ export default function RegNavbar() {
           <NavLink to='/login'>
             <Button buttonVariant='login' label='Login' />
           </NavLink>
-          <NavLink to='/'>
+          <NavLink to='/sign-up'>
             <Button buttonVariant='primary' label='Register' />
           </NavLink>
         </div>
@@ -61,7 +61,7 @@ export default function RegNavbar() {
             <NavLink to='/login' className='block w-md border-2 border-gray-300 rounded-lg' onClick={() => setIsMobileMenuOpen(false)}>
               <Button buttonVariant='login' label='Login' className='w-full' />
             </NavLink>
-            <NavLink to='/' className='block w-md' onClick={() => setIsMobileMenuOpen(false)}>
+            <NavLink to='/sign-up' className='block w-md' onClick={() => setIsMobileMenuOpen(false)}>
               <Button buttonVariant='primary' label='Register' className='w-full' />
             </NavLink>
             </div>
