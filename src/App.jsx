@@ -12,6 +12,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import AppInitializer from "./Components/utils/AppInitializer";
 import { ToastProvider } from "./context/ToastContext";
 import ScrollToTop from "./Components/atoms/ScrollToTop";
+import UnauthorizedListener from "./Components/utils/UnauthorizedListener";
 
 // App.jsx assumes global providers are applied in main.jsx
 export default function App() {
@@ -23,6 +24,7 @@ export default function App() {
           <DeliveryProvider>
             <BrowserRouter>
               <ScrollToTop />
+              <UnauthorizedListener />
               <Routes>
                 <Route path="/*" element={<AuthRoutes />} />
                 <Route path="/dashboard/*" element={<DashboardRouting />} />
