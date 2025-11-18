@@ -1,9 +1,12 @@
 // ResetPassword.jsx
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, NavLink } from 'react-router-dom';
 import { useUser } from '../Components/auth/UserContext';
 import Button from '../Components/atoms/Button';
 import mailbox from "../assets/mailsent.png";
+import RegNavbar from '../Components/organisms/RegNavbar';
+import RegFooter from '../Components/organisms/RegFooter';
+import SignUpTitle from '../Components/atoms/SignUpTitle';
 import Pin from '../Components/molecules/Pin';
 import usePasswordReset from '../hooks/usePasswordReset';
 
@@ -17,21 +20,25 @@ export default function ResetPassword() {
   const {
     getResetData,
     requestingOtp,
-    requestOtpError,
     requestPasswordResetOtp,
     verifyResetOtp,
   } = usePasswordReset();
 
-  // Get email from user object
+  // Get email from user object or from saved reset data (when user is unauthenticated)
   const userEmail = user?.email || user?.complete_signup?.email;
+  const resetData = getResetData();
+  const emailFromReset = resetData.email;
+  const effectiveEmail = userEmail || emailFromReset;
 
   // Request OTP when component mounts
   useEffect(() => {
     const initializeOtpRequest = async () => {
+      // if we have an email stored from a forgot-password flow, we should not resend automatically
+      // unless user is logged in. For logged-in users, request OTP here.
       if (userEmail) {
         setError('Sending OTP to your email...');
         const result = await requestPasswordResetOtp(userEmail);
-        
+
         if (result.success) {
           setError('');
           setOtpSent(true);
@@ -39,20 +46,29 @@ export default function ResetPassword() {
           setError(result.error || 'Failed to send OTP. Please try again.');
           setOtpSent(false);
         }
+      } else if (!emailFromReset) {
+        // No stored email — inform user they need to start from the forgot-password page
+        setError('No email found. Please start the reset process from the Forgot Password page.');
       } else {
-        setError('No email found in your account. Please check your profile or contact support.');
+        // If emailFromReset exists (user clicked forgot and was redirected here), we assume the code was already sent
+        setOtpSent(true);
       }
     };
 
     if (user) {
       initializeOtpRequest();
     } else {
-      setError('User not loaded. Please wait...');
+      // If user is not logged in but we have an emailFromReset then allow proceed
+      if (emailFromReset) {
+        setOtpSent(true);
+      } else {
+        setError('User not loaded. Please wait...');
+      }
     }
-  }, [user, userEmail]);
+  }, [user, userEmail, emailFromReset, requestPasswordResetOtp, requestingOtp]);
 
   const handleOtpComplete = async (otp) => {
-    if (!userEmail) {
+    if (!effectiveEmail) {
       setError('No email found. Please try again.');
       return;
     }
@@ -72,13 +88,13 @@ export default function ResetPassword() {
     setError('');
     setOtpInput('');
     
-    if (!userEmail) {
+    if (!effectiveEmail) {
       setError('No email found. Please try again.');
       return;
     }
 
     setError('Resending OTP to your email...');
-    const result = await requestPasswordResetOtp(userEmail);
+    const result = await requestPasswordResetOtp(effectiveEmail);
     
     if (result.success) {
       setError('');
@@ -89,27 +105,38 @@ export default function ResetPassword() {
     }
   };
 
-  const resetData = getResetData();
+  // removed: will get above
+
+  const h1 = <><span>Reset <br /> Password</span> <br /> <span className='text-[var(--secondary-color)]'>for</span> your account</>
 
   return (
-    <div className="flex flex-col py-6 px-2 md:items-start items-center">
-      <div className='w-[70px] py-3'>
-        <img src={mailbox} alt="Mail sent" />
-      </div>
+    <div className='relative pt-17'>
+      <RegNavbar />
+      <div className='grid md:grid-cols-2 gap-x-4'>
+        <div className='md:block hidden'>
+          <SignUpTitle h1={h1} />
+        </div>
+        <div className="flex justify-left py-[10%] md:py-[3.5%] px-[10%]">
+          <div>
+            <div className='w-[70px] py-3'>
+              <img src={mailbox} alt="Mail sent" />
+            </div>
       
       <h2 className='text-[var(--primary-color)] text-[1.7rem] font-[600]'>
         Check your <span className='text-[var(--secondary-color)]'>Mailbox</span>
       </h2>
       
       <p className='text-gray-600 text-[.8rem] mb-8'>
-        {userEmail ? (
+        {effectiveEmail ? (
           otpSent 
-            ? `We've sent a one-time password to ${userEmail}`
+            ? `We've sent a one-time password to ${effectiveEmail}`
             : requestingOtp 
-              ? `Sending OTP to ${userEmail}...`
+              ? `Sending OTP to ${effectiveEmail}...`
               : `Preparing to send OTP to ${userEmail}...`
         ) : (
-          'Loading your email address...'
+          <>
+            No email found. Please start the process on the <NavLink to="/forgot-password" className="text-[var(--secondary-color)]">Forgot Password</NavLink> page.
+          </>
         )}
       </p>
 
@@ -123,12 +150,12 @@ export default function ResetPassword() {
         secure={false}
         autoFocus={true}
         className="mb-4"
-        disabled={requestingOtp || !otpSent || !userEmail}
+        disabled={requestingOtp || !otpSent || !effectiveEmail}
       />
 
-      {error || requestOtpError ? (
+      {error ? (
         <p className='text-red-600 text-[.8rem] font-[500] mb-4'>
-          {error || requestOtpError}
+          {error}
         </p>
       ) : requestingOtp ? (
         <div className="flex items-center gap-2 mb-4">
@@ -142,7 +169,7 @@ export default function ResetPassword() {
           label={requestingOtp ? 'Sending...' : 'Resend OTP'}
           buttonVariant='outlined'
           onClick={handleResendOTP}
-          disabled={requestingOtp || !userEmail}
+          disabled={requestingOtp || !effectiveEmail}
           className='w-auto'
         />
       </div>
@@ -159,12 +186,16 @@ export default function ResetPassword() {
           <li>The email address may not be correct.</li>
           <li>We can't deliver the email to the address.</li>
         </ul>
-        {userEmail && (
+          {effectiveEmail && (
           <p className='mt-2 font-[500]'>
-            Currently sending to: <span className='text-[var(--secondary-color)]'>{userEmail}</span>
+            Currently sending to: <span className='text-[var(--secondary-color)]'>{effectiveEmail}</span>
           </p>
         )}
       </div>
+          </div>
+        </div>
+      </div>
+      <RegFooter />
     </div>
   );
 }

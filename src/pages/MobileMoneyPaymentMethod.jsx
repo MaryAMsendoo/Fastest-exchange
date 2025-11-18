@@ -1,4 +1,3 @@
-// src/components/MobileMoneyPaymentMethod.js
 import React, { useRef, useState, useEffect } from 'react';
 import Label from '../Components/atoms/Label';
 import { Copy } from 'lucide-react';
@@ -32,16 +31,19 @@ export default function MobileMoneyPaymentMethod() {
   const [isValidating, setIsValidating] = useState(true);
   const [isUploading, setIsUploading] = useState(false);
   const [mobileMethods, setMobileMethods] = useState([]);
+  const [filteredMobileMethods, setFilteredMobileMethods] = useState([]);
   const [selectedMobileMethod, setSelectedMobileMethod] = useState(null);
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
 
-  // Set payment method when component mounts
-  useEffect(() => {
-    setPaymentMethod('mobile-money');
-  }, [setPaymentMethod]);
+  // Map currency to country code
+  const currencyToCountryMap = {
+    'UGX': 'UG', // Uganda
+    'XAF': 'CM', // Cameroon
+    'NGN': 'NG'  // Nigeria
+  };
 
-  // fetch mobile money payment methods and pick a random one
+  // fetch mobile money payment methods and filter by current currency
   useEffect(() => {
     let active = true;
 
@@ -51,12 +53,33 @@ export default function MobileMoneyPaymentMethod() {
         const methods = res?.data || [];
         if (!active) return;
 
-        const mobiles = methods.filter(m => (m?.type || '').toLowerCase() === 'mobile money' && m?.isActive);
+        // Get current country code based on currency
+        const currentCountryCode = currencyToCountryMap[conversion.currencyFrom];
+        console.log('🔄 Filtering mobile methods:', {
+          currencyFrom: conversion.currencyFrom,
+          countryCode: currentCountryCode,
+          allMethods: methods.length
+        });
+
+        // Filter for mobile money methods for the current country
+        const mobiles = methods.filter(m => 
+          (m?.type || '').toLowerCase() === 'mobile money' && 
+          m?.isActive &&
+          m?.countryCode === currentCountryCode
+        );
+
+        console.log('📱 Filtered Mobile Methods:', mobiles);
 
         if (mobiles?.length > 0) {
           setMobileMethods(mobiles);
+          setFilteredMobileMethods(mobiles);
           const idx = Math.floor(Math.random() * mobiles.length);
           setSelectedMobileMethod(mobiles[idx]);
+        } else {
+          console.log('❌ No mobile money methods found for:', currentCountryCode);
+          setMobileMethods([]);
+          setFilteredMobileMethods([]);
+          setSelectedMobileMethod(null);
         }
       } catch (err) {
         console.error('Failed to load mobile-money methods', err);
@@ -65,13 +88,12 @@ export default function MobileMoneyPaymentMethod() {
 
     fetchMethods();
     return () => { active = false };
-  }, []);
+  }, [conversion.currencyFrom]); // Re-fetch when currency changes
 
   // Check if user has completed previous steps
   useEffect(() => {
     const checkValidation = () => {
       setIsValidating(true);
-
       setIsValidating(false);
     };
 
@@ -167,9 +189,9 @@ export default function MobileMoneyPaymentMethod() {
   const isLoading = loading || isUploading;
 
   const shuffleMobile = () => {
-    if (!mobileMethods?.length) return;
-    const idx = Math.floor(Math.random() * mobileMethods.length);
-    setSelectedMobileMethod(mobileMethods[idx]);
+    if (!filteredMobileMethods?.length) return;
+    const idx = Math.floor(Math.random() * filteredMobileMethods.length);
+    setSelectedMobileMethod(filteredMobileMethods[idx]);
   };
 
   // derive country/flag from selected mobile method
@@ -195,10 +217,10 @@ export default function MobileMoneyPaymentMethod() {
       <div className='lg:col-span-8 col-span-12 text-[var(--primary-color)] text-[.9rem] font-[600] flex gap-y-6 flex-col'>
         <h5>Account Details</h5>
 
-        {/* Mobile money providers list */}
-        {mobileMethods?.length > 0 && (
+        {/* Mobile money providers list - Only show filtered methods */}
+        {filteredMobileMethods?.length > 0 && (
           <div className='flex items-center gap-2 overflow-x-auto pb-2'>
-            {mobileMethods.map((mi) => {
+            {filteredMobileMethods.map((mi) => {
               const activeMi = mi?.id === selectedMobileMethod?.id;
               const flag = countries.find(c => c.code === mi?.countryCode)?.flag || `https://flagcdn.com/${(mi?.countryCode || '').toLowerCase()}.svg`;
 
@@ -219,16 +241,26 @@ export default function MobileMoneyPaymentMethod() {
           </div>
         )}
 
+        {/* Show message if no methods available for current currency */}
+        {filteredMobileMethods?.length === 0 && (
+          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+            <p className="text-yellow-700">
+              No mobile money providers available for {conversion.currencyFrom}. 
+              Please select a different payment method.
+            </p>
+          </div>
+        )}
+
         {/* Provider Field with Copy Button */}
         <div className='flex flex-col gap-y-1'>
           <Label text='Provider' />
           <p className='flex w-[300px] justify-between gap-x-24'>
-            <span className='flex'>{selectedMobileMethod ? (selectedMobileMethod.provider || selectedMobileMethod.label) : 'MTN'}</span>
+            <span className='flex'>{selectedMobileMethod ? (selectedMobileMethod.provider || selectedMobileMethod.label) : 'No provider selected'}</span>
             <span className='text-gray-400 cursor-pointer flex items-center gap-1'>
               <Copy
                 size={16}
                 className="cursor-pointer text-gray-500 hover:text-black"
-                onClick={() => handleCopy('bank', selectedMobileMethod ? (selectedMobileMethod.provider || selectedMobileMethod.label) : 'MTN')}
+                onClick={() => handleCopy('bank', selectedMobileMethod ? (selectedMobileMethod.provider || selectedMobileMethod.label) : '')}
               />
               {copiedField === 'bank' && (
                 <span className='text-gray-700 text-[.6rem] font-[200]'>Copied</span>
@@ -241,12 +273,12 @@ export default function MobileMoneyPaymentMethod() {
         <div className='flex flex-col gap-y-1'>
           <Label text='Mobile Number' />
           <p className='flex w-[300px] justify-between gap-x-24'>
-            <span>{selectedMobileMethod?.mobileNumber || '08123456789'}</span>
+            <span>{selectedMobileMethod?.mobileNumber || 'No number available'}</span>
             <span className='text-gray-400 cursor-pointer flex items-center gap-1'>
               <Copy
                 size={16}
                 className="cursor-pointer text-gray-500 hover:text-black"
-                onClick={() => handleCopy('accountNumber', selectedMobileMethod?.mobileNumber || '08123456789')}
+                onClick={() => handleCopy('accountNumber', selectedMobileMethod?.mobileNumber || '')}
               />
               {copiedField === 'accountNumber' && (
                 <span className='text-gray-700 text-[.6rem] font-[200]'>Copied</span>
@@ -259,7 +291,7 @@ export default function MobileMoneyPaymentMethod() {
         <div className='flex flex-col gap-y-1'>
           <Label text='Mobile Name' />
           <p className='flex w-[300px] justify-between gap-x-24'>
-            <span>{selectedMobileMethod?.mobileName || 'GANDARIA VENTURES LIMITED'}</span>
+            <span>{selectedMobileMethod?.mobileName || 'No name available'}</span>
           </p>
         </div>
 
@@ -271,7 +303,7 @@ export default function MobileMoneyPaymentMethod() {
               {mobileFlagSrc && (
                 <img src={mobileFlagSrc} alt={mobileCountryName ?? mobileCountryCode} className='w-6 h-6 rounded-full object-cover' />
               )}
-              <span>{mobileCountryName || mobileCountryCode || 'Uganda'}</span>
+              <span>{mobileCountryName || mobileCountryCode || 'No country'}</span>
             </span>
           </p>
         </div>

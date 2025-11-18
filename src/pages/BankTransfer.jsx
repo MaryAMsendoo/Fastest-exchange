@@ -15,7 +15,7 @@ export default function BankTransfer() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isBankDropdownOpen, setIsBankDropdownOpen] = useState(false);
   const [bankSearchTerm, setBankSearchTerm] = useState('');
-  const { setDeliveryMethod, updateConversion } = useSwap();
+  const { setDeliveryMethod, updateConversion, conversion } = useSwap();
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
@@ -156,7 +156,7 @@ export default function BankTransfer() {
       }));
       lastSuccessfulLookupRef.current = { accountNumber: trimmedAccountNumber, bank: bankCode };
       setAccountLookupSuccess('Account verified successfully.');
-    } catch (error) {
+      } catch (error) {
       if (error?.name === 'CanceledError' || error?.name === 'AbortError' || error?.code === 'ERR_CANCELED') {
         return;
       }
@@ -229,10 +229,15 @@ export default function BankTransfer() {
   };
 
   useEffect(() => {
+    // Only fetch account names for Nigerian NGN bank transfers.
+    const toCurrency = (conversion?.currencyTo || '').toString().trim().toUpperCase();
+
+    if (toCurrency !== 'NGN') return;
+
     if (formData.accountNumber.length === ACCOUNT_NUMBER_LENGTH && formData.bank) {
       fetchAccountName(formData.accountNumber, formData.bank);
     }
-  }, [formData.accountNumber, formData.bank, fetchAccountName]);
+  }, [formData.accountNumber, formData.bank, fetchAccountName, conversion?.currencyTo]);
 
   useEffect(() => {
     if (!isBankDropdownOpen) {
@@ -266,9 +271,13 @@ export default function BankTransfer() {
     }
   }, [isBankDropdownOpen]);
 
-  const handleValidateAccount = useCallback(() => {
-    fetchAccountName(formData.accountNumber, formData.bank, { force: true });
-  }, [fetchAccountName, formData.accountNumber, formData.bank]);
+  // Reset bank form fields when the receiving currency is not NGN per business rule:
+  // only Nigerian (NGN) bank transfers require beneficiary validation.
+  // Note: we used to clear bank fields for non-NGN. Now we keep these fields
+  // editable as plain inputs for non-NGN currencies per new business rule.
+
+  // NOTE: Manual account validation button removed - account name lookup runs
+  // automatically once a full account number and bank are entered (for NGN).
 
   const toggleBankDropdown = () => {
     if (loadingBanks) {
@@ -308,28 +317,48 @@ export default function BankTransfer() {
     try {
       // Get selected bank name for display - using bankCode and bankName
       // Save beneficiary details to context
-      updateConversion({
-        deliveryDetails: {
-          ...formData,
-          bankName: selectedBank?.bankName || selectedBank?.bank_name || selectedBank?.name || formData.bank,
-          type: 'bank-transfer'
-        }
-      });
+      // Only include bank details for Nigerian NGN transfers; otherwise use empty details.
+      const toCurrency = (conversion?.currencyTo || '').toString().trim().toUpperCase();
+
+      // If NGN, keep the bank selection object; otherwise store free-text bank
+      // as bankName so the receipt can display it. We always include the
+      // type so downstream flows know this is a bank transfer.
+      const deliveryDetails = {
+        ...formData,
+        bankName:
+          toCurrency === 'NGN'
+            ? (selectedBank?.bankName || selectedBank?.bank_name || selectedBank?.name || formData.bank)
+            : formData.bank,
+        type: 'bank-transfer'
+      };
+
+      updateConversion({ deliveryDetails });
 
       navigate('/dashboard/swap/payment-method');
       // Wait for state to update
       await new Promise(resolve => setTimeout(resolve, 150));
 
       navigate('/dashboard/swap/payment-method');
-    } catch (error) {
+    } catch (err) {
+      console.error('Error saving bank transfer details', err);
       setAccountLookupError('Unable to save these details right now. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const isFormValid = formData.bank && formData.accountNumber.length === ACCOUNT_NUMBER_LENGTH && formData.accountName;
-  const canValidateAccount = formData.bank && formData.accountNumber.length === ACCOUNT_NUMBER_LENGTH && !isFetchingAccountName && !loadingBanks;
+  // Only require account details if NGN destination
+  const isFormValid = (() => {
+    const toCurrency = (conversion?.currencyTo || '').toString().trim().toUpperCase();
+    if (toCurrency === 'NGN') {
+      return formData.bank && formData.accountNumber.length === ACCOUNT_NUMBER_LENGTH && formData.accountName;
+    }
+
+    return true;
+  })();
+
+  // No visible manual validate button: auto-lookup enables/disabled state controlled
+  // by existing `isFetchingAccountName` and `formData` state.
 
   return (
     <div className='mx-auto md:mx-0 w-full pt-20 md:pt-12 overflow-x-hidden'>
@@ -343,88 +372,104 @@ export default function BankTransfer() {
             Bank
           </label>
 
-          <input type="hidden" name="bank" value={formData.bank} />
+          {/* Bank input: show dropdown bank list for NGN, otherwise show a normal text input. */}
+          { (conversion?.currencyTo || '').toString().trim().toUpperCase() === 'NGN' ? (
+            <>
+              <input type="hidden" name="bank" value={formData.bank} />
 
-          <div className="relative" ref={bankDropdownRef}>
-            <button
-              type="button"
-              onClick={toggleBankDropdown}
-              className="w-full px-4 py-4 rounded shadow flex items-center justify-between gap-4 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-[#F7F7F7] text-gray-800 text-base md:text-sm disabled:opacity-70 disabled:cursor-not-allowed"
-              disabled={loadingBanks}
-              aria-haspopup="listbox"
-              aria-expanded={isBankDropdownOpen}
-            >
-              <span className="truncate text-left">
-                {loadingBanks
-                  ? 'Loading banks...'
-                  : bankError
-                    ? 'Failed to load banks'
-                    : selectedBank
-                      ? getBankName(selectedBank)
-                      : 'Select Bank'}
-              </span>
-              <svg
-                className={`w-4 h-4 transition-transform ${isBankDropdownOpen ? 'rotate-180' : ''}`}
-                viewBox="0 0 24 24"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                aria-hidden="true"
-              >
-                <path d="M5.25 8.25L12 15.75L18.75 8.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
+              <div className="relative" ref={bankDropdownRef}>
+                <button
+                  type="button"
+                  onClick={toggleBankDropdown}
+                  className="w-full px-4 py-4 rounded shadow flex items-center justify-between gap-4 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-[#F7F7F7] text-gray-800 text-base md:text-sm disabled:opacity-70 disabled:cursor-not-allowed"
+                  disabled={loadingBanks}
+                  aria-haspopup="listbox"
+                  aria-expanded={isBankDropdownOpen}
+                >
+                  <span className="truncate text-left">
+                    {loadingBanks
+                      ? 'Loading banks...'
+                      : bankError
+                        ? 'Failed to load banks'
+                        : selectedBank
+                          ? getBankName(selectedBank)
+                          : 'Select Bank'}
+                  </span>
+                  <svg
+                    className={`w-4 h-4 transition-transform ${isBankDropdownOpen ? 'rotate-180' : ''}`}
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                    aria-hidden="true"
+                  >
+                    <path d="M5.25 8.25L12 15.75L18.75 8.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </button>
 
-            {isBankDropdownOpen && (
-              <div className="absolute z-20 mt-2 w-full bg-white border border-gray-200 rounded-lg shadow-lg">
-                {loadingBanks ? (
-                  <div className="px-4 py-3 text-sm text-gray-500">Loading banks...</div>
-                ) : bankError ? (
-                  <div className="px-4 py-3 text-sm text-red-500">
-                    {bankError.includes('500') ? 'Bank service temporarily unavailable' : bankError}
+                {isBankDropdownOpen && (
+                  <div className="absolute z-20 mt-2 w-full bg-white border border-gray-200 rounded-lg shadow-lg">
+                    {loadingBanks ? (
+                      <div className="px-4 py-3 text-sm text-gray-500">Loading banks...</div>
+                    ) : bankError ? (
+                      <div className="px-4 py-3 text-sm text-red-500">
+                        {bankError.includes('500') ? 'Bank service temporarily unavailable' : bankError}
+                      </div>
+                    ) : (
+                      <>
+                        <div className="p-3 border-b border-gray-100">
+                          <input
+                            ref={bankSearchInputRef}
+                            type="text"
+                            value={bankSearchTerm}
+                            onChange={(event) => setBankSearchTerm(event.target.value)}
+                            placeholder="Search banks"
+                            className="w-full px-3 py-2 text-sm border border-gray-200 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            aria-label="Search banks"
+                          />
+                        </div>
+                        <div className="max-h-60 overflow-y-auto">
+                          {filteredBanks.length === 0 ? (
+                            <p className="px-4 py-3 text-sm text-gray-500">No banks found.</p>
+                          ) : (
+                            filteredBanks.map((bank) => {
+                              const code = getBankCode(bank);
+                              const name = getBankName(bank);
+                              const isActive = code === formData.bank;
+
+                              return (
+                                <button
+                                  key={`bank-option-${code}`}
+                                  type="button"
+                                  onClick={() => handleBankSelect(bank)}
+                                  className={`w-full px-4 py-3 text-left text-sm transition-colors ${isActive ? 'bg-[#E8F3FF] text-[var(--primary-color)] font-medium' : 'text-gray-800'} hover:bg-[#F0F5FF]`}
+                                  role="option"
+                                  aria-selected={isActive}
+                                >
+                                  <span className="block truncate">{name}</span>
+                                </button>
+                              );
+                            })
+                          )}
+                        </div>
+                      </>
+                    )}
                   </div>
-                ) : (
-                  <>
-                    <div className="p-3 border-b border-gray-100">
-                      <input
-                        ref={bankSearchInputRef}
-                        type="text"
-                        value={bankSearchTerm}
-                        onChange={(event) => setBankSearchTerm(event.target.value)}
-                        placeholder="Search banks"
-                        className="w-full px-3 py-2 text-sm border border-gray-200 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        aria-label="Search banks"
-                      />
-                    </div>
-                    <div className="max-h-60 overflow-y-auto">
-                      {filteredBanks.length === 0 ? (
-                        <p className="px-4 py-3 text-sm text-gray-500">No banks found.</p>
-                      ) : (
-                        filteredBanks.map((bank) => {
-                          const code = getBankCode(bank);
-                          const name = getBankName(bank);
-                          const isActive = code === formData.bank;
-
-                          return (
-                            <button
-                              key={`bank-option-${code}`}
-                              type="button"
-                              onClick={() => handleBankSelect(bank)}
-                              className={`w-full px-4 py-3 text-left text-sm transition-colors ${isActive ? 'bg-[#E8F3FF] text-[var(--primary-color)] font-medium' : 'text-gray-800'} hover:bg-[#F0F5FF]`}
-                              role="option"
-                              aria-selected={isActive}
-                            >
-                              <span className="block truncate">{name}</span>
-                              {/* <span className="block text-[0.68rem] uppercase text-gray-500">{code}</span> */}
-                            </button>
-                          );
-                        })
-                      )}
-                    </div>
-                  </>
                 )}
               </div>
-            )}
-          </div>
+            </>
+          ) : (
+            <FormRow
+              name="bank"
+              value={formData.bank}
+              onChange={handleChange}
+              labelText="Bank"
+              type="text"
+              formVariant="standard"
+              placeholder="Bank name"
+              required={false}
+              inputClassName="w-full text-base"
+            />
+          )}
 
           {bankError && !isBankDropdownOpen && (
             <div className="flex flex-col gap-2">
@@ -477,21 +522,21 @@ export default function BankTransfer() {
           <FormRow
             name="accountName"
             value={isFetchingAccountName && !formData.accountName ? 'Resolving…' : formData.accountName}
-            onChange={() => { }}
+            onChange={(event) => handleChange(event)}
             labelText='Account Name'
             type='text'
             formVariant='standard'
-            placeholder="Account name will auto-fill"
-            required
+            placeholder={ (conversion?.currencyTo || '').toString().trim().toUpperCase() === 'NGN' ? "Account name will auto-fill" : "Account name" }
+            required={(conversion?.currencyTo || '').toString().trim().toUpperCase() === 'NGN'}
             inputProps={{
               autoComplete: 'off',
-              readOnly: true,
-              disabled: true,
-              tabIndex: -1,
-              'aria-readonly': true,
+              readOnly: (conversion?.currencyTo || '').toString().trim().toUpperCase() === 'NGN',
+              disabled: (conversion?.currencyTo || '').toString().trim().toUpperCase() === 'NGN',
+              tabIndex: (conversion?.currencyTo || '').toString().trim().toUpperCase() === 'NGN' ? -1 : 0,
+              'aria-readonly': (conversion?.currencyTo || '').toString().trim().toUpperCase() === 'NGN',
               'aria-busy': isFetchingAccountName
             }}
-            inputClassName='w-full cursor-not-allowed bg-[#ECECEC] text-[var(--primary-color)] disabled:text-[var(--primary-color)] disabled:opacity-100 text-base'
+            inputClassName={`w-full ${ (conversion?.currencyTo || '').toString().trim().toUpperCase() === 'NGN' ? 'cursor-not-allowed bg-[#ECECEC] text-[var(--primary-color)] disabled:text-[var(--primary-color)] disabled:opacity-100' : '' } text-base`}
           />
 
           {isFetchingAccountName && (

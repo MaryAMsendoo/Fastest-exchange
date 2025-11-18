@@ -647,8 +647,8 @@ export default function TransferDetailsCard({
   const formatRate = useCallback((rate) => {
     if (!rate || rate <= 0) return "0.00";
     return new Intl.NumberFormat("en-US", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 6,
+      minimumFractionDigits: 4,
+      maximumFractionDigits: 4,
     }).format(rate);
   }, []);
 

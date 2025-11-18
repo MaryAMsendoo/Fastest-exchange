@@ -30,9 +30,9 @@ export default function CashPaymentMethod() {
   } = useSwap();
 
   // Set payment method when component mounts
-  useEffect(() => {
-    setPaymentMethod('cash');
-  }, [setPaymentMethod]);
+  // useEffect(() => {
+  //   setPaymentMethod('cash');
+  // }, [setPaymentMethod]);
 
   // fetch cash locations and select one at random
   useEffect(() => {

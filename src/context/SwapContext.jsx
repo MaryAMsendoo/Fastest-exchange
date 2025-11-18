@@ -2,8 +2,24 @@
 import React, { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react';
 import { exchangeRateService } from '../services/exchangeRateService';
 import api from '../services/api';
-import { createTransaction } from '../services/endPoints';
+// NOTE: createTransaction endpoint is not used here, but available in endPoints if needed
 import { toastSuccess, toastError } from '../services/toastService';
+
+// Delivery method checks based on "to" currency
+const deliveryMethodRules = {
+  'UGX': ['bank-transfer', 'cash', 'mobile-money'],
+  'NGN': ['bank-transfer'],
+  'XAF': ['bank-transfer', 'mobile-money'],
+  'USD': ['bep20', 'erc20', 'trc20']
+};
+
+// Payment method checks based on "from" currency
+const paymentMethodRules = {
+  'UGX': ['cash', 'mobile-money'],
+  'NGN': ['bank-transfer'],
+  'XAF': ['mobile-money'],
+  'USD': ['bep20', 'erc20', 'trc20']
+};
 
 const SwapContext = createContext();
 
@@ -67,6 +83,10 @@ export function SwapProvider({ children }) {
   const calculationTimeoutRef = useRef(null);
   const lastConversionRequestRef = useRef(null);
   const adminRatesFetchInFlightRef = useRef(false);
+  const [availableMethods, setAvailableMethods] = useState({
+  deliveryMethods: [],
+  paymentMethods: []
+});
 
   // Fetch available currency pairs
   const fetchCurrencyPairs = useCallback(async () => {
@@ -152,6 +172,36 @@ export function SwapProvider({ children }) {
     [adminRates]
   );
 
+// Function to update available methods based on currency pair
+const updateAvailableMethods = useCallback((fromCurrency, toCurrency) => {
+  // Get delivery methods based on "to" currency
+  const deliveryMethods = deliveryMethodRules[toCurrency] || [];
+  // Get payment methods based on "from" currency
+  const paymentMethods = paymentMethodRules[fromCurrency] || [];
+  
+  // Update available methods state
+  setAvailableMethods(prev => ({
+    ...prev,
+    deliveryMethods,
+    paymentMethods
+  }));
+
+  // Auto-select methods ONLY if current selection is invalid
+  setConversion(prev => {
+    const currentDeliveryMethod = prev.deliveryMethod;
+    const currentPaymentMethod = prev.paymentMethod;
+    
+    const shouldAutoSelectDelivery = !currentDeliveryMethod || !deliveryMethods.includes(currentDeliveryMethod);
+    const shouldAutoSelectPayment = !currentPaymentMethod || !paymentMethods.includes(currentPaymentMethod);
+    
+    return {
+      ...prev,
+      deliveryMethod: shouldAutoSelectDelivery ? deliveryMethods[0] || null : currentDeliveryMethod,
+      paymentMethod: shouldAutoSelectPayment ? paymentMethods[0] || null : currentPaymentMethod
+    };
+  });
+}, []);
+
   // Get current exchange rate
   const fetchExchangeRate = useCallback(async (fromCurrency, toCurrency, amount = 1) => {
     try {
@@ -190,6 +240,8 @@ export function SwapProvider({ children }) {
               low_rate: invertedLow,
               minimum_amount: reverseEntry?.minimum_amount ?? reverseEntry?.minimumAmount ?? reverseEntry?.min_amount ?? undefined
             };
+            // Preserve `is_reversal` flag from the reverse entry where possible.
+            adminRateEntry.is_reversal = reverseEntry?.is_reversal;
           }
         }
       }
@@ -220,7 +272,13 @@ export function SwapProvider({ children }) {
             chosenRate = parsedLowRate;
           }
 
-          const receivedAmount = amount * chosenRate;
+          // If the admin rate is flagged as a reversal, then the stored rate is the
+          // inverse of how we should compute received amounts (i.e., the API is
+          // telling us "1 target = X source
+          // -> to compute target from source, divide by the rate"). In that
+          // case divide rather than multiply.
+          const isReversal = Boolean(adminRateEntry?.is_reversal);
+          const receivedAmount = isReversal ? amount / chosenRate : amount * chosenRate;
 
           return {
             rate: chosenRate,
@@ -235,13 +293,23 @@ export function SwapProvider({ children }) {
         }
       }
 
-      // If no admin rate found, try the public convert/current rate API
+      // If no admin rate found, try the public current rate API (do not call the
+      // /convert/ endpoint — prefer the single-rate 'get' endpoint instead).
       try {
         // backend expects from_currency / to_currency parameter names
-        const resp = await exchangeRateService.convertCurrency({ from_currency: normalizedFrom, to_currency: normalizedTo, amount });
+        const resp = await exchangeRateService.getCurrentRate({ from_currency: normalizedFrom, to_currency: normalizedTo, amount });
         const payload = resp?.data ?? resp;
 
+        // If the API returns a list of rates (e.g., payload.rates or nested array),
+        // prefer the first list entry instead of the top-level rate fields.
+        const apiRatesList = extractRatesArray(payload?.rates ?? payload?.data ?? payload);
+        const firstRateItem = Array.isArray(apiRatesList) && apiRatesList.length > 0 ? apiRatesList[0] : null;
+
         const parsedApiRate = parseFloat(
+          // Prefer rate from first element in the list when available
+          firstRateItem?.rate ??
+          firstRateItem?.exchange_rate ??
+          firstRateItem?.mid_rate ??
           payload?.rate ??
           payload?.exchange_rate ??
           payload?.mid_rate ??
@@ -252,21 +320,30 @@ export function SwapProvider({ children }) {
         );
 
         const apiReceivedAmount =
+          // prefer the first item if present
+          firstRateItem?.received_amount ??
+          firstRateItem?.converted_amount ??
           payload?.received_amount ??
           payload?.converted_amount ??
           payload?.data?.received_amount ??
           (Number.isFinite(parsedApiRate) ? amount * parsedApiRate : null);
 
-        const apiFees = parseFloat(payload?.fees ?? payload?.fee ?? payload?.data?.fees ?? 0) || 0;
+        const apiFees = parseFloat(
+          firstRateItem?.fees ??
+          payload?.fees ??
+          payload?.fee ??
+          payload?.data?.fees ??
+          0
+        ) || 0;
 
         if (Number.isFinite(parsedApiRate) && parsedApiRate > 0) {
           return {
             rate: parsedApiRate,
             receivedAmount: apiReceivedAmount ?? amount * parsedApiRate,
             fees: apiFees,
-            rateId: payload?.id ?? payload?.rate_id ?? `api_${normalizedFrom}_${normalizedTo}`,
-            expiresAt: payload?.expires_at ?? payload?.expiresAt ?? null,
-            provider: payload?.provider ?? 'api'
+            rateId: firstRateItem?.id ?? firstRateItem?.rate_id ?? payload?.id ?? payload?.rate_id ?? `api_${normalizedFrom}_${normalizedTo}`,
+            expiresAt: firstRateItem?.expires_at ?? firstRateItem?.expiresAt ?? payload?.expires_at ?? payload?.expiresAt ?? null,
+            provider: firstRateItem?.provider ?? payload?.provider ?? 'api'
           };
         }
       } catch (err) {
@@ -388,7 +465,11 @@ export function SwapProvider({ children }) {
         rateId: rateData.rateId,
         expiresAt: rateData.expiresAt,
         provider: rateData.provider
+        
       }));
+
+      updateAvailableMethods(fromCurrency, toCurrency);
+
 
     } catch (error) {
       console.error('Error in calculateConversion:', error);
@@ -583,19 +664,23 @@ export function SwapProvider({ children }) {
     }));
   }, []);
 
-  const setSendCurrency = useCallback((currency) => {
-    setConversion(prev => ({
-      ...prev,
-      currencyFrom: currency
-    }));
-  }, []);
+ const setSendCurrency = useCallback((currency) => {
+  setConversion(prev => {
+    const newState = { ...prev, currencyFrom: currency };
+    return newState;
+  });
+  // Update available methods when send currency changes
+  updateAvailableMethods(currency, conversion.currencyTo);
+}, [conversion.currencyTo, updateAvailableMethods]);
 
   const setReceiveCurrency = useCallback((currency) => {
-    setConversion(prev => ({
-      ...prev,
-      currencyTo: currency
-    }));
-  }, []);
+  setConversion(prev => {
+    const newState = { ...prev, currencyTo: currency };
+    return newState;
+  });
+  // Update available methods when receive currency changes (this is key!)
+  updateAvailableMethods(conversion.currencyFrom, currency);
+}, [conversion.currencyFrom, updateAvailableMethods]);
 
   // Create a new swap transaction
   const createSwap = useCallback(async (transactionPin) => {
@@ -638,6 +723,13 @@ export function SwapProvider({ children }) {
           return '';
         }
         return typeof value === 'string' ? value : String(value);
+      };
+
+      // Format exchange rate with exactly 4 decimal places for transmission
+      const formatRateToFour = (value) => {
+        const numeric = toNumericValue(value);
+        if (!Number.isFinite(numeric)) return '0.0000';
+        return numeric.toFixed(4);
       };
 
       const transactionData = {
@@ -696,7 +788,8 @@ export function SwapProvider({ children }) {
         currency_from: conversion.currencyFrom,
         amount_received: amountReceivedString,
         currency_to: conversion.currencyTo,
-        exchange_rate: toStringSafe(conversion.rate),
+        // exchange rate should be sent as a 4-decimal string for consistency
+        exchange_rate: toStringSafe(formatRateToFour(conversion.rate)),
         transaction_data: JSON.stringify(transactionData),
         metadata: JSON.stringify(metadata),
         notes: resolvedNotes,
@@ -787,16 +880,26 @@ export function SwapProvider({ children }) {
     }
 
     // ADD VALIDATION FOR DIFFERENT DELIVERY METHODS
+    // Only require full bank validation for Nigerian (NGN) bank transfers.
+    // Other bank-transfer delivery methods (UGX, XAF, etc.) do not require
+    // the account name / account number to be pre-validated in-app. In those
+    // cases we allow empty deliveryDetails and the swap can proceed.
     if (conversion.deliveryMethod === 'bank-transfer') {
-      if (!conversion.deliveryDetails?.bank) {
-        errors.push('Bank name is required');
+      const toCurrency = (conversion.currencyTo || '').toString().trim().toUpperCase();
+
+      if (toCurrency === 'NGN') {
+        if (!conversion.deliveryDetails?.bank) {
+          errors.push('Bank name is required');
+        }
+        if (!conversion.deliveryDetails?.accountNumber) {
+          errors.push('Account number is required');
+        }
+        if (!conversion.deliveryDetails?.accountName) {
+          errors.push('Account name is required');
+        }
       }
-      if (!conversion.deliveryDetails?.accountNumber) {
-        errors.push('Account number is required');
-      }
-      if (!conversion.deliveryDetails?.accountName) {
-        errors.push('Account name is required');
-      }
+      // For other currencies we intentionally do not validate bank details and
+      // allow the form to submit with empty bank inputs per business rule.
     }
 
     // ADD VALIDATION FOR MOBILE MONEY
@@ -902,6 +1005,7 @@ export function SwapProvider({ children }) {
     availablePairs,
     adminRates,
     transactionHistory,
+    availableMethods,
 
     // Conversion Actions
     calculateConversion,
