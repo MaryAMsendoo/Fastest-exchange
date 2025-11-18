@@ -38,7 +38,7 @@ export default function CryptoPaymentMethod() {
   const cryptoNetworks = [
     { id: 'trc20', label: 'USDT - TRC 20', walletAddress: 'TFFa8jMDM8FsThNKYsq7ti5c84BhnRZEMy' },
     { id: 'erc20', label: 'USDT - ERC 20', walletAddress: '0x742d35Cc6634C0532925a3b8Df89A5f5B7f1e8B4' },
-    // { id: 'bep20', label: 'USDT - BEP 20', walletAddress: '0x742d35Cc6634C0532925a3b8Df89A5f5B7f1e8B4' }
+    { id: 'bep20', label: 'USDT - BEP 20', walletAddress: '0x742d35Cc6634C0532925a3b8Df89A5f5B7f1e8B4' }
   ];
 
   const [apiCryptoMethods, setApiCryptoMethods] = useState([]);

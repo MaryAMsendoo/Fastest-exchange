@@ -797,8 +797,8 @@ const buildTransactionModel = (transaction, index) => {
     ),
     exchange_rate:
       Intl.NumberFormat('en-US', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
+        minimumFractionDigits: 4,
+        maximumFractionDigits: 4,
       }).format(transaction?.exchange_rate ??
         transaction?.rate),
     date: formatDate(

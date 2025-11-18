@@ -2,7 +2,7 @@
 import React, { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react';
 import { exchangeRateService } from '../services/exchangeRateService';
 import api from '../services/api';
-import { createTransaction } from '../services/endPoints';
+// NOTE: createTransaction endpoint is not used here, but available in endPoints if needed
 import { toastSuccess, toastError } from '../services/toastService';
 
 // Delivery method checks based on "to" currency
@@ -725,6 +725,13 @@ const updateAvailableMethods = useCallback((fromCurrency, toCurrency) => {
         return typeof value === 'string' ? value : String(value);
       };
 
+      // Format exchange rate with exactly 4 decimal places for transmission
+      const formatRateToFour = (value) => {
+        const numeric = toNumericValue(value);
+        if (!Number.isFinite(numeric)) return '0.0000';
+        return numeric.toFixed(4);
+      };
+
       const transactionData = {
         delivery_method: conversion.deliveryMethod,
         delivery_details: conversion.deliveryDetails,
@@ -781,7 +788,8 @@ const updateAvailableMethods = useCallback((fromCurrency, toCurrency) => {
         currency_from: conversion.currencyFrom,
         amount_received: amountReceivedString,
         currency_to: conversion.currencyTo,
-        exchange_rate: toStringSafe(conversion.rate),
+        // exchange rate should be sent as a 4-decimal string for consistency
+        exchange_rate: toStringSafe(formatRateToFour(conversion.rate)),
         transaction_data: JSON.stringify(transactionData),
         metadata: JSON.stringify(metadata),
         notes: resolvedNotes,
