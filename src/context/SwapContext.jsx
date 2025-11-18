@@ -240,6 +240,8 @@ const updateAvailableMethods = useCallback((fromCurrency, toCurrency) => {
               low_rate: invertedLow,
               minimum_amount: reverseEntry?.minimum_amount ?? reverseEntry?.minimumAmount ?? reverseEntry?.min_amount ?? undefined
             };
+            // Preserve `is_reversal` flag from the reverse entry where possible.
+            adminRateEntry.is_reversal = reverseEntry?.is_reversal;
           }
         }
       }
@@ -270,7 +272,13 @@ const updateAvailableMethods = useCallback((fromCurrency, toCurrency) => {
             chosenRate = parsedLowRate;
           }
 
-          const receivedAmount = amount * chosenRate;
+          // If the admin rate is flagged as a reversal, then the stored rate is the
+          // inverse of how we should compute received amounts (i.e., the API is
+          // telling us "1 target = X source
+          // -> to compute target from source, divide by the rate"). In that
+          // case divide rather than multiply.
+          const isReversal = Boolean(adminRateEntry?.is_reversal);
+          const receivedAmount = isReversal ? amount / chosenRate : amount * chosenRate;
 
           return {
             rate: chosenRate,
@@ -285,13 +293,23 @@ const updateAvailableMethods = useCallback((fromCurrency, toCurrency) => {
         }
       }
 
-      // If no admin rate found, try the public convert/current rate API
+      // If no admin rate found, try the public current rate API (do not call the
+      // /convert/ endpoint — prefer the single-rate 'get' endpoint instead).
       try {
         // backend expects from_currency / to_currency parameter names
-        const resp = await exchangeRateService.convertCurrency({ from_currency: normalizedFrom, to_currency: normalizedTo, amount });
+        const resp = await exchangeRateService.getCurrentRate({ from_currency: normalizedFrom, to_currency: normalizedTo, amount });
         const payload = resp?.data ?? resp;
 
+        // If the API returns a list of rates (e.g., payload.rates or nested array),
+        // prefer the first list entry instead of the top-level rate fields.
+        const apiRatesList = extractRatesArray(payload?.rates ?? payload?.data ?? payload);
+        const firstRateItem = Array.isArray(apiRatesList) && apiRatesList.length > 0 ? apiRatesList[0] : null;
+
         const parsedApiRate = parseFloat(
+          // Prefer rate from first element in the list when available
+          firstRateItem?.rate ??
+          firstRateItem?.exchange_rate ??
+          firstRateItem?.mid_rate ??
           payload?.rate ??
           payload?.exchange_rate ??
           payload?.mid_rate ??
@@ -302,21 +320,30 @@ const updateAvailableMethods = useCallback((fromCurrency, toCurrency) => {
         );
 
         const apiReceivedAmount =
+          // prefer the first item if present
+          firstRateItem?.received_amount ??
+          firstRateItem?.converted_amount ??
           payload?.received_amount ??
           payload?.converted_amount ??
           payload?.data?.received_amount ??
           (Number.isFinite(parsedApiRate) ? amount * parsedApiRate : null);
 
-        const apiFees = parseFloat(payload?.fees ?? payload?.fee ?? payload?.data?.fees ?? 0) || 0;
+        const apiFees = parseFloat(
+          firstRateItem?.fees ??
+          payload?.fees ??
+          payload?.fee ??
+          payload?.data?.fees ??
+          0
+        ) || 0;
 
         if (Number.isFinite(parsedApiRate) && parsedApiRate > 0) {
           return {
             rate: parsedApiRate,
             receivedAmount: apiReceivedAmount ?? amount * parsedApiRate,
             fees: apiFees,
-            rateId: payload?.id ?? payload?.rate_id ?? `api_${normalizedFrom}_${normalizedTo}`,
-            expiresAt: payload?.expires_at ?? payload?.expiresAt ?? null,
-            provider: payload?.provider ?? 'api'
+            rateId: firstRateItem?.id ?? firstRateItem?.rate_id ?? payload?.id ?? payload?.rate_id ?? `api_${normalizedFrom}_${normalizedTo}`,
+            expiresAt: firstRateItem?.expires_at ?? firstRateItem?.expiresAt ?? payload?.expires_at ?? payload?.expiresAt ?? null,
+            provider: firstRateItem?.provider ?? payload?.provider ?? 'api'
           };
         }
       } catch (err) {
@@ -845,16 +872,26 @@ const updateAvailableMethods = useCallback((fromCurrency, toCurrency) => {
     }
 
     // ADD VALIDATION FOR DIFFERENT DELIVERY METHODS
+    // Only require full bank validation for Nigerian (NGN) bank transfers.
+    // Other bank-transfer delivery methods (UGX, XAF, etc.) do not require
+    // the account name / account number to be pre-validated in-app. In those
+    // cases we allow empty deliveryDetails and the swap can proceed.
     if (conversion.deliveryMethod === 'bank-transfer') {
-      if (!conversion.deliveryDetails?.bank) {
-        errors.push('Bank name is required');
+      const toCurrency = (conversion.currencyTo || '').toString().trim().toUpperCase();
+
+      if (toCurrency === 'NGN') {
+        if (!conversion.deliveryDetails?.bank) {
+          errors.push('Bank name is required');
+        }
+        if (!conversion.deliveryDetails?.accountNumber) {
+          errors.push('Account number is required');
+        }
+        if (!conversion.deliveryDetails?.accountName) {
+          errors.push('Account name is required');
+        }
       }
-      if (!conversion.deliveryDetails?.accountNumber) {
-        errors.push('Account number is required');
-      }
-      if (!conversion.deliveryDetails?.accountName) {
-        errors.push('Account name is required');
-      }
+      // For other currencies we intentionally do not validate bank details and
+      // allow the form to submit with empty bank inputs per business rule.
     }
 
     // ADD VALIDATION FOR MOBILE MONEY

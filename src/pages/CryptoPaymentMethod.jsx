@@ -38,7 +38,7 @@ export default function CryptoPaymentMethod() {
   const cryptoNetworks = [
     { id: 'trc20', label: 'USDT - TRC 20', walletAddress: 'TFFa8jMDM8FsThNKYsq7ti5c84BhnRZEMy' },
     { id: 'erc20', label: 'USDT - ERC 20', walletAddress: '0x742d35Cc6634C0532925a3b8Df89A5f5B7f1e8B4' },
-    { id: 'bep20', label: 'USDT - BEP 20', walletAddress: '0x742d35Cc6634C0532925a3b8Df89A5f5B7f1e8B4' }
+    // { id: 'bep20', label: 'USDT - BEP 20', walletAddress: '0x742d35Cc6634C0532925a3b8Df89A5f5B7f1e8B4' }
   ];
 
   const [apiCryptoMethods, setApiCryptoMethods] = useState([]);
@@ -226,10 +226,10 @@ export default function CryptoPaymentMethod() {
       {/* Left Column - Payment Method & Instructions */}
       <div className='lg:col-span-8 col-span-12'>
         {/* Payment Method Selection */}
-        <div className='mb-8 p-8'>
-          <h2 className='text-[var(--primary-color)] md:pt-6 text-5xl font-bold mb-2'>Payment Method</h2>
+        <div className='mb-8 p-2'>
+          {/* <h2 className='text-[var(--primary-color)] md:pt-6 text-5xl font-bold mb-2'>Payment Method</h2>
           <p className='text-gray-600 mb-4'>What is your preferred payment Method?</p>
-          
+           */}
           {/* <div className='grid grid-cols-1 md:grid-cols-3 gap-3'>
             {networksToShow.map((network) => (
               <button
@@ -255,10 +255,10 @@ export default function CryptoPaymentMethod() {
 
           {/* Crypto providers list - similar to Mobile Money */}
           {filteredCryptoMethods?.length > 0 && (
-            <div className='flex items-center gap-2 overflow-x-auto pb-2 mt-4 pt-4'>
+            <div className='flex  gap-2 overflow-x-auto mt-4'>
               {filteredCryptoMethods.map((pm) => {
                 const activePm = pm?.id === selectedCryptoMethod?.id;
-                const img = pm?.image || null;
+                // const img = pm?.image || null;
 
                 return (
                   <button
