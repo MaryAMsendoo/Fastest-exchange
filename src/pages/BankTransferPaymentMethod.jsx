@@ -43,6 +43,7 @@ export default function BankTransferPaymentMethod() {
   // }, [setPaymentMethod]);
 
   // fetch and select a random bank transfer method for display
+  
   useEffect(() => {
     let active = true;
 
