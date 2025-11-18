@@ -25,7 +25,7 @@ import AccountSetting from "../pages/AccountSetting";
 import KycRequirementModal from "../Components/organisms/KycRequirementModal";
 import CreatePinPage from "../pages/CreatePin";
 import CryptoPaymentMethod from "../pages/CryptoPaymentMethod";
-import CryptoBankTransfer from "../pages/CryptoBanKTransfer";
+import CryptoBankTransfer from "../pages/CryptoBankTransfer";
 
 const DashboardRouting = () => {
   return (
