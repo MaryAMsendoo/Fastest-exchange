@@ -1,5 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import RegNavbar from '../Components/organisms/RegNavbar';
+import RegFooter from '../Components/organisms/RegFooter';
+import SignUpTitle from '../Components/atoms/SignUpTitle';
+import mailsent from '../assets/mailsent.png';
+import { useUser } from '../Components/auth/UserContext';
 import FormRow from '../Components/molecules/FormRow';
 import Button from '../Components/atoms/Button';
 import Modal from '../Components/atoms/Modal';
@@ -118,9 +123,20 @@ export default function CreateNewPassword() {
     }
   };
 
+  const { user } = useUser();
+
   const handleModalContinue = () => {
     setShowModal(false);
-    navigate("/dashboard/settings");
+
+    // If user is not authenticated or this is the unauthenticated reset flow,
+    // return to login. Otherwise navigate to settings.
+    const isUnauthFlow = !user;
+
+    if (isUnauthFlow) {
+      navigate('/login');
+    } else {
+      navigate('/dashboard/settings');
+    }
   };
 
   const handleInputChange = (field, value) => {
@@ -164,8 +180,22 @@ export default function CreateNewPassword() {
     );
   };
 
+  const h1 = <><span>Reset <br /> Password</span> <br /> <span className='text-[var(--secondary-color)]'>for</span> your account</>
+
   return (
-    <div className='pt-6'>
+    <div className='relative pt-17'>
+      <RegNavbar />
+      <div className='grid md:grid-cols-2 gap-x-4'>
+        <div className='md:block hidden'>
+          <SignUpTitle h1={h1} />
+        </div>
+        <div className='flex justify-left py-[10%] md:py-[3.5%] px-[10%]'>
+          <div>
+            <div className='w-[70px] py-4'>
+              <img src={mailsent} alt='Mail sent' className='w-[70px]' />
+            </div>
+
+            <div className='text-[#515151] md:text-[.75rem] text-[1rem]'>
       <div>
         <h2 className='text-[1.7rem] font-[700] text-[var(--primary-color)]'>Enter New Password</h2>
         <p className='text-gray-600 text-[.8rem] font-[500]'>
@@ -241,6 +271,11 @@ export default function CreateNewPassword() {
           />
         )}
       </form>
+            </div>
+          </div>
+        </div>
+      </div>
+      <RegFooter />
     </div>
   );
 }
