@@ -122,6 +122,12 @@ export const buildReceiptInnerMarkup = ({
   estimatedCompletionValue,
   deliveryRowsMarkup,
   shareTimestampValue,
+  // ADD THESE NEW PARAMETERS
+  senderName,
+  senderPhone,
+  senderAddress,
+  recipientBankName,
+  transferTaxesValue
 }) => `
         <div class="receipt-wrapper">
             <div class="receipt-card">
@@ -151,6 +157,27 @@ export const buildReceiptInnerMarkup = ({
                     </div>
                 </div>
 
+                <!-- ADD NEW SENDER AND RECIPIENT DETAILS SECTION -->
+                <div class="info-grid">
+                    <h2>Sender Details</h2>
+                    <div class="info-row">
+                        <span class="info-label">Sender</span>
+                        <span class="info-value">${sanitizeValue(senderName)}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Sender Phone Number</span>
+                        <span class="info-value">${sanitizeValue(senderPhone)}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Sender Address</span>
+                        <span class="info-value">${sanitizeValue(senderAddress)}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Recipient Bank</span>
+                        <span class="info-value">${sanitizeValue(recipientBankName)}</span>
+                    </div>
+                </div>
+
                 <div class="currency-bridge">
                     ${sendingBadge}
                     <div class="exchange-icon">&rarr;</div>
@@ -176,6 +203,10 @@ export const buildReceiptInnerMarkup = ({
                     <div class="meta-item">
                         <span>Fees</span>
                         <strong>${sanitizeValue(feesValue)}</strong>
+                    </div>
+                    <div class="meta-item">
+                        <span>Transfer Taxes</span>
+                        <strong>${sanitizeValue(transferTaxesValue)}</strong>
                     </div>
                     <div class="meta-item">
                         <span>Total debited</span>
@@ -234,6 +265,11 @@ export const buildReceiptPlainText = ({
   estimatedCompletionValue,
   deliveryFieldsData,
   shareTimestampValue,
+  senderName,
+  senderPhone,
+  senderAddress,
+  recipientBankName,
+  transferTaxesValue
 }) => {
   const lines = [
     'Fastest Exchange Receipt',
@@ -241,10 +277,19 @@ export const buildReceiptPlainText = ({
     `Status: ${sanitizeValue(statusLabel)}`,
     `Progress: ${sanitizeValue(currentStepLabel)}`,
     `Created: ${sanitizeValue(createdAtValue)}`,
+    '',
+    'Sender Details:',
+    `Sender: ${sanitizeValue(senderName)}`,
+    `Sender Phone Number: ${sanitizeValue(senderPhone)}`,
+    `Sender Address: ${sanitizeValue(senderAddress)}`,
+    `Recipient Bank: ${sanitizeValue(recipientBankName)}`,
+    '',
+    'Transaction Details:',
     `Amount Sent: ${sanitizeValue(amountSendingValue)}`,
     `Amount Received: ${sanitizeValue(amountReceivingValue)}`,
     `Exchange Rate: ${sanitizeValue(exchangeRateValue)}`,
     `Fees: ${sanitizeValue(feesValue)}`,
+    `Transfer Taxes: ${sanitizeValue(transferTaxesValue)}`,
     `Total Debited: ${sanitizeValue(totalDebitedValue)}`,
     `Payment Method: ${sanitizeValue(paymentMethodValue)}`,
     `Estimated Completion: ${sanitizeValue(estimatedCompletionValue)}`,

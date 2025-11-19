@@ -132,6 +132,17 @@ export default function TransactionStatusModal({
     const transactionId = conversion?.transactionId || 'Pending';
     const createdAt = conversion?.createdAt;
 
+    const senderName = conversion?.senderName || conversion?.sender_name || 'N/A';
+    const senderPhone = conversion?.senderPhone || conversion?.sender_phone || 'N/A';
+    const senderAddress = conversion?.senderAddress || conversion?.sender_address || 'N/A';
+    const recipientBankName = conversion?.recipientBank || conversion?.recipient_bank || 'N/A';
+    const transferTaxes = conversion?.transferTaxes || conversion?.transfer_taxes || 'N/A';
+
+    // Format the transfer taxes value
+    const transferTaxesValue = transferTaxes !== 'N/A' ?
+        `${formatAmount(transferTaxes)} ${sanitizeValue(sendingCurrency)}` :
+        'N/A';
+
     const trackerStepLabels = [
         <div className='flex flex-col'><span className='text-left font-[900]'>Processing</span> <span className='text-gray-500 text-left text-[.9rem]'>Payment Received and Processing</span></div>,
         'At Recipients Bank',
@@ -277,24 +288,34 @@ export default function TransactionStatusModal({
             estimatedCompletionValue: estimatedCompletion,
             deliveryRowsMarkup,
             shareTimestampValue,
+            senderName: sanitizeValue(senderName),
+            senderPhone: sanitizeValue(senderPhone),
+            senderAddress: sanitizeValue(senderAddress),
+            recipientBankName: sanitizeValue(recipientBankName),
+            transferTaxesValue: transferTaxesValue,
         });
 
         const receiptHtmlDocument = buildReceiptHtmlDocument(receiptInnerMarkup);
         const receiptPlainText = buildReceiptPlainText({
-            transactionIdValue: transactionId,
-            statusLabel,
-            currentStepLabel,
-            createdAtValue,
-            amountSendingValue: amountSentValue,
-            amountReceivingValue: amountReceivedValue,
-            exchangeRateValue,
-            feesValue,
-            totalDebitedValue,
-            paymentMethodValue: paymentMethod,
-            estimatedCompletionValue: estimatedCompletion,
-            deliveryFieldsData: deliveryFields,
-            shareTimestampValue,
-        });
+    transactionIdValue: transactionId,
+    statusLabel,
+    currentStepLabel,
+    createdAtValue,
+    amountSendingValue: amountSentValue,
+    amountReceivingValue: amountReceivedValue,
+    exchangeRateValue,
+    feesValue,
+    totalDebitedValue,
+    paymentMethodValue: paymentMethod,
+    estimatedCompletionValue: estimatedCompletion,
+    deliveryFieldsData: deliveryFields,
+    shareTimestampValue,
+    senderName: sanitizeValue(senderName),
+    senderPhone: sanitizeValue(senderPhone),
+    senderAddress: sanitizeValue(senderAddress),
+    recipientBankName: sanitizeValue(recipientBankName),
+    transferTaxesValue: transferTaxesValue,
+});
 
         setShareFeedback(null);
         setIsSharing(true);
