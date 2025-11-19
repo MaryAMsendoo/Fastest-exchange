@@ -10,15 +10,17 @@ const deliveryMethodRules = {
   'UGX': ['bank-transfer', 'cash', 'mobile-money'],
   'NGN': ['bank-transfer'],
   'XAF': ['bank-transfer', 'mobile-money'],
-  'USD': ['bep20', 'erc20', 'trc20']
+  'USD': ['bank-transfer', 'cash'],  
+  'USDT': ['bep20', 'erc20', 'trc20']  
 };
 
-// Payment method checks based on "from" currency
+// Payment method checks based on "from" currency  
 const paymentMethodRules = {
   'UGX': ['cash', 'mobile-money'],
   'NGN': ['bank-transfer'],
   'XAF': ['mobile-money'],
-  'USD': ['bep20', 'erc20', 'trc20']
+  'USD': ['cash'],  
+  'USDT': ['bep20', 'erc20', 'trc20']  
 };
 
 const SwapContext = createContext();

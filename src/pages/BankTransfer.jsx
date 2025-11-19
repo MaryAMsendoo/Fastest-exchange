@@ -368,9 +368,6 @@ export default function BankTransfer() {
       <form onSubmit={handleSubmit} className='mt-6 mb-8 flex flex-col gap-y-6 w-full max-w-sm md:mx-0 text-[var(--primary-color)]'>
         {/* Bank Select Field with API Data */}
         <div className="flex flex-col gap-2">
-          <label htmlFor="bank" className="text-base md:text-[1rem] font-medium text-[var(--gray2-color)]">
-            Bank
-          </label>
 
           {/* Bank input: show dropdown bank list for NGN, otherwise show a normal text input. */}
           { (conversion?.currencyTo || '').toString().trim().toUpperCase() === 'NGN' ? (
