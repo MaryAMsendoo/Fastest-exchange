@@ -91,7 +91,7 @@ const Header = () => {
   const showBreadcrumb = location.pathname !== "/swap";
 
   return (
-    <header className="bg-white fixed top-0 left-4 right-0 pl-14 md:pl-24 lg:pl-80 pr-3 pt-3 mb-4 ">
+    <header className="bg-white fixed top-0 left-4 right-0 pl-14 md:pl-24 lg:pl-80 pr-3 pt-3 mb-14 ">
       <div className="flex flex-row justify-between md:items-start gap-2">
         {/* Left Side */}
         <div className="flex flex-col">

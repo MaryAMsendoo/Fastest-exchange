@@ -122,7 +122,6 @@ export const buildReceiptInnerMarkup = ({
   estimatedCompletionValue,
   deliveryRowsMarkup,
   shareTimestampValue,
-  // ADD THESE NEW PARAMETERS
   senderName,
   senderPhone,
   senderAddress,

@@ -452,7 +452,6 @@ const buildTransactionShareArtifacts = (transaction) => {
     estimatedCompletionValue,
     deliveryRowsMarkup,
     shareTimestampValue,
-    // FIXED: Now senderName is defined
     senderName: sanitizeReceiptValue(senderName),
     senderPhone: sanitizeReceiptValue(senderPhone),
     senderAddress: sanitizeReceiptValue(senderAddress),

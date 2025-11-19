@@ -34,6 +34,10 @@ export default function CryptoPaymentMethod() {
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
 
+  // Add state for image loading errors
+  const [imageErrors, setImageErrors] = useState(new Set());
+  const [allImagesFailed, setAllImagesFailed] = useState(false);
+
   // Crypto network configurations
   const cryptoNetworks = [
     { id: 'trc20', label: 'USDT - TRC 20', walletAddress: 'TFFa8jMDM8FsThNKYsq7ti5c84BhnRZEMy' },
@@ -123,6 +127,20 @@ export default function CryptoPaymentMethod() {
       });
   };
 
+  // Handle image loading errors
+  const handleImageError = (providerId) => {
+    setImageErrors(prev => {
+      const newErrors = new Set(prev).add(providerId);
+      
+      // Check if ALL images have failed to load
+      if (filteredCryptoMethods.length > 0 && newErrors.size === filteredCryptoMethods.length) {
+        setAllImagesFailed(true);
+      }
+      
+      return newErrors;
+    });
+  };
+
   const handleFileChange = async (e) => {
     const file = e.target.files[0];
     if (file) {
@@ -209,6 +227,12 @@ export default function CryptoPaymentMethod() {
   // Combined loading state
   const isLoading = loading || isUploading;
 
+  // Check if we have valid crypto methods to display
+  const hasValidCryptoMethods = filteredCryptoMethods && filteredCryptoMethods.length > 0;
+
+  // Check if we should show "No available payment details"
+  const shouldShowNoPaymentDetails = !hasValidCryptoMethods || allImagesFailed;
+
   // Show loading while validating
   if (isValidating) {
     return (
@@ -227,38 +251,19 @@ export default function CryptoPaymentMethod() {
       <div className='lg:col-span-8 col-span-12'>
         {/* Payment Method Selection */}
         <div className='mb-8 p-2'>
-          {/* <h2 className='text-[var(--primary-color)] md:pt-6 text-5xl font-bold mb-2'>Payment Method</h2>
-          <p className='text-gray-600 mb-4'>What is your preferred payment Method?</p>
-           */}
-          {/* <div className='grid grid-cols-1 md:grid-cols-3 gap-3'>
-            {networksToShow.map((network) => (
-              <button
-                key={network.id || network.networkId}
-                type='button'
-                onClick={() => setSelectedCryptoNetwork(network.networkId || network.id)}
-                className={`p-4 rounded-lg border-2 text-left transition-all ${
-                  selectedCryptoNetwork === (network.networkId || network.id)
-                    ? 'bg-[var(--primary-color)]'
-                    : 'border-gray-200 hover:border-gray-300'
-                }`}
-              >
-                <span className={`font-medium ${
-                  selectedCryptoNetwork === (network.networkId || network.id) 
-                    ? 'text-gray-50' 
-                    : 'text-gray-700'
-                }`}>
-                  {network.label}
-                </span>
-              </button>
-            ))}
-          </div> */}
-
           {/* Crypto providers list - similar to Mobile Money */}
-          {filteredCryptoMethods?.length > 0 && (
-            <div className='flex  gap-2 overflow-x-auto mt-4'>
+          {shouldShowNoPaymentDetails ? (
+            // Show message when no crypto methods OR all images failed
+            <div className="flex items-center justify-center py-8">
+              <div className="text-center">
+                <p className="text-gray-500 text-lg">No available payment details at the moment</p>
+                <p className="text-gray-400 text-sm mt-2">Please check back later or try another payment method</p>
+              </div>
+            </div>
+          ) : (
+            <div className='flex gap-2 overflow-x-auto mt-4'>
               {filteredCryptoMethods.map((pm) => {
                 const activePm = pm?.id === selectedCryptoMethod?.id;
-                // const img = pm?.image || null;
 
                 return (
                   <button
@@ -281,7 +286,12 @@ export default function CryptoPaymentMethod() {
                     className={`flex items-center gap-2 px-3 py-1 rounded-md border ${activePm ? 'border-blue-500 bg-blue-50' : 'border-gray-200'} cursor-pointer`}
                     >
                     
-                      <img src={'/src/assets/svg/usdt.svg'} alt={pm.provider || pm.label || 'crypto provider'} className='w-5 h-5 rounded-full object-contain' />
+                      <img 
+                        src={pm.image || '/src/assets/svg/usdt.svg'} 
+                        alt={pm.provider || pm.label || 'crypto provider'} 
+                        className='w-5 h-5 rounded-full object-contain'
+                        onError={() => handleImageError(pm.id)}
+                      />
                     
                     <span className='text-[.85rem] font-[600]'>{pm.provider || pm.label}</span>
                   </button>
@@ -298,92 +308,95 @@ export default function CryptoPaymentMethod() {
           )}
         </div>
 
-        {/* How to Send Instructions */}
-        <div className='bg-white rounded-lg p-4 mb-6'>
-          <h3 className='text-[var(--primary-color)] text-xl font-bold mb-4'>How to send using crypto</h3>
-          
-          {/* Step 1 */}
-          <div className='mb-4'>
-            <h4 className='text-primary-400 mb-2'>Step 1</h4>
-            <p className='font-bold text-primary-900 mb-4 '>
-              Kindly make the transfer to the wallet address below as shown in the transaction summary
-            </p>
+        {/* Only show payment instructions if we have valid methods AND images loaded successfully */}
+        {!shouldShowNoPaymentDetails && selectedCryptoMethod && (
+          <div className='bg-white rounded-lg p-4 mb-6'>
+            <h3 className='text-[var(--primary-color)] text-xl font-bold mb-4'>How to send using crypto</h3>
             
-            {/* Wallet Address */}
-            <div className='bg-gray-50 rounded-lg p-4 relative'>
-              {/* small icon beside the address (not watermark) */}
-              <label className='block text-sm font-medium text-gray-700 mb-2 relative z-20'>Wallet Address</label>
-              <div className='flex items-center justify-start bg-white px-3 py-2 rounded relative z-10'>
-                <img
-                  src={selectedCryptoMethod?.image || '/src/assets/svg/btc.svg'}
-                  alt={selectedCryptoMethod?.provider || 'qr code'}
-                  className='w-24 h-24 object-contain mr-4 select-none'
-                />
+            {/* Step 1 */}
+            <div className='mb-4'>
+              <h4 className='text-primary-400 mb-2'>Step 1</h4>
+              <p className='font-bold text-primary-900 mb-4 '>
+                Kindly make the transfer to the wallet address below as shown in the transaction summary
+              </p>
+              
+              {/* Wallet Address */}
+              <div className='bg-gray-50 rounded-lg p-4 relative'>
+                {/* small icon beside the address (not watermark) */}
+                <label className='block text-sm font-medium text-gray-700 mb-2 relative z-20'>Wallet Address</label>
+                <div className='flex items-center justify-start bg-white px-3 py-2 rounded relative z-10'>
+                  <img
+                    src={selectedCryptoMethod?.image || '/src/assets/svg/btc.svg'}
+                    alt={selectedCryptoMethod?.provider || 'qr code'}
+                    className='w-24 h-24 object-contain mr-4 select-none'
+                    onError={(e) => {
+                      e.target.src = '/src/assets/svg/usdt.svg';
+                    }}
+                  />
 
-                <div className='flex items-center'>
-                  <span className='font-mono text-sm break-all text-center'>{selectedAddress || walletAddress}</span>
-                  <button
-                    type='button'
-                    onClick={() => handleCopy('wallet', selectedAddress || walletAddress)}
-                    className='ml-2 p-1 hover:bg-gray-100 rounded'
-                    aria-label='Copy wallet address'
-                  >
-                    <Copy size={16} className="text-gray-500" />
-                  </button>
+                  <div className='flex items-center'>
+                    <span className='font-mono text-sm break-all text-center'>{selectedAddress || walletAddress}</span>
+                    <button
+                      type='button'
+                      onClick={() => handleCopy('wallet', selectedAddress || walletAddress)}
+                      className='ml-2 p-1 hover:bg-gray-100 rounded'
+                      aria-label='Copy wallet address'
+                    >
+                      <Copy size={16} className="text-gray-500" />
+                    </button>
+                  </div>
+                </div>
+                {copiedField === 'wallet' && (
+                  <p className='text-green-600 text-xs mt-1'>Copied to clipboard!</p>
+                )}
+              </div>
+            </div>
+
+            {/* Step 2 */}
+            <div>
+              <h4 className='text-primary-400 mb-2'>Step 2</h4>
+              <p className='font-bold text-primary-900 mb-4'>Attach screenshot of proof and continue</p>
+              
+              {/* File Upload Section */}
+              <div className='flex gap-2 md:flex-row flex-col'>
+                <div className='md:w-[280px] w-full'>
+                  <Button
+                    label={isUploading ? 'Uploading...' : (selectedFile ? 'File Selected' : 'Upload Proof of Payment')}
+                    style={{ fontSize: "13px" }}
+                    image={isUploading ? null : <ArrowUp />}
+                    onClick={triggerFileSelect}
+                    disabled={isLoading || isUploading}
+                  />
+                  <p className={`text-sm mt-1 ${
+                    selectedFile ? 'text-green-500' : 
+                    isUploading ? 'text-blue-500' : 
+                    'text-gray-500'
+                  }`}>
+                    {isUploading ? 'Uploading...' : message}
+                  </p>
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    style={{ display: 'none' }}
+                    onChange={handleFileChange}
+                    accept=".png, .jpg, .jpeg, .pdf"
+                    disabled={isUploading}
+                  />
+                </div>
+
+                <div className='md:w-[180px] w-full'>
+                  <Button
+                    label={isLoading ? 'Processing...' : 'Continue'}
+                    buttonVariant={selectedFile && !isLoading && !isUploading ? 'primary' : 'disabled'}
+                    image={selectedFile && !isLoading && !isUploading ? <ArrowUp /> : <img src={disabledArrow} alt="disabled" />}
+                    onClick={handleContinue}
+                    disabled={!selectedFile || isLoading || isUploading}
+                  />
                 </div>
               </div>
-              {copiedField === 'wallet' && (
-                <p className='text-green-600 text-xs mt-1'>Copied to clipboard!</p>
-              )}
             </div>
           </div>
-
-          {/* Step 2 */}
-          <div>
-            <h4 className='text-primary-400 mb-2'>Step 2</h4>
-            <p className='font-bold text-primary-900 mb-4'>Attach screenshot of proof and continue</p>
-            
-            {/* File Upload Section */}
-            <div className='flex gap-2 md:flex-row flex-col'>
-              <div className='md:w-[280px] w-full'>
-                <Button
-                  label={isUploading ? 'Uploading...' : (selectedFile ? 'File Selected' : 'Upload Proof of Payment')}
-                  style={{ fontSize: "13px" }}
-                  image={isUploading ? null : <ArrowUp />}
-                  onClick={triggerFileSelect}
-                  disabled={isLoading || isUploading}
-                />
-                <p className={`text-sm mt-1 ${
-                  selectedFile ? 'text-green-500' : 
-                  isUploading ? 'text-blue-500' : 
-                  'text-gray-500'
-                }`}>
-                  {isUploading ? 'Uploading...' : message}
-                </p>
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  style={{ display: 'none' }}
-                  onChange={handleFileChange}
-                  accept=".png, .jpg, .jpeg, .pdf"
-                  disabled={isUploading}
-                />
-              </div>
-
-              <div className='md:w-[180px] w-full'>
-                <Button
-                  label={isLoading ? 'Processing...' : 'Continue'}
-                  buttonVariant={selectedFile && !isLoading && !isUploading ? 'primary' : 'disabled'}
-                  image={selectedFile && !isLoading && !isUploading ? <ArrowUp /> : <img src={disabledArrow} alt="disabled" />}
-                  onClick={handleContinue}
-                  disabled={!selectedFile || isLoading || isUploading}
-                />
-              </div>
-            </div>
-          </div>
-          {/* Provider summary - similar to mobile & bank pages */}
-          
-        </div>
+        )}
       </div>
 
       {/* Right Column - Transaction Summary */}
