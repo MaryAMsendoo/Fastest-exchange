@@ -3,6 +3,7 @@ import { useSwap } from '../context/SwapContext'
 import nigeria from "../assets/svg/ngn.svg";
 import ugx from "../assets/svg/ugx.svg";
 import cameroom from "../assets/svg/xaf.svg";
+import usd from "../assets/svg/usd.svg";
 import cryptoicon from "../assets/crypto.jpg";
 import danger from "../assets/svg/danger.svg";
 import { Outlet } from 'react-router-dom';
@@ -26,6 +27,11 @@ const DeliveryMethod = () => {
       name: "Uganda", 
       flag: ugx, 
       currency: "UGX"
+    },
+    'USD': { 
+      name: "United States", 
+      flag: usd, 
+      currency: "USD"
     },
     'USDT': { 
       name: "Crypto", 

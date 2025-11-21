@@ -10,15 +10,17 @@ const deliveryMethodRules = {
   'UGX': ['bank-transfer', 'cash', 'mobile-money'],
   'NGN': ['bank-transfer'],
   'XAF': ['bank-transfer', 'mobile-money'],
-  'USD': ['bep20', 'erc20', 'trc20']
+  'USD': ['bank-transfer', 'cash'],
+  'USDT': ['bep20', 'erc20', 'trc20']
 };
 
-// Payment method checks based on "from" currency
+// Payment method checks based on "from" currency  
 const paymentMethodRules = {
   'UGX': ['cash', 'mobile-money'],
   'NGN': ['bank-transfer'],
   'XAF': ['mobile-money'],
-  'USD': ['bep20', 'erc20', 'trc20']
+  'USD': ['cash'],
+  'USDT': ['bep20', 'erc20', 'trc20']
 };
 
 const SwapContext = createContext();
@@ -84,9 +86,9 @@ export function SwapProvider({ children }) {
   const lastConversionRequestRef = useRef(null);
   const adminRatesFetchInFlightRef = useRef(false);
   const [availableMethods, setAvailableMethods] = useState({
-  deliveryMethods: [],
-  paymentMethods: []
-});
+    deliveryMethods: [],
+    paymentMethods: []
+  });
 
   // Fetch available currency pairs
   const fetchCurrencyPairs = useCallback(async () => {
@@ -172,35 +174,35 @@ export function SwapProvider({ children }) {
     [adminRates]
   );
 
-// Function to update available methods based on currency pair
-const updateAvailableMethods = useCallback((fromCurrency, toCurrency) => {
-  // Get delivery methods based on "to" currency
-  const deliveryMethods = deliveryMethodRules[toCurrency] || [];
-  // Get payment methods based on "from" currency
-  const paymentMethods = paymentMethodRules[fromCurrency] || [];
-  
-  // Update available methods state
-  setAvailableMethods(prev => ({
-    ...prev,
-    deliveryMethods,
-    paymentMethods
-  }));
+  // Function to update available methods based on currency pair
+  const updateAvailableMethods = useCallback((fromCurrency, toCurrency) => {
+    // Get delivery methods based on "to" currency
+    const deliveryMethods = deliveryMethodRules[toCurrency] || [];
+    // Get payment methods based on "from" currency
+    const paymentMethods = paymentMethodRules[fromCurrency] || [];
 
-  // Auto-select methods ONLY if current selection is invalid
-  setConversion(prev => {
-    const currentDeliveryMethod = prev.deliveryMethod;
-    const currentPaymentMethod = prev.paymentMethod;
-    
-    const shouldAutoSelectDelivery = !currentDeliveryMethod || !deliveryMethods.includes(currentDeliveryMethod);
-    const shouldAutoSelectPayment = !currentPaymentMethod || !paymentMethods.includes(currentPaymentMethod);
-    
-    return {
+    // Update available methods state
+    setAvailableMethods(prev => ({
       ...prev,
-      deliveryMethod: shouldAutoSelectDelivery ? deliveryMethods[0] || null : currentDeliveryMethod,
-      paymentMethod: shouldAutoSelectPayment ? paymentMethods[0] || null : currentPaymentMethod
-    };
-  });
-}, []);
+      deliveryMethods,
+      paymentMethods
+    }));
+
+    // Auto-select methods ONLY if current selection is invalid
+    setConversion(prev => {
+      const currentDeliveryMethod = prev.deliveryMethod;
+      const currentPaymentMethod = prev.paymentMethod;
+
+      const shouldAutoSelectDelivery = !currentDeliveryMethod || !deliveryMethods.includes(currentDeliveryMethod);
+      const shouldAutoSelectPayment = !currentPaymentMethod || !paymentMethods.includes(currentPaymentMethod);
+
+      return {
+        ...prev,
+        deliveryMethod: shouldAutoSelectDelivery ? deliveryMethods[0] || null : currentDeliveryMethod,
+        paymentMethod: shouldAutoSelectPayment ? paymentMethods[0] || null : currentPaymentMethod
+      };
+    });
+  }, []);
 
   // Get current exchange rate
   const fetchExchangeRate = useCallback(async (fromCurrency, toCurrency, amount = 1) => {
@@ -465,7 +467,7 @@ const updateAvailableMethods = useCallback((fromCurrency, toCurrency) => {
         rateId: rateData.rateId,
         expiresAt: rateData.expiresAt,
         provider: rateData.provider
-        
+
       }));
 
       updateAvailableMethods(fromCurrency, toCurrency);
@@ -489,6 +491,98 @@ const updateAvailableMethods = useCallback((fromCurrency, toCurrency) => {
       setLoading(false);
     }
   }, [fetchExchangeRate]);
+
+  const calculateReverseConversion = useCallback(async (receiveAmount, fromCurrency, toCurrency) => {
+    if (calculationTimeoutRef.current) {
+      clearTimeout(calculationTimeoutRef.current);
+    }
+
+    const normalizedReceiveAmount = roundToTwoDecimals(receiveAmount);
+
+    if (!normalizedReceiveAmount || normalizedReceiveAmount <= 0 || !fromCurrency || !toCurrency) {
+      setConversion(prev => ({
+        ...prev,
+        amountReceived: normalizedReceiveAmount || 0,
+        currencyFrom: fromCurrency,
+        currencyTo: toCurrency,
+        amountSent: 0,
+        rate: 0,
+        fees: 0,
+        totalAmount: 0
+      }));
+      return;
+    }
+
+    // Same currency conversion
+    if (fromCurrency === toCurrency) {
+      setConversion(prev => ({
+        ...prev,
+        amountSent: normalizedReceiveAmount,
+        currencyFrom: fromCurrency,
+        currencyTo: toCurrency,
+        amountReceived: normalizedReceiveAmount,
+        rate: 1,
+        fees: 0,
+        totalAmount: normalizedReceiveAmount
+      }));
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setRateError(null);
+
+      // Get the rate for the reverse pair (toCurrency → fromCurrency)
+      const rateData = await fetchExchangeRate(toCurrency, fromCurrency, normalizedReceiveAmount);
+
+      if (!rateData || rateData.rate === 0) {
+        throw new Error('No rate data available for reverse conversion');
+      }
+
+      // Calculate send amount: sendAmount = receiveAmount / rate
+      const sendAmount = normalizedReceiveAmount / rateData.rate;
+      const normalizedSendAmount = roundToTwoDecimals(sendAmount);
+      const normalizedFees = roundToTwoDecimals(rateData.fees);
+
+      // For reverse calculation, fees are applied to the send amount
+      const finalSendAmount = roundToTwoDecimals(Math.max(0, normalizedSendAmount + normalizedFees));
+
+      setConversion(prev => ({
+        ...prev,
+        amountSent: finalSendAmount,
+        amountReceived: normalizedReceiveAmount,
+        currencyFrom: fromCurrency,
+        currencyTo: toCurrency,
+        rate: rateData.rate,
+        low_rate: rateData.low_rate ?? null,
+        minimum_amount: rateData.minimum_amount ?? null,
+        fees: normalizedFees,
+        totalAmount: normalizedSendAmount,
+        rateId: rateData.rateId,
+        expiresAt: rateData.expiresAt,
+        provider: rateData.provider
+      }));
+
+      updateAvailableMethods(fromCurrency, toCurrency);
+
+    } catch (error) {
+      console.error('Error in calculateReverseConversion:', error);
+      setRateError(error.message);
+
+      setConversion(prev => ({
+        ...prev,
+        amountSent: 0,
+        amountReceived: normalizedReceiveAmount,
+        currencyFrom: fromCurrency,
+        currencyTo: toCurrency,
+        rate: 0,
+        fees: 0,
+        totalAmount: 0
+      }));
+    } finally {
+      setLoading(false);
+    }
+  }, [fetchExchangeRate, updateAvailableMethods]);
 
   const cancelPendingCalculation = useCallback(() => {
     if (calculationTimeoutRef.current) {
@@ -547,6 +641,48 @@ const updateAvailableMethods = useCallback((fromCurrency, toCurrency) => {
       calculationTimeoutRef.current = null;
     }, config.delay);
   }, [calculateConversion, cancelPendingCalculation]);
+
+
+  const calculateReverseConversionDebounced = useCallback((receiveAmount, fromCurrency, toCurrency, options) => {
+    const normalizeOptions = (input) => {
+      const defaults = { delay: 800, immediate: false, skipIfSame: false, force: false };
+      if (typeof input === 'number') return { ...defaults, delay: input };
+      if (typeof input === 'object' && input !== null) return { ...defaults, ...input };
+      return defaults;
+    };
+
+    const config = normalizeOptions(options);
+    const normalizedAmount = roundToTwoDecimals(receiveAmount);
+    const args = {
+      amount: normalizedAmount,
+      fromCurrency,
+      toCurrency
+    };
+
+    const lastArgs = lastConversionRequestRef.current;
+    const isSameRequest = lastArgs &&
+      lastArgs.amount === args.amount &&
+      lastArgs.fromCurrency === args.fromCurrency &&
+      lastArgs.toCurrency === args.toCurrency;
+
+    if (config.skipIfSame && isSameRequest && !config.force) {
+      return;
+    }
+
+    lastConversionRequestRef.current = args;
+
+    if (config.immediate || config.delay <= 0) {
+      cancelPendingCalculation();
+      calculateReverseConversion(args.amount, args.fromCurrency, args.toCurrency);
+      return;
+    }
+
+    cancelPendingCalculation();
+    calculationTimeoutRef.current = setTimeout(() => {
+      calculateReverseConversion(args.amount, args.fromCurrency, args.toCurrency);
+      calculationTimeoutRef.current = null;
+    }, config.delay);
+  }, [calculateReverseConversion, cancelPendingCalculation]);
 
   useEffect(() => {
     return () => {
@@ -664,23 +800,23 @@ const updateAvailableMethods = useCallback((fromCurrency, toCurrency) => {
     }));
   }, []);
 
- const setSendCurrency = useCallback((currency) => {
-  setConversion(prev => {
-    const newState = { ...prev, currencyFrom: currency };
-    return newState;
-  });
-  // Update available methods when send currency changes
-  updateAvailableMethods(currency, conversion.currencyTo);
-}, [conversion.currencyTo, updateAvailableMethods]);
+  const setSendCurrency = useCallback((currency) => {
+    setConversion(prev => {
+      const newState = { ...prev, currencyFrom: currency };
+      return newState;
+    });
+    // Update available methods when send currency changes
+    updateAvailableMethods(currency, conversion.currencyTo);
+  }, [conversion.currencyTo, updateAvailableMethods]);
 
   const setReceiveCurrency = useCallback((currency) => {
-  setConversion(prev => {
-    const newState = { ...prev, currencyTo: currency };
-    return newState;
-  });
-  // Update available methods when receive currency changes (this is key!)
-  updateAvailableMethods(conversion.currencyFrom, currency);
-}, [conversion.currencyFrom, updateAvailableMethods]);
+    setConversion(prev => {
+      const newState = { ...prev, currencyTo: currency };
+      return newState;
+    });
+    // Update available methods when receive currency changes (this is key!)
+    updateAvailableMethods(conversion.currencyFrom, currency);
+  }, [conversion.currencyFrom, updateAvailableMethods]);
 
   // Create a new swap transaction
   const createSwap = useCallback(async (transactionPin) => {
@@ -800,8 +936,8 @@ const updateAvailableMethods = useCallback((fromCurrency, toCurrency) => {
       const hasPaymentProof = (
         typeof File !== 'undefined' && conversion.paymentProof instanceof File
       ) || (
-        typeof Blob !== 'undefined' && conversion.paymentProof instanceof Blob
-      );
+          typeof Blob !== 'undefined' && conversion.paymentProof instanceof Blob
+        );
 
       if (hasPaymentProof) {
         const formData = new FormData();
@@ -1010,6 +1146,8 @@ const updateAvailableMethods = useCallback((fromCurrency, toCurrency) => {
     // Conversion Actions
     calculateConversion,
     calculateConversionDebounced,
+    calculateReverseConversion,
+    calculateReverseConversionDebounced,
     refreshRate,
     initialize,
     clearError,

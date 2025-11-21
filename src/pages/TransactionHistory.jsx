@@ -352,6 +352,52 @@ const buildTransactionShareArtifacts = (transaction) => {
     transaction.estimatedCompletion
   );
 
+  // ADD THE MISSING SENDER NAME EXTRACTION
+  const senderName = pickValue(
+    transaction.transactionData?.sender_name,
+    transaction.transactionData?.senderName,
+    transaction.metadata?.sender_name,
+    transaction.metadata?.senderName,
+    transaction.sender,
+    transaction.sender_name
+  );
+
+  const senderPhone = pickValue(
+    transaction.transactionData?.sender_phone,
+    transaction.transactionData?.senderPhone,
+    transaction.metadata?.sender_phone,
+    transaction.metadata?.senderPhone,
+    transaction.sender_phone,
+    transaction.phone
+  );
+
+  const senderAddress = pickValue(
+    transaction.transactionData?.sender_address,
+    transaction.transactionData?.senderAddress,
+    transaction.metadata?.sender_address,
+    transaction.metadata?.senderAddress,
+    transaction.sender_address,
+    transaction.address
+  );
+
+  const recipientBankName = pickValue(
+    transaction.transactionData?.recipient_bank,
+    transaction.transactionData?.recipientBank,
+    transaction.metadata?.recipient_bank,
+    transaction.metadata?.recipientBank,
+    transaction.recipient_bank,
+    transaction.bank_name
+  );
+
+  const transferTaxes = pickValue(
+    transaction.transactionData?.taxes,
+    transaction.transactionData?.transfer_taxes,
+    transaction.metadata?.taxes,
+    transaction.metadata?.transfer_taxes,
+    transaction.taxes,
+    transaction.transfer_taxes
+  );
+
   const paymentMethodValue = sanitizeReceiptValue(
     transaction.paymentMethod || transaction.transactionData?.payment_method || transaction.payment_method
   );
@@ -406,6 +452,11 @@ const buildTransactionShareArtifacts = (transaction) => {
     estimatedCompletionValue,
     deliveryRowsMarkup,
     shareTimestampValue,
+    senderName: sanitizeReceiptValue(senderName),
+    senderPhone: sanitizeReceiptValue(senderPhone),
+    senderAddress: sanitizeReceiptValue(senderAddress),
+    recipientBankName: sanitizeReceiptValue(recipientBankName),
+    transferTaxesValue: formatAmountWithCurrency(transferTaxes, sendingCurrency),
   });
 
   const receiptHtmlDocument = buildReceiptHtmlDocument(receiptInnerMarkup);
@@ -423,6 +474,11 @@ const buildTransactionShareArtifacts = (transaction) => {
     estimatedCompletionValue,
     deliveryFieldsData: deliveryFields,
     shareTimestampValue,
+    senderName: sanitizeReceiptValue(senderName),
+    senderPhone: sanitizeReceiptValue(senderPhone),
+    senderAddress: sanitizeReceiptValue(senderAddress),
+    recipientBankName: sanitizeReceiptValue(recipientBankName),
+    transferTaxesValue: formatAmountWithCurrency(transferTaxes, sendingCurrency),
   });
 
   return {
@@ -759,6 +815,34 @@ const buildTransactionModel = (transaction, index) => {
   const senderName = resolveSenderName(transaction);
   const beneficiaryName = resolveBeneficiaryName(transaction, extendedData.deliveryDetails);
 
+  const senderPhone = pickValue(
+    transaction?.sender_phone,
+    transaction?.phone,
+    extendedData.transactionData?.sender_phone,
+    extendedData.metadata?.sender_phone
+  );
+
+    const senderAddress = pickValue(
+    transaction?.sender_address,
+    transaction?.address,
+    extendedData.transactionData?.sender_address,
+    extendedData.metadata?.sender_address
+  );
+
+  const recipientBankName = pickValue(
+    transaction?.recipient_bank,
+    transaction?.bank_name,
+    extendedData.transactionData?.recipient_bank,
+    extendedData.metadata?.recipient_bank
+  );
+
+  const transferTaxes = pickValue(
+    transaction?.taxes,
+    transaction?.transfer_taxes,
+    extendedData.transactionData?.taxes,
+    extendedData.metadata?.taxes
+  );
+
   return {
     id:
       transaction?.id ??
@@ -834,6 +918,10 @@ const buildTransactionModel = (transaction, index) => {
     paymentProofName: extendedData.paymentProofName,
     paymentProofUrl: extendedData.paymentProofUrl,
     transactionPin: extendedData.transactionPin,
+     senderPhone,
+    senderAddress,
+    recipientBankName,
+    transferTaxes,
   };
 };
 
@@ -1000,17 +1088,22 @@ function TransactionDetailsModal({ transaction, onClose }) {
       items.unshift({ label, value: formatDetailValue(value) });
     }
   };
+  
 
-  const summaryItems = [
-    { label: 'Transaction ID', value: modalTransaction.id },
-    { label: 'Type', value: modalTransaction.reason },
-    { label: 'Status', value: modalTransaction.status },
-    { label: 'Date', value: modalTransaction.date },
-    { label: 'Sender', value: modalTransaction.sender },
-    { label: 'Beneficiary', value: modalTransaction.beneficiary },
-    { label: 'Amount Sent', value: modalTransaction.currency_from + modalTransaction.amount },
-    { label: 'Amount Received', value: modalTransaction.currency_to + modalTransaction.amountReceived },
-  ].filter(({ value }) => value !== undefined && value !== null && value !== '');
+const summaryItems = [
+  { label: 'Transaction ID', value: modalTransaction.id },
+  { label: 'Type', value: modalTransaction.reason },
+  { label: 'Status', value: modalTransaction.status },
+  { label: 'Date', value: modalTransaction.date },
+  { label: 'Sender', value: modalTransaction.sender },
+  { label: 'Sender Phone', value: modalTransaction.senderPhone || 'N/A' },
+  { label: 'Sender Address', value: modalTransaction.senderAddress || 'N/A' },
+  { label: 'Beneficiary', value: modalTransaction.beneficiary },
+  { label: 'Recipient Bank', value: modalTransaction.recipientBankName || 'N/A' },
+  { label: 'Amount Sent', value: (modalTransaction.currency_from || '') + modalTransaction.amount },
+  { label: 'Amount Received', value: (modalTransaction.currency_to || '') + modalTransaction.amountReceived },
+  { label: 'Transfer Taxes', value: modalTransaction.transferTaxes || 'N/A' },
+].filter(({ value }) => value !== undefined && value !== null && value !== '');
 
   const paymentItems = buildDetailsList(modalTransaction.transactionData, ['delivery_details']);
   ensureItem(paymentItems, 'Delivery Method', modalTransaction.deliveryMethod);

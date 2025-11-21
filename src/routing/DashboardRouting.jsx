@@ -46,7 +46,7 @@ const DashboardRouting = () => {
         </div>
 
         {/* Main content under header */}
-        <div className="pt-16 pb-0 flex-1 overflow-y-auto px-4">
+        <div className="md:mt-20 mt-24 pb-0 flex-1 overflow-y-auto px-4">
           <Routes>
             <Route path="/" element={<Navigate to="swap" replace />} />
             <Route path="referrals" element={<Referrals />} />
