@@ -468,39 +468,39 @@ export default function TransferDetailsCard({
 
   // Sync inputs when conversion changes (but not when user is typing)
   // Sync inputs when conversion changes (but not when user is typing)
-useEffect(() => {
-  // Sync send input - only if user is not currently typing in it
-  if (activeInput !== "send") {
-    if (conversion.amountSent > 0) {
-      setInputValue(formatInputValue(conversion.amountSent));
-    } else if (conversion.amountSent === 0 && inputValue !== "") {
-      setInputValue("");
+  useEffect(() => {
+    // Sync send input - only if user is not currently typing in it
+    if (activeInput !== "send") {
+      if (conversion.amountSent > 0) {
+        setInputValue(formatInputValue(conversion.amountSent));
+      } else if (conversion.amountSent === 0 && inputValue !== "") {
+        setInputValue("");
+      }
     }
-  }
 
-  // Sync receive input - only if user is not currently typing in it
-  if (activeInput !== "receive") {
-    if (conversion.amountReceived > 0) {
+    // Sync receive input - only if user is not currently typing in it
+    if (activeInput !== "receive") {
+      if (conversion.amountReceived > 0) {
+        setReceiveInputValue(formatInputValue(conversion.amountReceived));
+      } else if (conversion.amountReceived === 0 && receiveInputValue !== "") {
+        setReceiveInputValue("");
+      }
+    }
+  }, [conversion.amountSent, conversion.amountReceived, activeInput, formatInputValue]);
+
+
+  // Real-time update for the opposite input when conversion changes
+  useEffect(() => {
+    // If user is typing in send input, update receive input in real-time
+    if (activeInput === "send" && conversion.amountReceived > 0) {
       setReceiveInputValue(formatInputValue(conversion.amountReceived));
-    } else if (conversion.amountReceived === 0 && receiveInputValue !== "") {
-      setReceiveInputValue("");
     }
-  }
-}, [conversion.amountSent, conversion.amountReceived, activeInput, formatInputValue]);
 
-
-// Real-time update for the opposite input when conversion changes
-useEffect(() => {
-  // If user is typing in send input, update receive input in real-time
-  if (activeInput === "send" && conversion.amountReceived > 0) {
-    setReceiveInputValue(formatInputValue(conversion.amountReceived));
-  }
-  
-  // If user is typing in receive input, update send input in real-time  
-  if (activeInput === "receive" && conversion.amountSent > 0) {
-    setInputValue(formatInputValue(conversion.amountSent));
-  }
-}, [conversion.amountSent, conversion.amountReceived, activeInput, formatInputValue]);
+    // If user is typing in receive input, update send input in real-time  
+    if (activeInput === "receive" && conversion.amountSent > 0) {
+      setInputValue(formatInputValue(conversion.amountSent));
+    }
+  }, [conversion.amountSent, conversion.amountReceived, activeInput, formatInputValue]);
 
 
   // Handle currency swap
@@ -539,7 +539,7 @@ useEffect(() => {
     );
     calculateBridgePreviewDebounced(sanitizedAmount, receiveCurrency, sendCurrency);
 
-     setActiveInput(null);
+    setActiveInput(null);
   };
 
   // Handle currency changes
@@ -600,7 +600,7 @@ useEffect(() => {
     );
     calculateBridgePreviewDebounced(normalizedAmount, nextSendCurrency, newCurrency);
 
-     setActiveInput(null);
+    setActiveInput(null);
   };
 
   const parseInputValue = (value) => {
@@ -772,7 +772,8 @@ useEffect(() => {
 
   // Check if continue button should be enabled
   const isContinueEnabled =
-    conversion.amountReceived > 0 && conversion.rate > 0;
+    conversion.amountReceived > 0 && conversion.rate > 0 &&
+    conversion.amountSent >= 2;;
 
   return (
     <div
@@ -832,7 +833,7 @@ useEffect(() => {
             onBlur={() => {
               handleInputBlur();
               setActiveInput(null);
-            }}  className="text-3xl font-[500] text-gray-900 bg-transparent border-none outline-none flex-1 min-w-[0] transition-all duration-300 ease-in-out transform" 
+            }} className="text-3xl font-[500] text-gray-900 bg-transparent border-none outline-none flex-1 min-w-[0] transition-all duration-300 ease-in-out transform"
             placeholder="0.00"
             inputMode="decimal"
           />
@@ -846,11 +847,20 @@ useEffect(() => {
             onToggle={(nextState) => handleDropdownToggle("send", nextState)}
           />
         </div>
-        {sendAmount <= 0 && inputValue !== "" && (
-          <p className="text-red-500 text-sm mt-1">
-            Please enter an amount greater than 0
-          </p>
-        )}
+        {inputValue !== "" && (
+  <div className="mt-1">
+    {sendAmount <= 0 && (
+      <p className="text-red-500 text-sm">
+        Please enter an amount greater than 0
+      </p>
+    )}
+    {sendAmount > 0 && sendAmount < 2 && (
+      <p className="text-yellow-600 text-sm font-medium">
+        Minimum send amount is 2 {sendCurrency}
+      </p>
+    )}
+  </div>
+)}
       </div>
 
       {/* Exchange Rate Info */}
@@ -906,7 +916,7 @@ useEffect(() => {
                 if (receiveInputValue && receiveInputValue !== "") {
                   setReceiveInputValue(formatInputValue(receiveInputValue));
                 }
-                setActiveInput(null); 
+                setActiveInput(null);
               }}
               className="text-2xl font-[500] text-gray-900 bg-transparent border-none outline-none flex-1 transition-all duration-300 ease-in-out transform"
               placeholder="0.00"
@@ -949,11 +959,14 @@ useEffect(() => {
           image={<ArrowUp />}
           disabled={!isContinueEnabled}
         />
-        {!isContinueEnabled && (
-          <p className="text-red-500 text-sm mt-2 text-center">
-            Please enter a valid amount to continue
-          </p>
-        )}
+       {!isContinueEnabled && (
+  <p className="text-red-500 text-sm mt-2 text-center">
+    {conversion.amountSent < 2 
+      ? `Minimum send amount is 2 ${sendCurrency}`
+      : "Please enter a valid amount to continue"
+    }
+  </p>
+)}
       </div>
     </div>
   );

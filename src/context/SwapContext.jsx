@@ -1007,6 +1007,10 @@ export function SwapProvider({ children }) {
       errors.push('Amount must be greater than 0');
     }
 
+    if (conversion.amountSent < 2) {
+      errors.push('Minimum send amount is 2');
+    }
+
     if (!conversion.rate || conversion.rate <= 0) {
       errors.push('Invalid exchange rate');
     }
