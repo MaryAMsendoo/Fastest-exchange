@@ -51,7 +51,7 @@ function CurrencySelector({
   options = [],
   placement = "bottom",
   isOpen = false,
-  onToggle = () => {},
+  onToggle = () => { },
 }) {
   const currentMeta = getCurrencyMeta(currency);
 
@@ -113,16 +113,15 @@ function CurrencySelector({
       <button
         type="button"
         onClick={() => onToggle(!isOpen)}
-        className="currency-selector-trigger flex items-center gap-2 bg-white border border-gray-200 rounded-full px-6 py-3 text-[1.3rem] font-[600] text-[#555D68] hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1"
+        className="currency-selector-trigger flex items-center gap-2 bg-white border border-gray-200 rounded-full px-6 py-3 text-[1.3rem] font-[600] text-[#555D68] hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:ring-offset-1 transition-all duration-200 ease-in-out hover:scale-105 hover:shadow-sm"
         aria-haspopup="listbox"
         aria-expanded={isOpen}
       >
         <span className="text-lg">{renderCurrencyIcon(currentMeta)}</span>
         <span className="">{currentMeta.code || currency}</span>
         <svg
-          className={`w-4 h-4 transition-transform ${
-            isOpen ? "rotate-180" : ""
-          }`}
+          className={`w-4 h-4 transition-transform ${isOpen ? "rotate-180" : ""
+            }`}
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -138,11 +137,10 @@ function CurrencySelector({
 
       {isOpen && (
         <div
-          className={`currency-selector-menu absolute right-0 w-64 max-h-64 overflow-y-auto bg-white border border-gray-200 rounded-md shadow-lg z-10 ${
-            placement === "top"
-              ? "bottom-full mb-2 origin-bottom-right"
-              : "top-full mt-2 origin-top-right"
-          }`}
+          className={`currency-selector-menu absolute right-0 w-64 max-h-64 overflow-y-auto bg-white border border-gray-200 rounded-md shadow-lg z-10 ${placement === "top"
+            ? "bottom-full mb-2 origin-bottom-right"
+            : "top-full mt-2 origin-top-right"
+            }`}
           role="listbox"
           tabIndex={-1}
           onKeyDown={(event) => {
@@ -171,12 +169,13 @@ function CurrencySelector({
 }
 
 export default function TransferDetailsCard({
-  onContinue = () => {},
+  onContinue = () => { },
   className = "",
 }) {
   const {
     conversion,
     calculateConversionDebounced,
+    calculateReverseConversionDebounced,
     loading,
     rateError,
     refreshRate,
@@ -194,7 +193,9 @@ export default function TransferDetailsCard({
   const sendCurrency = conversion.currencyFrom;
   const receiveCurrency = conversion.currencyTo;
   const [inputValue, setInputValue] = useState("");
+  const [receiveInputValue, setReceiveInputValue] = useState("");
   const [openDropdown, setOpenDropdown] = useState(null);
+  const [activeInput, setActiveInput] = useState("send");
   const [initError, setInitError] = useState(null);
   const initialQuoteRequested = useRef(false);
   const amountInputRef = useRef(null);
@@ -205,6 +206,7 @@ export default function TransferDetailsCard({
   const [rateUsed, setRateUsed] = useState(null);
   const [isValidAmount, setIsValidAmount] = useState(false);
   const [isConverting, setIsConverting] = useState(false);
+
 
   // Local preview of conversion (uses admin rates / available pairs to compute
   // a bridged conversion for display). This intentionally does not mutate the
@@ -381,6 +383,12 @@ export default function TransferDetailsCard({
     const defaultAmount = sendAmount && sendAmount > 0 ? sendAmount : 1;
     const normalizedDefault = normalizeAmount(defaultAmount);
     setInputValue(formatInputValue(normalizedDefault));
+
+    // Initialize receive input with current conversion amount
+    if (conversion.amountReceived > 0) {
+      setReceiveInputValue(formatInputValue(conversion.amountReceived));
+    }
+
     calculateConversionDebounced(
       normalizedDefault,
       sendCurrency,
@@ -458,6 +466,43 @@ export default function TransferDetailsCard({
     normalizeAmount,
   ]);
 
+  // Sync inputs when conversion changes (but not when user is typing)
+  // Sync inputs when conversion changes (but not when user is typing)
+useEffect(() => {
+  // Sync send input - only if user is not currently typing in it
+  if (activeInput !== "send") {
+    if (conversion.amountSent > 0) {
+      setInputValue(formatInputValue(conversion.amountSent));
+    } else if (conversion.amountSent === 0 && inputValue !== "") {
+      setInputValue("");
+    }
+  }
+
+  // Sync receive input - only if user is not currently typing in it
+  if (activeInput !== "receive") {
+    if (conversion.amountReceived > 0) {
+      setReceiveInputValue(formatInputValue(conversion.amountReceived));
+    } else if (conversion.amountReceived === 0 && receiveInputValue !== "") {
+      setReceiveInputValue("");
+    }
+  }
+}, [conversion.amountSent, conversion.amountReceived, activeInput, formatInputValue]);
+
+
+// Real-time update for the opposite input when conversion changes
+useEffect(() => {
+  // If user is typing in send input, update receive input in real-time
+  if (activeInput === "send" && conversion.amountReceived > 0) {
+    setReceiveInputValue(formatInputValue(conversion.amountReceived));
+  }
+  
+  // If user is typing in receive input, update send input in real-time  
+  if (activeInput === "receive" && conversion.amountSent > 0) {
+    setInputValue(formatInputValue(conversion.amountSent));
+  }
+}, [conversion.amountSent, conversion.amountReceived, activeInput, formatInputValue]);
+
+
   // Handle currency swap
   const handleSwapCurrencies = () => {
     clearError();
@@ -493,6 +538,8 @@ export default function TransferDetailsCard({
       { immediate: true, force: true }
     );
     calculateBridgePreviewDebounced(sanitizedAmount, receiveCurrency, sendCurrency);
+
+     setActiveInput(null);
   };
 
   // Handle currency changes
@@ -522,6 +569,8 @@ export default function TransferDetailsCard({
       { immediate: true, force: true }
     );
     calculateBridgePreviewDebounced(normalizedAmount, newCurrency, nextReceiveCurrency);
+
+    setActiveInput(null);
   };
 
   const handleReceiveCurrencyChange = (newCurrency) => {
@@ -550,6 +599,8 @@ export default function TransferDetailsCard({
       { immediate: true, force: true }
     );
     calculateBridgePreviewDebounced(normalizedAmount, nextSendCurrency, newCurrency);
+
+     setActiveInput(null);
   };
 
   const parseInputValue = (value) => {
@@ -579,6 +630,7 @@ export default function TransferDetailsCard({
     }
 
     setInputValue(sanitizedValue);
+    setActiveInput("send");
 
     const amount = parseInputValue(sanitizedValue);
     const normalizedAmount = normalizeAmount(amount);
@@ -611,6 +663,38 @@ export default function TransferDetailsCard({
         force: true,
       });
       calculateBridgePreviewDebounced(0, sendCurrency, receiveCurrency);
+    }
+  };
+
+  const handleReceiveAmountChange = (event) => {
+    const { value: rawValue } = event.target;
+    const sanitizedValue = rawValue.replace(/,/g, "");
+
+    if (!validateNumberInput(sanitizedValue)) return;
+
+    setReceiveInputValue(sanitizedValue);
+    setActiveInput("receive");
+
+    const amount = parseInputValue(sanitizedValue);
+    const normalizedAmount = normalizeAmount(amount);
+
+    if (normalizedAmount > 0) {
+      calculateReverseConversionDebounced(
+        normalizedAmount,
+        sendCurrency,
+        receiveCurrency,
+        { delay: 600 }
+      );
+    } else {
+      // Clear both inputs
+      setInputValue("");
+      updateConversion({
+        amountSent: 0,
+        amountReceived: 0,
+        rate: 0,
+        fees: 0,
+        totalAmount: 0,
+      });
     }
   };
 
@@ -729,7 +813,7 @@ export default function TransferDetailsCard({
       )}
 
       {/* You are Sending */}
-      <div className="bg-gray-100 rounded-lg p-4 mb-6 w-[300px] max-[370px]:w-[308px] min-[371px]:w-full">
+      <div className="bg-gray-100 rounded-lg p-4 mb-6 w-[300px] max-[370px]:w-[308px] min-[371px]:w-full transition-all duration-300 ease-in-out border-2 border-transparent hover:border-gray-100 focus-within:border-blue-100 focus-within:bg-blue-50">
         <div className="text-[1rem] font-[600] text-gray-600 mb-3">
           You are Sending
         </div>
@@ -744,9 +828,11 @@ export default function TransferDetailsCard({
                 e.preventDefault();
               }
             }}
-            onFocus={handleInputFocus}
-            onBlur={handleInputBlur}
-            className="text-3xl font-[500] text-gray-900 bg-transparent border-none outline-none flex-1 min-w-[0]"
+            onFocus={() => setActiveInput("send")}
+            onBlur={() => {
+              handleInputBlur();
+              setActiveInput(null);
+            }}  className="text-3xl font-[500] text-gray-900 bg-transparent border-none outline-none flex-1 min-w-[0] transition-all duration-300 ease-in-out transform" 
             placeholder="0.00"
             inputMode="decimal"
           />
@@ -773,13 +859,13 @@ export default function TransferDetailsCard({
           <button
             type="button"
             onClick={handleSwapCurrencies}
-            className="w-20 h-20 flex items-center justify-center hover:rounded-full cursor-pointer hover:bg-gray-100 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-20 h-20 flex items-center justify-center hover:rounded-full cursor-pointer hover:bg-gray-100 transition-all duration-500 ease-in-out transform hover:scale-110 hover:rotate-180 active:scale-95"
             title="Swap currencies"
           >
             <img src={swapSymbol} alt="swap" className="w-30 h-30" />
           </button>
           <div className="text-sm text-gray-600">
-            {/* FIX: Enable loading state for better UX */}
+            {/* Enable loading state for better UX */}
             {loading ? (
               <div className="flex items-center gap-2">
                 <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
@@ -805,31 +891,45 @@ export default function TransferDetailsCard({
       </div>
 
       {/* Beneficiary will Receive */}
-      <div className="bg-gray-100 rounded-lg p-4 mb-6 w-[300px] max-[370px]:w-[308px] min-[371px]:w-full">
+      <div className="bg-gray-100 rounded-lg p-6 mb-6 w-[300px] max-[370px]:w-[308px] min-[371px]:w-full transition-all duration-300 ease-in-out border-2 border-transparent hover:border-gray-100 focus-within:border-blue-100 focus-within:bg-blue-50">
         <div className="text-[1rem] font-[600] text-gray-600 mb-2">
           Beneficiary will Receive
         </div>
         <div className="flex items-center justify-between">
           <div className="text-2xl font-[500] text-gray-900">
-            {formatAmount(conversion.amountReceived)}
+            <input
+              type="text"
+              value={receiveInputValue}
+              onChange={handleReceiveAmountChange}
+              onFocus={() => setActiveInput("receive")}
+              onBlur={() => {
+                if (receiveInputValue && receiveInputValue !== "") {
+                  setReceiveInputValue(formatInputValue(receiveInputValue));
+                }
+                setActiveInput(null); 
+              }}
+              className="text-2xl font-[500] text-gray-900 bg-transparent border-none outline-none flex-1 transition-all duration-300 ease-in-out transform"
+              placeholder="0.00"
+              inputMode="decimal"
+            />
           </div>
-            {/* Local bridge preview for better UX */}
-            <div className="text-xs text-gray-500 mt-1">
-              {isConverting ? (
-                <span>Calculating preview...</span>
-              ) : isValidAmount && convertedAmount ? (
-                <span>
-                  Preview: {formatAmount(convertedAmount)} {receiveCurrency}
-                  {bridgeCurrency ? ` via ${bridgeCurrency}` : ""}
-                  {path && path.length > 0 ? (
-                    <span className="ml-1 text-xs text-gray-400">({path.join(" → ")})</span>
-                  ) : null}
-                  {rateUsed ? (
-                    <span className="ml-1 text-xs text-gray-400">@ rate {JSON.stringify(rateUsed)}</span>
-                  ) : null}
-                </span>
-              ) : null}
-            </div>
+          {/* Local bridge preview for better UX */}
+          <div className="text-xs text-gray-500 mt-1">
+            {isConverting ? (
+              <span>Calculating preview...</span>
+            ) : isValidAmount && convertedAmount ? (
+              <span>
+                Preview: {formatAmount(convertedAmount)} {receiveCurrency}
+                {bridgeCurrency ? ` via ${bridgeCurrency}` : ""}
+                {path && path.length > 0 ? (
+                  <span className="ml-1 text-xs text-gray-400">({path.join(" → ")})</span>
+                ) : null}
+                {rateUsed ? (
+                  <span className="ml-1 text-xs text-gray-400">@ rate {JSON.stringify(rateUsed)}</span>
+                ) : null}
+              </span>
+            ) : null}
+          </div>
           <CurrencySelector
             currency={receiveCurrency}
             onCurrencyChange={handleReceiveCurrencyChange}
