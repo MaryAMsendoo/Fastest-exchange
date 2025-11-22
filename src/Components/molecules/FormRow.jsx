@@ -20,7 +20,8 @@ export default function FormRow({
   inputProps = {},
   formVariant = 'floating', // 'standard' | 'floating'
   labelClassName = '',
-  inputClassName = ''
+  inputClassName = '',
+  children
 }) {
   const isFloating = formVariant === 'floating';
 
@@ -46,7 +47,9 @@ export default function FormRow({
         required={required}
         {...inputProps}
         className={`${isFloating ? 'pl-[85px] pl-0' : ''} ${inputClassName}`.trim()}
-      />
+      >
+        {children}
+      </Input>
 
     </div>
   );

@@ -1,228 +1,233 @@
 import axios from "axios";
 import { refreshToken } from "./endPoints";
-import { toastError } from "./toastService";
 import { triggerTaskCompleteHaptic } from "../utils/haptics";
 
-// Create Axios instance with base URL, timeout, and cookie support
+/*
+|--------------------------------------------------------------------------
+| Axios Instance
+|--------------------------------------------------------------------------
+*/
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,
   timeout: 1000000,
-  withCredentials: true, // ensures cookies are sent with requests
-  maxRedirects: 0,
+  withCredentials: true,
 });
 
-let isRefreshing = false;
-let failedQueue = [];
-
-const processQueue = (error, token = null) => {
-  failedQueue.forEach(prom => {
-    if (error) {
-      prom.reject(error);
-    } else {
-      prom.resolve(token);
-    }
-  });
-  failedQueue = [];
-};
-
-// Token Manager (Memory Storage Only)
+/*
+|--------------------------------------------------------------------------
+| Token Manager
+|--------------------------------------------------------------------------
+*/
 export const TokenManager = (() => {
-  const ACCESS_TOKEN_KEY = "api-accessToken";
-  const EMAIL_KEY = "api-user-email";
+  const ACCESS = "api-accessToken";
+  const EMAIL = "api-user-email";
 
-  let accessToken = localStorage.getItem(ACCESS_TOKEN_KEY) || null;
-  let userEmail = localStorage.getItem(EMAIL_KEY) || null;
-
-  const getAccessToken = () => {
-    return localStorage.getItem(ACCESS_TOKEN_KEY) || accessToken;
-  };
-
-  const setAccessToken = (newAccessToken) => {
-    localStorage.setItem(ACCESS_TOKEN_KEY, newAccessToken);
-    accessToken = newAccessToken;
-  };
-
-  const getUserEmail = () => {
-    return localStorage.getItem(EMAIL_KEY) || userEmail;
-  };
-
-  const setUserEmail = (email) => {
-    if (!email) return;
-    localStorage.setItem(EMAIL_KEY, email);
-    userEmail = email;
-  };
-
-  const removeUserEmail = () => {
-    localStorage.removeItem(EMAIL_KEY);
-    userEmail = null;
-  };
-
-  const removeToken = () => {
-    localStorage.removeItem(ACCESS_TOKEN_KEY);
-    accessToken = null;
-    removeUserEmail();
-  };
+  const get = (key) => localStorage.getItem(key);
+  const set = (key, value) => localStorage.setItem(key, value);
+  const remove = (key) => localStorage.removeItem(key);
 
   return {
-    getAccessToken,
-    setAccessToken,
-    getUserEmail,
-    setUserEmail,
-    removeUserEmail,
-    removeToken,
-    clear: () => {
-      removeToken();
+    getAccessToken: () => get(ACCESS),
+    setAccessToken: (t) => t && set(ACCESS, t),
+    removeToken: () => remove(ACCESS),
+
+    getUserEmail: () => get(EMAIL),
+    setUserEmail: (email) => email && set(EMAIL, email),
+    removeUserEmail: () => remove(EMAIL),
+
+    clear() {
+      remove(ACCESS);
+      remove(EMAIL);
     },
   };
 })();
 
-// Helper function to check if token is expired
+/*
+|--------------------------------------------------------------------------
+| JWT Expiration Helper
+|--------------------------------------------------------------------------
+*/
 const isTokenExpired = (token) => {
   if (!token) return true;
   try {
-    const payload = JSON.parse(atob(token.split('.')[1]));
-    return payload.exp * 1000 < Date.now();
+    const payload = JSON.parse(atob(token.split(".")[1]));
+    return Date.now() >= payload.exp * 1000;
   } catch {
     return true;
   }
 };
 
-// request interceptor
+/*
+|--------------------------------------------------------------------------
+| Refresh Queue
+|--------------------------------------------------------------------------
+*/
+let isRefreshing = false;
+let subscribers = [];
+
+const subscribeTokenRefresh = (cb) => subscribers.push(cb);
+const onRefreshed = (token) => {
+  subscribers.forEach((cb) => cb(token));
+  subscribers = [];
+};
+
+/*
+|--------------------------------------------------------------------------
+| Helper: Create App-Friendly Error Object
+|--------------------------------------------------------------------------
+*/
+function createAppError(error) {
+  const status = error?.response?.status ?? null;
+  const data = error?.response?.data ?? {};
+  const message =
+    data.error || data.message || error.message || "Unexpected error";
+
+  // Map statuses → UI-friendly types
+  const typeMap = {
+    400: "VALIDATION_ERROR",
+    401: "AUTH_ERROR",
+    403: "FORBIDDEN",
+    404: "NOT_FOUND",
+    429: "RATE_LIMIT",
+    500: "SERVER_ERROR",
+  };
+
+  return {
+    status,
+    type: typeMap[status] || "UNKNOWN_ERROR",
+    message,
+    details: data,
+    raw: error, // full axios error
+  };
+}
+
+/*
+|--------------------------------------------------------------------------
+| Request Interceptor
+|--------------------------------------------------------------------------
+*/
 api.interceptors.request.use(
   (config) => {
     const token = TokenManager.getAccessToken();
 
-    if (token) {
-      if (isTokenExpired(token)) {
-        TokenManager.removeToken();
-      } else {
-        // Only add token if it exists - let the response interceptor handle expiration
-        config.headers.Authorization = `Bearer ${token}`;
-      }
+    if (token && !isTokenExpired(token)) {
+      config.headers.Authorization = `Bearer ${token}`;
+    } else if (token && isTokenExpired(token)) {
+      TokenManager.clear();
     }
+
     return config;
   },
-  (error) => {
-    toastError('Request failed to start.');
-    return Promise.reject(error);
-  }
+  (error) => Promise.reject(createAppError(error))
 );
 
-// Response Interceptor 
+/*
+|--------------------------------------------------------------------------
+| Response Interceptor
+|--------------------------------------------------------------------------
+*/
 api.interceptors.response.use(
   (response) => {
-    const method = response.config?.method?.toLowerCase();
-    if (method && ["post", "put", "patch", "delete"].includes(method)) {
+    const method = response.config.method?.toLowerCase();
+    if (["post", "put", "patch", "delete"].includes(method)) {
       triggerTaskCompleteHaptic();
     }
+
     return response;
   },
-  async (error) => {
-    const originalRequest = error.config;
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      originalRequest._retry = true;
+  async (error) => {
+    const original = error.config;
+
+    // No response—network error
+    if (!error.response) {
+      return Promise.reject(
+        createAppError({
+          ...error,
+          response: {
+            status: null,
+            data: { message: "Network unreachable" },
+          },
+        })
+      );
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Handle 401 → Token Refresh
+    |--------------------------------------------------------------------------
+    */
+    if (error.response.status === 401 && !original._retry) {
+      original._retry = true;
 
       if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject });
-        })
-          .then((token) => {
-            originalRequest.headers.Authorization = `Bearer ${token}`;
-            return api(originalRequest);
-          })
-          .catch((err) => Promise.reject(err));
+        return new Promise((resolve) => {
+          subscribeTokenRefresh((token) => {
+            original.headers.Authorization = `Bearer ${token}`;
+            resolve(api(original));
+          });
+        });
       }
 
       isRefreshing = true;
 
       try {
-        // refreshToken should handle sending cookies
         const res = await refreshToken();
+        const newToken = res.data.access;
 
-        const newAccess = res.data.access;
-        TokenManager.setAccessToken(newAccess);
+        TokenManager.setAccessToken(newToken);
+        api.defaults.headers.common.Authorization = `Bearer ${newToken}`;
+        onRefreshed(newToken);
 
-        api.defaults.headers.common.Authorization = `Bearer ${newAccess}`;
-        processQueue(null, newAccess);
-
-        return api(originalRequest);
+        return api(original);
       } catch (err) {
-        processQueue(err, null);
+        TokenManager.clear();
+        window.dispatchEvent(new Event("unauthorized"));
 
-        const errorData = err?.response?.data;
-        const tokenInvalidDetail = errorData?.detail === "Given token not valid for any token type";
-        const tokenInvalidCode = errorData?.code === "token_not_valid";
-        const tokenInvalidMessages = Array.isArray(errorData?.messages) &&
-          errorData.messages.some((messageObj) => messageObj?.message === "Token is invalid or expired");
-
-        if (tokenInvalidDetail || tokenInvalidCode || tokenInvalidMessages) {
-          TokenManager.clear();
-          toastError('Session expired. Please log in again.');
-
-            window.dispatchEvent(new Event('unauthorized'));
-            
-          window.location.href = '/login';
-        }
-
-        return Promise.reject(err);
+        return Promise.reject(createAppError(err));
       } finally {
         isRefreshing = false;
       }
     }
 
-    const status = error.response?.status;
-
-    const message = error.response?.data?.message || "Something went wrong";
-
-    switch (status) {
-      case 400:
-        toastError(error.response?.data?.error || message);
-        break;
-      case 401:
-        toastError(error.response?.data?.error || 'Unauthorized access. Please login.');
-        break;
-      case 402:
-        toastError(error.response?.data?.error || 'Payment required. Please check your payment information.');
-        break;
-      case 403:
-        toastError(error.response?.data?.error || 'You do not have permission to perform this action.');
-        break;
-      case 404:
-        toastError(error.response?.data?.error || 'Requested resource not found.');
-        break;
-      case 429:
-        toastError(error.response?.data?.error || 'Too many requests. Please slow down.');
-        break;
-      case 500:
-        toastError(error.response?.data?.error || 'Server error. Please try again later.');
-        break;
-      default:
-       
-    }
-    return Promise.reject(error);
+    /*
+    |--------------------------------------------------------------------------
+    | All Other Errors → pass structured error to UI
+    |--------------------------------------------------------------------------
+    */
+    return Promise.reject(createAppError(error));
   }
 );
 
+/*
+|--------------------------------------------------------------------------
+| JSON Header Helper
+|--------------------------------------------------------------------------
+*/
 const withJsonHeader = (config = {}, data) => {
-  // Keep multipart requests untouched while ensuring JSON payloads declare their media type
-  if (data instanceof FormData) {
-    return config;
-  }
+  if (data instanceof FormData) return config;
 
   return {
     ...config,
     headers: {
-      "Content-Type": "application/json",
       ...config.headers,
+      "Content-Type": "application/json",
     },
   };
 };
 
-export const post = (url, data, config) => api.post(url, data, withJsonHeader(config, data));
+/*
+|--------------------------------------------------------------------------
+| Exported HTTP Methods
+|--------------------------------------------------------------------------
+*/
+export const post = (url, data, config) =>
+  api.post(url, data, withJsonHeader(config, data));
 
-export const put = (url, data, config) => api.put(url, data, withJsonHeader(config, data));
+export const put = (url, data, config) =>
+  api.put(url, data, withJsonHeader(config, data));
 
-export const patch = (url, data, config) => api.patch(url, data, withJsonHeader(config, data));
+export const patch = (url, data, config) =>
+  api.patch(url, data, withJsonHeader(config, data));
 
 export default api;

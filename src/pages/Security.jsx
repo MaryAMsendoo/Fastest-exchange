@@ -4,6 +4,7 @@ import { NavLink, Outlet } from 'react-router-dom';
 import { useUser } from '../Components/auth/UserContext';
 import { KYC_DOC_TYPES } from '../services/KYCService';
 import { TokenManager } from '../services/api';
+import KYCError from '../Components/atoms/KYCError';
 
 const normalizeStatusValue = (value) => {
     if (value === null || value === undefined) {
@@ -243,9 +244,11 @@ export default function Security() {
     const completedProfile = useMemo(() => {
         if (user?.complete_signup) return user.complete_signup;
         if (accountCore?.complete_signup) return accountCore.complete_signup;
-        if (accountCore?.profile) return accountCore.profile;
+        if (user?.profile) return user.profile;
         return null;
     }, [user, accountCore]);
+
+    console.log('Completed Profile:', completedProfile);
 
     const profile = useMemo(() => {
         if (completedProfile) return completedProfile;
@@ -425,12 +428,14 @@ export default function Security() {
                 doc.raw?.nin_number ||
                 doc.raw_response?.nin_number ||
                 doc.raw_response?.nin_data?.nin ||
+                doc.voters_id ||
+                doc.drivers_license ||
                 null;
             return {
                 id: doc.id || `${doc.doc_type || 'DOC'}-${index}`,
                 docType: doc.doc_type,
                 docTypeLabel: KYC_DOC_TYPES[(doc.doc_type || '').toUpperCase()] || doc.doc_type || 'Document',
-                docNumber: ninValue || 'Not provided',
+                docNumber: ninValue || doc.raw_response?.data.currentPassportNumber || 'Not provided',
                 ninNumber: ninValue,
                 statusLabel: formatStatusLabel(status || doc.status || 'unknown'),
                 statusClass: getBadgeClass(status || canonicalizeStatus(normalizeStatusValue(doc.status))),
@@ -441,7 +446,7 @@ export default function Security() {
             };
         });
     }, [kycDocuments]);
-
+    console.log('KYC Meta:', kycMeta);
     return (
         <div className='pr-'>
             <div>
@@ -587,6 +592,16 @@ export default function Security() {
                                                 src={doc.photoUrl}
                                                 alt={`${doc.docTypeLabel} photo`}
                                                 className='mx-auto max-h-40 rounded-md object-contain'
+                                            />
+                                        </div>
+                                    )}
+                                    {/* Show provider error details when verification provider returned a failure */}
+                                    {doc.raw && doc.raw.raw_response && doc.raw.raw_response.status === false && (
+                                        <div className='mt-3'>
+                                            <KYCError
+                                                response={doc.raw.raw_response}
+                                                onRetry={() => fetchUser(emailAddress)}
+                                                supportEmail={'support@fastest-exchange.com'}
                                             />
                                         </div>
                                     )}

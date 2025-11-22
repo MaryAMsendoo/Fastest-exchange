@@ -14,8 +14,8 @@ export default function Profile() {
       return `${user.complete_signup.first_name} ${user.complete_signup.last_name || ""}`.trim();
     }
 
-    if (user.first_name) {
-      return `${user.first_name} ${user.last_name || ""}`.trim();
+    if (user.profile?.first_name) {
+      return `${user.profile.first_name} ${user.profile.last_name || ""}`.trim();
     }
 
     if (user.firstName) {

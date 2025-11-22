@@ -7,11 +7,13 @@ import { Eye, EyeOff } from 'lucide-react';
  */
 export default function Input({
   type = 'text',
+  as,
   placeholder = 'Enter information',
   value,
   onChange,
   className,
   inputVariant = 'default',
+  children,
   ...rest
 }) {
   const [showPassword, setShowPassword] = useState(false);
@@ -57,6 +59,35 @@ export default function Input({
           )}
         </button>
       </div>
+    );
+  }
+
+  // Support rendering a <select> when `as` is provided
+  if (as === 'select') {
+    return (
+      <select
+        value={value}
+        onChange={onChange}
+        className={`${baseStyle} ${variantStyle} ${className}`}
+        {...rest}
+      >
+        {children}
+      </select>
+    );
+  }
+
+  // Support textarea
+  if (as === 'textarea') {
+    return (
+      <textarea
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        className={`${baseStyle} ${variantStyle} ${className}`}
+        {...rest}
+      >
+        {children}
+      </textarea>
     );
   }
 

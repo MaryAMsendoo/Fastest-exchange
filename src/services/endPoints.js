@@ -20,21 +20,21 @@ const unauthenticatedClient = axios.create({
 
 // AUTH ENDPOINTS
 export const refreshToken = (refreshToken) => {
-  const payload = refreshToken ? { refresh: refreshToken } : {};
-  return unauthenticatedClient.post("/token/refresh/", payload);
+  const payload = refreshToken ? { refresh: refreshToken } : {refresh: ''};
+  return unauthenticatedClient.post("/auth/token/refresh", payload);
 };
 
 export const verifyToken = (token) => {
-  return unauthenticatedClient.post("/token/verify/", { token });
+  return unauthenticatedClient.post("/auth/token/verify", { token });
 };
 
 export const blacklistToken = (refreshToken) => {
   const payload = refreshToken ? { refresh: refreshToken } : {};
-  return unauthenticatedClient.post("/token/blacklist/", payload);
+  return unauthenticatedClient.post("/auth/token/blacklist", payload);
 };
 
 export const emailCheck = (emailCheck) => {
-  return unauthenticatedClient.post("/auth/verify-email/", { email: emailCheck });
+  return unauthenticatedClient.post("/auth/verify-email", { email: emailCheck });
 };
 
 // USER ENDPOINTS
