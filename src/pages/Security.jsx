@@ -244,7 +244,7 @@ export default function Security() {
     const completedProfile = useMemo(() => {
         if (user?.complete_signup) return user.complete_signup;
         if (accountCore?.complete_signup) return accountCore.complete_signup;
-        if (accountCore?.profile) return accountCore.profile;
+        if (user?.profile) return user.profile;
         return null;
     }, [user, accountCore]);
 
