@@ -4,13 +4,13 @@ import optionSign from "../assets/greaterthansign.png"
 
 export default function DocumentType() {
     const [searchParams] = useSearchParams();
-    const country = searchParams.get('country');
+    const rawCountryParam = searchParams.get('country');
 
     // Define document types for each country with API mapping
     const documentTypes = {
         nigeria: [
             // { type: "Voter ID", value: 'voter-id', apiType: 'PVC' },
-            // { type: 'International Passport', value: 'passport', apiType: 'PASSPORT' },
+            { type: 'International Passport', value: 'passport', apiType: 'PASSPORT' },
             { type: "NIN", value: 'national-id', apiType: 'NIN' },
         ],
         uganda: [
@@ -25,17 +25,22 @@ export default function DocumentType() {
         ]
     };
 
+    // Normalize incoming `country` query param: accept either slug ('nigeria') or ISO code ('NG')
+    const COUNTRY_CODE_TO_SLUG = { NG: 'nigeria', UG: 'uganda', CM: 'cameroon' };
+    const raw = rawCountryParam ? String(rawCountryParam) : '';
+    let country = raw ? raw.toLowerCase() : '';
+    if (raw && raw.length === 2) {
+        country = COUNTRY_CODE_TO_SLUG[raw.toUpperCase()] || country;
+    }
+
     const currentDocuments = documentTypes[country] || [];
     const countryName = country ? country.charAt(0).toUpperCase() + country.slice(1) : 'Unknown';
 
-    // Get country code for API
-    const getCountryCode = (countryName) => {
-        const mapping = {
-            'nigeria': 'NG',
-            'uganda': 'UG',
-            'cameroon': 'CM'
-        };
-        return mapping[countryName] || 'NG';
+    // Get country code for API; accepts slug or ISO code
+    const getCountryCode = (countryOrCode) => {
+        const mapping = { nigeria: 'NG', uganda: 'UG', cameroon: 'CM', ng: 'NG', ug: 'UG', cm: 'CM' };
+        if (!countryOrCode) return 'NG';
+        return mapping[String(countryOrCode).toLowerCase()] || 'NG';
     };
 
     const countryCode = getCountryCode(country);
@@ -49,7 +54,7 @@ export default function DocumentType() {
                 {currentDocuments.map((doc, index) => (
                     <NavLink 
                         key={index}
-                        to={`${doc.value}?country=${countryCode}&apiDocType=${doc.apiType}`}
+                        to={`${doc.value}?country=${country}&countryCode=${countryCode}&apiDocType=${doc.apiType}`}
                         className='block'
                     >
                         <div className='py-5 border-b border-[#EFEFEF] flex justify-between cursor-pointer hover:bg-[#f9f9f9]'>
