@@ -18,7 +18,6 @@ export default function BankTransferPaymentMethod() {
   const {
     conversion,
     updateConversion,
-    setPaymentMethod,
     createSwap,
     loading,
     validateSwapForSubmission
@@ -34,6 +33,7 @@ export default function BankTransferPaymentMethod() {
   // we only store the selected bank transfer method
   const [selectedBankPaymentMethod, setSelectedBankPaymentMethod] = useState(null);
   const [bankTransfers, setBankTransfers] = useState([]);
+  const [isFetchingBanks, setIsFetchingBanks] = useState(true);
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
 
@@ -49,6 +49,7 @@ export default function BankTransferPaymentMethod() {
 
     const fetchMethods = async () => {
       try {
+        setIsFetchingBanks(true);
         const res = await getPaymentMethods();
         const methods = res?.data || [];
         if (!active) return;
@@ -61,16 +62,35 @@ export default function BankTransferPaymentMethod() {
         if (bankTransfers?.length > 0) {
           setBankTransfers(bankTransfers);
           const idx = Math.floor(Math.random() * bankTransfers.length);
-          setSelectedBankPaymentMethod(bankTransfers[idx]);
+          const selectedBank = bankTransfers[idx];
+          setSelectedBankPaymentMethod(selectedBank);
+          
+          // Store the selected bank details in context
+          updateConversion({
+            paymentMethodDetails: {
+              type: 'bank-transfer',
+              bank: selectedBank?.bank || selectedBank?.label,
+              accountNumber: selectedBank?.accountNumber,
+              accountName: selectedBank?.accountName,
+              countryCode: selectedBank?.countryCode,
+              countryName: selectedBank?.countryName,
+              id: selectedBank?.id,
+            }
+          });
+        } else {
+          setBankTransfers([]);
+          setSelectedBankPaymentMethod(null);
         }
       } catch (err) {
         console.error('Error fetching payment methods', err);
+      } finally {
+        setIsFetchingBanks(false);
       }
     }
 
     fetchMethods();
     return () => { active = false };
-  }, []);
+  }, [updateConversion]);
 
   // Check if user has completed previous steps
   useEffect(() => {
@@ -181,17 +201,41 @@ setMessage('Only PNG, JPG, JPEG, or PDF files are allowed');
   const shuffleBank = () => {
     if (!bankTransfers?.length) return;
     const idx = Math.floor(Math.random() * bankTransfers.length);
-    setSelectedBankPaymentMethod(bankTransfers[idx]);
+    const selectedBank = bankTransfers[idx];
+    setSelectedBankPaymentMethod(selectedBank);
+    
+    // Store the newly selected bank details in context
+    updateConversion({
+      paymentMethodDetails: {
+        type: 'bank-transfer',
+        bank: selectedBank?.bank || selectedBank?.label,
+        accountNumber: selectedBank?.accountNumber,
+        accountName: selectedBank?.accountName,
+        countryCode: selectedBank?.countryCode,
+        countryName: selectedBank?.countryName,
+        id: selectedBank?.id,
+      }
+    });
   };
 
   // Show loading while validating
-  if (isValidating) {
+  if (isValidating || isFetchingBanks) {
     return (
-      <div className="flex items-center justify-center h-64">
+      <div className="flex items-center justify-center min-h-[240px]">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
-          <p className="text-gray-600">Checking your swap details...</p>
+          <p className="text-gray-600">Loading bank transfer details...</p>
         </div>
+      </div>
+    );
+  }
+
+  // Empty state when no bank transfers available
+  if (!selectedBankPaymentMethod || bankTransfers.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[240px] p-6 bg-white border border-gray-200 rounded-xl text-center">
+        <h2 className="text-xl font-bold text-gray-700 mb-2">No Bank Transfer Accounts</h2>
+        <p className="text-gray-500 max-w-sm mb-4">There are currently no active bank transfer payment methods available. Please choose another payment method or try again later.</p>
       </div>
     );
   }
@@ -212,7 +256,21 @@ setMessage('Only PNG, JPG, JPEG, or PDF files are allowed');
               return (
                 <button
                   key={bt.id}
-                  onClick={() => setSelectedBankPaymentMethod(bt)}
+                  onClick={() => {
+                    setSelectedBankPaymentMethod(bt);
+                    // Store the selected bank details in context
+                    updateConversion({
+                      paymentMethodDetails: {
+                        type: 'bank-transfer',
+                        bank: bt?.bank || bt?.label,
+                        accountNumber: bt?.accountNumber,
+                        accountName: bt?.accountName,
+                        countryCode: bt?.countryCode,
+                        countryName: bt?.countryName,
+                        id: bt?.id,
+                      }
+                    });
+                  }}
                   type='button'
                   className={`flex items-center gap-2 px-3 py-1 rounded-md border ${isActive ? 'border-blue-500 bg-blue-50' : 'border-gray-200'} cursor-pointer`}
                 >
@@ -247,18 +305,20 @@ setMessage('Only PNG, JPG, JPEG, or PDF files are allowed');
         {/* Account Number Field with Copy Button */}
         <div className='flex flex-col gap-y-1 pt-6'>
           <Label text='Account Number' />
-          <p className='flex w-[300px] justify-between gap-x-24'>
-            <span>{selectedBankPaymentMethod?.accountNumber || '1037201522025'}</span>
-            <span className='text-gray-400 cursor-pointer flex items-center gap-1'>
-              <Copy
-                size={16}
-                className="cursor-pointer text-gray-500 hover:text-black"
-                onClick={() => handleCopy('accountNumber', selectedBankPaymentMethod?.accountNumber || '1037201522025')}
-              />
-              {copiedField === 'accountNumber' && (
-                <span className='text-gray-700 text-[.6rem] font-[200]'>Copied</span>
-              )}
-            </span>
+          <p className='flex w-full max-w-xs justify-between items-center'>
+            <span className='font-mono break-all'>{selectedBankPaymentMethod?.accountNumber}</span>
+            {selectedBankPaymentMethod?.accountNumber && (
+              <span className='text-gray-400 cursor-pointer flex items-center gap-1'>
+                <Copy
+                  size={16}
+                  className="cursor-pointer text-gray-500 hover:text-black"
+                  onClick={() => handleCopy('accountNumber', selectedBankPaymentMethod?.accountNumber)}
+                />
+                {copiedField === 'accountNumber' && (
+                  <span className='text-gray-700 text-[.6rem] font-[200]'>Copied</span>
+                )}
+              </span>
+            )}
           </p>
         </div>
 

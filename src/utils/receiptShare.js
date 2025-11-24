@@ -16,7 +16,7 @@ const RECEIPT_STYLE_BLOCK = `
                 .brand-row img { width: 262px; height: 32px; object-fit: contain; }
                 .brand-text h1 { margin: 0; font-size: 20px; font-weight: 700; color: #002861; }
                 .brand-text p { margin: 4px 0 0; font-size: 14px; color: #6a789b; }
-                .meta-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-bottom: 24px; }
+                .meta-grid { display: grid; gap: 16px; grid-template-columns: repeat(2, 1fr); margin-bottom: 24px; }
                 .meta-item { background: #f4f6ff; border: 1px solid #dbe3fa; border-radius: 18px; padding: 16px; }
                 .meta-item span { display: block; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: #6c7aa6; }
                 .meta-item strong { display: block; margin-top: 8px; font-size: 16px; color: #0b1c39; }
@@ -35,9 +35,13 @@ const RECEIPT_STYLE_BLOCK = `
                 .info-row:last-of-type { border-bottom: none; }
                 .info-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.18em; color: #6c7aa6; }
                 .info-value { font-size: 15px; font-weight: 600; color: #0b1c39; text-align: right; }
+                .note-section { background: #f4f6ff; border: 1px solid #dbe3fa; border-radius: 18px; padding: 20px; margin-bottom: 24px; }
+                .note-section h2 { font-size: 14px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #002861; margin: 0 0 12px 0; }
+                .note-content { font-size: 15px; font-weight: 700; color: #0b1c39; line-height: 1.6; white-space: pre-wrap; word-wrap: break-word; }
                 .footer-note { margin-top: 28px; border-top: 1px dashed #dbe3fa; padding-top: 18px; font-size: 13px; color: #6a789b; line-height: 1.6; }
                 @media (max-width: 480px) {
                         .receipt-card { padding: 24px; }
+                        .meta-grid { grid-template-columns: 1fr; }
                         .currency-bridge { gap: 16px; }
                         .currency-badge { width: 60px; height: 60px; }
                         .info-row { flex-direction: column; align-items: flex-start; gap: 6px; }
@@ -126,7 +130,8 @@ export const buildReceiptInnerMarkup = ({
   senderPhone,
   senderAddress,
   recipientBankName,
-  transferTaxesValue
+  transferTaxesValue,
+  noteValue
 }) => `
         <div class="receipt-wrapper">
             <div class="receipt-card">
@@ -155,6 +160,13 @@ export const buildReceiptInnerMarkup = ({
                         <strong>${sanitizeValue(createdAtValue)}</strong>
                     </div>
                 </div>
+
+                ${noteValue && noteValue !== 'N/A' ? `
+                <div class="note-section">
+                    <h2>Note</h2>
+                    <div class="note-content">${sanitizeValue(noteValue)}</div>
+                </div>
+                ` : ''}
 
                 <!-- ADD NEW SENDER AND RECIPIENT DETAILS SECTION -->
                 <div class="info-grid">
@@ -268,7 +280,8 @@ export const buildReceiptPlainText = ({
   senderPhone,
   senderAddress,
   recipientBankName,
-  transferTaxesValue
+  transferTaxesValue,
+  noteValue
 }) => {
   const lines = [
     'Fastest Exchange Receipt',
@@ -300,6 +313,10 @@ export const buildReceiptPlainText = ({
   deliveryFieldsData.forEach((field) => {
     lines.push(`- ${sanitizeValue(field.label)}: ${sanitizeValue(field.value)}`);
   });
+
+  if (noteValue && noteValue !== 'N/A') {
+    lines.push('', 'Note:', sanitizeValue(noteValue));
+  }
 
   lines.push('', 'Thank you for choosing Fastest Exchange.');
   return lines.join('\n');

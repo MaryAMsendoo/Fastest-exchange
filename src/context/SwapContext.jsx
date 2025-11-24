@@ -69,6 +69,7 @@ export function SwapProvider({ children }) {
     deliveryMethod: null,
     deliveryDetails: null,
     paymentMethod: null,
+    paymentMethodDetails: null,
     paymentProof: null,
     paymentProofName: null,
     transactionStatus: null,
@@ -884,6 +885,8 @@ export function SwapProvider({ children }) {
         payment_proof_name: conversion.paymentProofName,
         transaction_pin: transactionPin,
         transactionData: transactionData,
+        payment_method: conversion.paymentMethod,
+        payment_method_details: conversion.paymentMethodDetails,
       };
 
       const methodCandidates = [
@@ -1094,6 +1097,7 @@ export function SwapProvider({ children }) {
       deliveryMethod: null,
       deliveryDetails: null,
       paymentMethod: null,
+      paymentMethodDetails: null,
       paymentProof: null,
       paymentProofName: null,
       transactionStatus: null,

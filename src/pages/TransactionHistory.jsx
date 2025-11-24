@@ -34,6 +34,11 @@ const toTitleCase = (value) => {
   return lower.charAt(0).toUpperCase() + lower.slice(1);
 };
 
+const removeUnderscores = (value) => {
+  if (!value) return '';
+  return String(value).replace(/_/g, ' ');
+};
+
 const normaliseStatus = (value) => {
   const raw = String(value ?? '').trim().toLowerCase();
 
@@ -184,7 +189,6 @@ const getDeliveryFields = (transaction) => {
   }
 
   const details = transaction.deliveryDetails || {};
-  const receivingCurrency = transaction.currency_to || '';
   const networkKey = typeof details.network === 'string' ? details.network.toLowerCase() : details.network;
   const networkMap = {
     mtn: 'MTN Mobile Money',
@@ -398,6 +402,18 @@ const buildTransactionShareArtifacts = (transaction) => {
     transaction.transfer_taxes
   );
 
+  const noteValue = pickValue(
+    transaction.note,
+    transaction.notes,
+    transaction.response_note,
+    transaction.response_message,
+    transaction.message,
+    transaction.transactionData?.note,
+    transaction.transactionData?.notes,
+    transaction.metadata?.note,
+    transaction.metadata?.notes
+  );
+
   const paymentMethodValue = sanitizeReceiptValue(
     transaction.paymentMethod || transaction.transactionData?.payment_method || transaction.payment_method
   );
@@ -457,6 +473,7 @@ const buildTransactionShareArtifacts = (transaction) => {
     senderAddress: sanitizeReceiptValue(senderAddress),
     recipientBankName: sanitizeReceiptValue(recipientBankName),
     transferTaxesValue: formatAmountWithCurrency(transferTaxes, sendingCurrency),
+    noteValue: sanitizeReceiptValue(noteValue),
   });
 
   const receiptHtmlDocument = buildReceiptHtmlDocument(receiptInnerMarkup);
@@ -479,6 +496,7 @@ const buildTransactionShareArtifacts = (transaction) => {
     senderAddress: sanitizeReceiptValue(senderAddress),
     recipientBankName: sanitizeReceiptValue(recipientBankName),
     transferTaxesValue: formatAmountWithCurrency(transferTaxes, sendingCurrency),
+    noteValue: sanitizeReceiptValue(noteValue),
   });
 
   return {
@@ -575,8 +593,7 @@ const formatAmount = (value, currency) => {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(numeric);
-  } catch (error) {
-    console.error('Amount formatting failed:', error);
+  } catch {
     return numeric.toLocaleString();
   }
 };
@@ -606,7 +623,7 @@ const parseJsonValue = (value) => {
 
     try {
       return JSON.parse(trimmed);
-    } catch (error) {
+    } catch {
       return null;
     }
   }
@@ -843,6 +860,18 @@ const buildTransactionModel = (transaction, index) => {
     extendedData.metadata?.taxes
   );
 
+  const note = pickValue(
+    transaction?.note,
+    transaction?.notes,
+    transaction?.response_note,
+    transaction?.response_message,
+    transaction?.message,
+    extendedData.transactionData?.note,
+    extendedData.transactionData?.notes,
+    extendedData.metadata?.note,
+    extendedData.metadata?.notes
+  );
+
   return {
     id:
       transaction?.id ??
@@ -922,6 +951,7 @@ const buildTransactionModel = (transaction, index) => {
     senderAddress,
     recipientBankName,
     transferTaxes,
+    note,
   };
 };
 
@@ -964,47 +994,8 @@ function StatusBadge({ status, intent }) {
   return <span className={`text-sm font-medium ${getStatusStyle(resolvedIntent)}`}>{status}</span>;
 }
 
-const IMAGE_PREVIEW_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg'];
 
-const getFileExtension = (value) => {
-  if (!value || typeof value !== 'string') {
-    return '';
-  }
 
-  const withoutQuery = value.split('#')[0].split('?')[0];
-  const segments = withoutQuery.split('.');
-  if (segments.length <= 1) {
-    return '';
-  }
-
-  return segments.pop().toLowerCase();
-};
-
-const isLikelyUrl = (value) => {
-  if (typeof value !== 'string') {
-    return null;
-  }
-
-  const trimmed = value.trim();
-  if (!trimmed) {
-    return null;
-  }
-
-  if (trimmed.startsWith('data:') || trimmed.startsWith('blob:')) {
-    return trimmed;
-  }
-
-  try {
-    if (typeof window !== 'undefined' && window.location) {
-      new URL(trimmed, window.location.origin);
-    } else {
-      new URL(trimmed, 'http://localhost');
-    }
-    return trimmed;
-  } catch (error) {
-    return null;
-  }
-};
 
 
 function TransactionDetailsModal({ transaction, onClose }) {
@@ -1092,8 +1083,8 @@ function TransactionDetailsModal({ transaction, onClose }) {
 
 const summaryItems = [
   { label: 'Transaction ID', value: modalTransaction.id },
-  { label: 'Type', value: modalTransaction.reason },
   { label: 'Status', value: modalTransaction.status },
+  { label: 'Type', value: modalTransaction.reason },
   { label: 'Date', value: modalTransaction.date },
   { label: 'Sender', value: modalTransaction.sender },
   { label: 'Sender Phone', value: modalTransaction.senderPhone || 'N/A' },
@@ -1103,6 +1094,7 @@ const summaryItems = [
   { label: 'Amount Sent', value: (modalTransaction.currency_from || '') + modalTransaction.amount },
   { label: 'Amount Received', value: (modalTransaction.currency_to || '') + modalTransaction.amountReceived },
   { label: 'Transfer Taxes', value: modalTransaction.transferTaxes || 'N/A' },
+  { label: 'Note', value: modalTransaction.note || 'N/A' },
 ].filter(({ value }) => value !== undefined && value !== null && value !== '');
 
   const paymentItems = buildDetailsList(modalTransaction.transactionData, ['delivery_details']);
@@ -1113,24 +1105,8 @@ const summaryItems = [
     label,
     value: formatDetailValue(value),
   }));
-  const metadataItems = buildDetailsList(modalTransaction.metadata, [
-    'transactionData',
-    'transaction_data',
-    'delivery_details',
-    'transaction_pin',
-    'transactionPin',
-    'payment_proof_name',
-    'paymentProofName',
-  ]);
 
-  const extraMetadata = [
-    // { label: 'Transaction PIN', value: modalTransaction.transactionPin },
-    { label: 'Payment Proof', value: modalTransaction.paymentProofName },
-  ]
-    .filter(({ value }) => value !== undefined && value !== null && value !== '')
-    .map(({ label, value }) => ({ label, value: formatDetailValue(value) }));
 
-  const hasMetadata = metadataItems.length > 0 || extraMetadata.length > 0;
 
   const handleShareReceipt = async () => {
     if (!modalTransaction) {
@@ -1296,7 +1272,6 @@ function usePagination(data, itemsPerPage = 10) {
 
 export default function TransactionHistory() {
   const [activeTab, setActiveTab] = useState('All');
-  const [selectedTransactions, setSelectedTransactions] = useState(new Set());
   const [searchTerm, setSearchTerm] = useState('');
   const [detailModalTransaction, setDetailModalTransaction] = useState(null);
   const [tableShareFeedback, setTableShareFeedback] = useState(null);
@@ -1413,21 +1388,9 @@ export default function TransactionHistory() {
 
   const handleTabChange = (tab) => {
     setActiveTab(tab);
-    setSelectedTransactions(new Set()); // Clear selections when changing tabs
   };
 
-  const handleSelectTransaction = (id, checked) => {
-    const newSelected = new Set(selectedTransactions);
-    if (checked) {
-      newSelected.add(id);
-    } else {
-      newSelected.delete(id);
-    }
-    setSelectedTransactions(newSelected);
-  };
 
-  const allCurrentSelected = pagination.currentData.length > 0 &&
-    pagination.currentData.every(t => selectedTransactions.has(t.id));
 
   const isFilteredView = activeTab !== 'All' || Boolean(searchTerm.trim());
   const showEmptyState = !loading && !error && pagination.currentData.length === 0;
@@ -1565,7 +1528,7 @@ export default function TransactionHistory() {
                       >
                         {/* Transaction ID */}
                         <td
-                          className="py-3 px-3 truncate max-w-0 text-black-400"
+                          className="py-3 px-3 text-black-400"
                           title={transaction.id}
                         >
                           {transaction.id}
@@ -1574,9 +1537,9 @@ export default function TransactionHistory() {
                         {/* Type */}
                         <td
                           className="py-3 px-3 truncate max-w-0 text-black-400"
-                          title={transaction.reason}
+                          title={removeUnderscores(transaction.reason)}
                         >
-                          {transaction.reason}
+                          {removeUnderscores(transaction.reason)}
                         </td>
 
                         {/* Sender */}
@@ -1703,7 +1666,7 @@ export default function TransactionHistory() {
                 <div className="flex justify-between items-start mb-3">
                   <div>
                     <p className="font-semibold text-gray-900">{transaction.id}</p>
-                    <p className="font-semibold text-gray-900">{transaction.reason}</p>
+                    <p className="font-semibold text-gray-900">{removeUnderscores(transaction.reason)}</p>
                     <p className="text-xs text-gray-500 mt-1">{transaction.date}</p>
                   </div>
                   <div className="flex items-center gap-2">
