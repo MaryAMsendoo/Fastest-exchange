@@ -107,14 +107,14 @@ export default function PaymentMethodLayout() {
     // },
   };
 
-  // Don't render until activePaymentMethod is set
-  if (!activePaymentMethod && availableMethods.paymentMethods.length > 0) {
+  // Full-screen message if no payment methods available
+  if (availableMethods.paymentMethods.length === 0) {
     return (
-      <div className="flex items-center justify-center h-40">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
-          <p className="text-gray-600 mt-4">Loading payment methods...</p>
-        </div>
+      <div className="flex flex-col items-center justify-center min-h-[300px] text-center p-6 rounded-lg border border-yellow-200 bg-yellow-50">
+        <h2 className="text-3xl font-bold text-yellow-700 mb-2">No Payment Methods</h2>
+        <p className="text-yellow-700 max-w-md">
+          There are currently no payment methods available for {conversion.currencyFrom}. Please contact support or try a different currency.
+        </p>
       </div>
     );
   }
@@ -133,7 +133,7 @@ export default function PaymentMethodLayout() {
       case "trc20":
         return <CryptoPaymentMethod key={activePaymentMethod} />;
       default:
-        return <BankTransferPaymentMethod key="default" />;
+        return null;
     }
   };
 
@@ -147,7 +147,7 @@ export default function PaymentMethodLayout() {
 
         {/* Payment method selection tabs - Only show available methods */}
         {availableMethods.paymentMethods.length > 1 && (
-          <div className="lg:w-[55%] md:w-[80%] grid md:grid-cols-3 grid-cols-2 gap-2 text-[.9rem] font-[600] mt-3">
+          <div className="w-full max-w-3xl grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-[.9rem] font-[600] mt-4">
             {availableMethods.paymentMethods.map((methodId) => {
               const method = paymentMethodConfig[methodId];
               if (!method) return null;
@@ -160,23 +160,24 @@ export default function PaymentMethodLayout() {
                   key={methodId}
                   type="button"
                   onClick={() => handlePaymentMethodSelect(methodId)}
-                  className={`flex px-2 gap-1 py-2 rounded-lg cursor-pointer border-2 items-center justify-center transition-all duration-200 text-center whitespace-nowrap ${
+                  className={`flex px-3 gap-2 py-3 rounded-xl cursor-pointer border-2 items-center justify-center transition-all duration-200 text-center whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-400 ${
                     isActive
                       ? "bg-[var(--primary-color)] border-[var(--primary-color)] shadow-md"
                       : "border-gray-200 hover:bg-gray-50 hover:border-gray-300"
                   }`}
                   aria-pressed={isActive}
                   title={method.description}
+                  aria-label={`${method.label} payment method`}
                 >
                   <Icon
-                    className={`w-5 h-5 transition-colors ${
+                    className={`w-6 h-6 transition-colors ${
                       isActive
                         ? "text-[#2BD5FF]"
                         : "text-[var(--primary-color)]"
                     }`}
                   />
                   <span
-                    className={`truncate transition-colors ${
+                    className={`truncate transition-colors text-sm font-semibold ${
                       isActive ? "text-white" : "text-gray-600"
                     }`}
                   >
@@ -201,19 +202,15 @@ export default function PaymentMethodLayout() {
           </div>
         )}
 
-        {/* Show message if no methods available */}
-        {availableMethods.paymentMethods.length === 0 && (
-          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mt-3">
-            <p className="text-yellow-700 text-sm">
-              No payment methods available for {conversion.currencyFrom}. Please
-              contact support.
-            </p>
-          </div>
-        )}
+        {/* No methods message handled by early return */}
       </div>
 
       {/* Render the selected payment method component */}
-      <div className="mt-4">{renderPaymentComponent()}</div>
+      <div className="mt-6">
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-6">
+          {renderPaymentComponent()}
+        </div>
+      </div>
     </div>
   );
 }
