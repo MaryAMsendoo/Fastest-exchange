@@ -22,11 +22,11 @@ export default function CashPaymentMethod() {
   const navigate = useNavigate();
   
   const { 
-    setPaymentMethod,
     createSwap, 
     loading, 
     validateSwapForSubmission,
-    conversion 
+    conversion,
+    updateConversion
   } = useSwap();
 
   // Set payment method when component mounts
@@ -48,7 +48,21 @@ export default function CashPaymentMethod() {
         if (cash?.length > 0) {
           setCashMethods(cash);
           const idx = Math.floor(Math.random() * cash.length);
-          setSelectedCashMethod(cash[idx]);
+          const selectedCash = cash[idx];
+          setSelectedCashMethod(selectedCash);
+          
+          // Store the selected cash method details in context
+          updateConversion({
+            paymentMethodDetails: {
+              type: 'cash',
+              location: selectedCash?.location || selectedCash?.label,
+              email: selectedCash?.email,
+              phoneNumber: selectedCash?.phoneNumber,
+              countryCode: selectedCash?.countryCode,
+              countryName: selectedCash?.countryName,
+              id: selectedCash?.id,
+            }
+          });
         }
       } catch (err) {
         console.error('Failed to load cash methods', err);
@@ -57,7 +71,7 @@ export default function CashPaymentMethod() {
 
     loadCashMethods();
     return () => { active = false };
-  }, []);
+  }, [updateConversion]);
 
   // Check if user has completed previous steps
   useEffect(() => {
@@ -88,7 +102,21 @@ export default function CashPaymentMethod() {
   const shuffleCash = () => {
     if (!cashMethods?.length) return;
     const idx = Math.floor(Math.random() * cashMethods.length);
-    setSelectedCashMethod(cashMethods[idx]);
+    const selectedCash = cashMethods[idx];
+    setSelectedCashMethod(selectedCash);
+    
+    // Store the newly selected cash method details in context
+    updateConversion({
+      paymentMethodDetails: {
+        type: 'cash',
+        location: selectedCash?.location || selectedCash?.label,
+        email: selectedCash?.email,
+        phoneNumber: selectedCash?.phoneNumber,
+        countryCode: selectedCash?.countryCode,
+        countryName: selectedCash?.countryName,
+        id: selectedCash?.id,
+      }
+    });
   };
 
   const handleCopy = (fieldKey, text) => {
@@ -132,7 +160,21 @@ export default function CashPaymentMethod() {
                 <button
                   key={c.id}
                   type='button'
-                  onClick={() => setSelectedCashMethod(c)}
+                  onClick={() => {
+                    setSelectedCashMethod(c);
+                    // Store the selected cash method details in context
+                    updateConversion({
+                      paymentMethodDetails: {
+                        type: 'cash',
+                        location: c?.location || c?.label,
+                        email: c?.email,
+                        phoneNumber: c?.phoneNumber,
+                        countryCode: c?.countryCode,
+                        countryName: c?.countryName,
+                        id: c?.id,
+                      }
+                    });
+                  }}
                   className={`flex items-center gap-2 px-3 py-1 rounded-md border ${isActive ? 'border-blue-500 bg-blue-50' : 'border-gray-200'} cursor-pointer`}
                 >
                   {flag && <img src={flag} alt={c.countryName || c.countryCode} className='w-5 h-5 rounded-full' />}

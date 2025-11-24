@@ -97,7 +97,20 @@ export default function CryptoPaymentMethod() {
         if (parsed.length > 0) {
           const defaultNetwork = parsed[0].networkId || 'trc20';
           setSelectedCryptoNetwork(defaultNetwork);
-          setSelectedCryptoMethod(parsed[0]);
+          const selectedCrypto = parsed[0];
+          setSelectedCryptoMethod(selectedCrypto);
+          
+          // Store the selected crypto method details in context
+          updateConversion({
+            paymentMethodDetails: {
+              type: 'crypto',
+              network: defaultNetwork,
+              walletAddress: selectedCrypto?.walletAddress || selectedCrypto?.address || selectedCrypto?.bank,
+              label: selectedCrypto?.label,
+              provider: selectedCrypto?.provider,
+              id: selectedCrypto?.id,
+            }
+          });
         }
       } catch (error) {
         console.warn('Failed to fetch crypto methods', error);
@@ -106,7 +119,7 @@ export default function CryptoPaymentMethod() {
 
     fetchCrypto();
     return () => { isActive = false };
-  }, [conversion.currencyFrom]);
+  }, [conversion.currencyFrom, updateConversion]);
 
   // Check if user has completed previous steps
   useEffect(() => {
@@ -280,6 +293,14 @@ export default function CryptoPaymentMethod() {
                           address: pm.address || pm.bank || '',
                           provider: pm.provider || pm.label,
                           type: pm.networkId || 'trc20'
+                        },
+                        paymentMethodDetails: {
+                          type: 'crypto',
+                          network: pm.networkId || pm.id || 'trc20',
+                          walletAddress: pm.walletAddress || pm.address || pm.bank,
+                          label: pm.label,
+                          provider: pm.provider,
+                          id: pm.id,
                         }
                       });
                     }}
@@ -301,8 +322,20 @@ export default function CryptoPaymentMethod() {
               <button type='button' onClick={() => {
                 if (!filteredCryptoMethods?.length) return;
                 const idx = Math.floor(Math.random() * filteredCryptoMethods.length);
-                setSelectedCryptoMethod(filteredCryptoMethods[idx]);
-                setSelectedCryptoNetwork(filteredCryptoMethods[idx].networkId || 'trc20');
+                const selectedCrypto = filteredCryptoMethods[idx];
+                setSelectedCryptoMethod(selectedCrypto);
+                setSelectedCryptoNetwork(selectedCrypto.networkId || 'trc20');
+                // Store the newly selected crypto method details in context
+                updateConversion({
+                  paymentMethodDetails: {
+                    type: 'crypto',
+                    network: selectedCrypto.networkId || 'trc20',
+                    walletAddress: selectedCrypto.walletAddress || selectedCrypto.address || selectedCrypto.bank,
+                    label: selectedCrypto.label,
+                    provider: selectedCrypto.provider,
+                    id: selectedCrypto.id,
+                  }
+                });
               }} className='text-[.85rem] rounded-md border border-gray-200 px-3 py-1 hover:bg-gray-50'>Change provider</button>
             </div>
           )}

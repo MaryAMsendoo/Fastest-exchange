@@ -17,7 +17,6 @@ export default function MobileMoneyPaymentMethod() {
   const {
     conversion,
     updateConversion,
-    setPaymentMethod,
     createSwap,
     loading,
     validateSwapForSubmission
@@ -36,16 +35,16 @@ export default function MobileMoneyPaymentMethod() {
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
 
-  // Map currency to country code
-  const currencyToCountryMap = {
-    'UGX': 'UG', // Uganda
-    'XAF': 'CM', // Cameroon
-    'NGN': 'NG'  // Nigeria
-  };
-
   // fetch mobile money payment methods and filter by current currency
   useEffect(() => {
     let active = true;
+
+    // Map currency to country code
+    const currencyToCountryMap = {
+      'UGX': 'UG', // Uganda
+      'XAF': 'CM', // Cameroon
+      'NGN': 'NG'  // Nigeria
+    };
 
     const fetchMethods = async () => {
       try {
@@ -74,7 +73,21 @@ export default function MobileMoneyPaymentMethod() {
           setMobileMethods(mobiles);
           setFilteredMobileMethods(mobiles);
           const idx = Math.floor(Math.random() * mobiles.length);
-          setSelectedMobileMethod(mobiles[idx]);
+          const selectedMobile = mobiles[idx];
+          setSelectedMobileMethod(selectedMobile);
+          
+          // Store the selected mobile money details in context
+          updateConversion({
+            paymentMethodDetails: {
+              type: 'mobile-money',
+              provider: selectedMobile?.provider || selectedMobile?.label,
+              mobileNumber: selectedMobile?.mobileNumber,
+              mobileName: selectedMobile?.mobileName,
+              countryCode: selectedMobile?.countryCode,
+              countryName: selectedMobile?.countryName,
+              id: selectedMobile?.id,
+            }
+          });
         } else {
           console.log('❌ No mobile money methods found for:', currentCountryCode);
           setMobileMethods([]);
@@ -88,7 +101,7 @@ export default function MobileMoneyPaymentMethod() {
 
     fetchMethods();
     return () => { active = false };
-  }, [conversion.currencyFrom]); // Re-fetch when currency changes
+  }, [conversion.currencyFrom, updateConversion]); // Re-fetch when currency changes
 
   // Check if user has completed previous steps
   useEffect(() => {
@@ -191,7 +204,21 @@ export default function MobileMoneyPaymentMethod() {
   const shuffleMobile = () => {
     if (!filteredMobileMethods?.length) return;
     const idx = Math.floor(Math.random() * filteredMobileMethods.length);
-    setSelectedMobileMethod(filteredMobileMethods[idx]);
+    const selectedMobile = filteredMobileMethods[idx];
+    setSelectedMobileMethod(selectedMobile);
+    
+    // Store the newly selected mobile money details in context
+    updateConversion({
+      paymentMethodDetails: {
+        type: 'mobile-money',
+        provider: selectedMobile?.provider || selectedMobile?.label,
+        mobileNumber: selectedMobile?.mobileNumber,
+        mobileName: selectedMobile?.mobileName,
+        countryCode: selectedMobile?.countryCode,
+        countryName: selectedMobile?.countryName,
+        id: selectedMobile?.id,
+      }
+    });
   };
 
   // derive country/flag from selected mobile method
@@ -228,7 +255,21 @@ export default function MobileMoneyPaymentMethod() {
                 <button
                   key={mi.id}
                   type='button'
-                  onClick={() => setSelectedMobileMethod(mi)}
+                  onClick={() => {
+                    setSelectedMobileMethod(mi);
+                    // Store the selected mobile money details in context
+                    updateConversion({
+                      paymentMethodDetails: {
+                        type: 'mobile-money',
+                        provider: mi?.provider || mi?.label,
+                        mobileNumber: mi?.mobileNumber,
+                        mobileName: mi?.mobileName,
+                        countryCode: mi?.countryCode,
+                        countryName: mi?.countryName,
+                        id: mi?.id,
+                      }
+                    });
+                  }}
                   className={`flex items-center gap-2 px-3 py-1 rounded-md border ${activeMi ? 'border-blue-500 bg-blue-50' : 'border-gray-200'} cursor-pointer`}
                 >
                   {flag && <img src={flag} alt={mi.countryName || mi.countryCode} className='w-5 h-5 rounded-full' />}

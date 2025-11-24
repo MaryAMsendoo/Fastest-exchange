@@ -34,6 +34,11 @@ const toTitleCase = (value) => {
   return lower.charAt(0).toUpperCase() + lower.slice(1);
 };
 
+const removeUnderscores = (value) => {
+  if (!value) return '';
+  return String(value).replace(/_/g, ' ');
+};
+
 const normaliseStatus = (value) => {
   const raw = String(value ?? '').trim().toLowerCase();
 
@@ -1523,7 +1528,7 @@ export default function TransactionHistory() {
                       >
                         {/* Transaction ID */}
                         <td
-                          className="py-3 px-3 truncate max-w-0 text-black-400"
+                          className="py-3 px-3 text-black-400"
                           title={transaction.id}
                         >
                           {transaction.id}
@@ -1532,9 +1537,9 @@ export default function TransactionHistory() {
                         {/* Type */}
                         <td
                           className="py-3 px-3 truncate max-w-0 text-black-400"
-                          title={transaction.reason}
+                          title={removeUnderscores(transaction.reason)}
                         >
-                          {transaction.reason}
+                          {removeUnderscores(transaction.reason)}
                         </td>
 
                         {/* Sender */}
@@ -1661,7 +1666,7 @@ export default function TransactionHistory() {
                 <div className="flex justify-between items-start mb-3">
                   <div>
                     <p className="font-semibold text-gray-900">{transaction.id}</p>
-                    <p className="font-semibold text-gray-900">{transaction.reason}</p>
+                    <p className="font-semibold text-gray-900">{removeUnderscores(transaction.reason)}</p>
                     <p className="text-xs text-gray-500 mt-1">{transaction.date}</p>
                   </div>
                   <div className="flex items-center gap-2">

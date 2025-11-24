@@ -18,7 +18,6 @@ export default function BankTransferPaymentMethod() {
   const {
     conversion,
     updateConversion,
-    setPaymentMethod,
     createSwap,
     loading,
     validateSwapForSubmission
@@ -61,7 +60,21 @@ export default function BankTransferPaymentMethod() {
         if (bankTransfers?.length > 0) {
           setBankTransfers(bankTransfers);
           const idx = Math.floor(Math.random() * bankTransfers.length);
-          setSelectedBankPaymentMethod(bankTransfers[idx]);
+          const selectedBank = bankTransfers[idx];
+          setSelectedBankPaymentMethod(selectedBank);
+          
+          // Store the selected bank details in context
+          updateConversion({
+            paymentMethodDetails: {
+              type: 'bank-transfer',
+              bank: selectedBank?.bank || selectedBank?.label,
+              accountNumber: selectedBank?.accountNumber,
+              accountName: selectedBank?.accountName,
+              countryCode: selectedBank?.countryCode,
+              countryName: selectedBank?.countryName,
+              id: selectedBank?.id,
+            }
+          });
         }
       } catch (err) {
         console.error('Error fetching payment methods', err);
@@ -70,7 +83,7 @@ export default function BankTransferPaymentMethod() {
 
     fetchMethods();
     return () => { active = false };
-  }, []);
+  }, [updateConversion]);
 
   // Check if user has completed previous steps
   useEffect(() => {
@@ -181,7 +194,21 @@ setMessage('Only PNG, JPG, JPEG, or PDF files are allowed');
   const shuffleBank = () => {
     if (!bankTransfers?.length) return;
     const idx = Math.floor(Math.random() * bankTransfers.length);
-    setSelectedBankPaymentMethod(bankTransfers[idx]);
+    const selectedBank = bankTransfers[idx];
+    setSelectedBankPaymentMethod(selectedBank);
+    
+    // Store the newly selected bank details in context
+    updateConversion({
+      paymentMethodDetails: {
+        type: 'bank-transfer',
+        bank: selectedBank?.bank || selectedBank?.label,
+        accountNumber: selectedBank?.accountNumber,
+        accountName: selectedBank?.accountName,
+        countryCode: selectedBank?.countryCode,
+        countryName: selectedBank?.countryName,
+        id: selectedBank?.id,
+      }
+    });
   };
 
   // Show loading while validating
@@ -212,7 +239,21 @@ setMessage('Only PNG, JPG, JPEG, or PDF files are allowed');
               return (
                 <button
                   key={bt.id}
-                  onClick={() => setSelectedBankPaymentMethod(bt)}
+                  onClick={() => {
+                    setSelectedBankPaymentMethod(bt);
+                    // Store the selected bank details in context
+                    updateConversion({
+                      paymentMethodDetails: {
+                        type: 'bank-transfer',
+                        bank: bt?.bank || bt?.label,
+                        accountNumber: bt?.accountNumber,
+                        accountName: bt?.accountName,
+                        countryCode: bt?.countryCode,
+                        countryName: bt?.countryName,
+                        id: bt?.id,
+                      }
+                    });
+                  }}
                   type='button'
                   className={`flex items-center gap-2 px-3 py-1 rounded-md border ${isActive ? 'border-blue-500 bg-blue-50' : 'border-gray-200'} cursor-pointer`}
                 >
