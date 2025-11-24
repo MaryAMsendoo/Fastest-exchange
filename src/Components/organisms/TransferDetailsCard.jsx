@@ -711,14 +711,6 @@ export default function TransferDetailsCard({
     }
   };
 
-  const handleInputFocus = () => {
-    if (!inputValue || inputValue === "") return;
-
-    const rawValue = parseInputValue(inputValue);
-    if (rawValue > 0) {
-      setInputValue(rawValue.toString());
-    }
-  };
 
   // Format amount with proper currency formatting
   const formatAmount = useCallback(
