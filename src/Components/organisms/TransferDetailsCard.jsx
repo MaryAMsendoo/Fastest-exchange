@@ -14,6 +14,7 @@ import { useSwap } from "../../context/SwapContext";
 import { currencyIcons } from "../../utils/currencyIcons";
 import { convertWithBridge } from "../utils/convertWithBridge";
 import { debounce } from "lodash";
+import { Lock } from "lucide-react";
 
 const CURRENCY_NAMES = {
   USD: "United States Dollar",
@@ -98,15 +99,16 @@ function CurrencySelector({
   };
 
   if (disabled) {
-    return (
-      <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-full px-6 py-2">
-        <span className="text-lg">{renderCurrencyIcon(currentMeta)}</span>
-        <span className="text-[1rem] font-medium text-gray-700">
-          {currentMeta.code || currency}
-        </span>
-      </div>
-    );
-  }
+  return (
+    <div className="flex items-center gap-2 bg-gray-100 border border-gray-200 rounded-full px-6 py-2 opacity-70">
+      <span className="text-lg">{renderCurrencyIcon(currentMeta)}</span>
+      <span className="text-[1rem] font-medium text-gray-700">
+        {currentMeta.code || currency}
+      </span>
+      <Lock className="w-4 h-4 text-gray-400" />
+    </div>
+  );
+}
 
   return (
     <div className="relative">
@@ -206,6 +208,7 @@ export default function TransferDetailsCard({
   const [rateUsed, setRateUsed] = useState(null);
   const [isValidAmount, setIsValidAmount] = useState(false);
   const [isConverting, setIsConverting] = useState(false);
+  const [isInitializing, setIsInitializing] = useState(true);
 
 
   // Local preview of conversion (uses admin rates / available pairs to compute
@@ -253,7 +256,7 @@ export default function TransferDetailsCard({
     [calculateBridgePreview]
   );
 
-  // FIX: Initialize ref with all required properties
+  // Initialize ref with all required properties
   const lastSyncedValuesRef = useRef({
     amount: sendAmount,
     from: sendCurrency,
@@ -352,7 +355,7 @@ export default function TransferDetailsCard({
     };
   }, []);
 
-  // FIX: Add cleanup for debounced calls
+  // Add cleanup for debounced calls
   useEffect(() => {
     return () => {
       if (calculateBridgePreviewDebounced?.cancel) {
@@ -361,26 +364,30 @@ export default function TransferDetailsCard({
     };
   }, [calculateBridgePreviewDebounced]);
 
-  // FIX: Show initialization errors to users
+  // Show initialization errors to users
   useEffect(() => {
     const init = async () => {
       try {
         setInitError(null);
+        setIsInitializing(true);
         await initialize();
       } catch (error) {
         console.error("Initialization error:", error);
         setInitError("Failed to initialize. Please refresh the page.");
+      } finally {
+        setIsInitializing(false);
       }
     };
     init();
   }, [initialize]);
 
-  // FIX: Simplified initial quote with empty dependency array since it should only run once
+  // Simplified initial quote with empty dependency array since it should only run once
   useEffect(() => {
     if (initialQuoteRequested.current) return;
     initialQuoteRequested.current = true;
 
-    const defaultAmount = sendAmount && sendAmount > 0 ? sendAmount : 1;
+    // Use 2 as default instead of 1 to meet minimum requirement
+    const defaultAmount = sendAmount && sendAmount > 0 ? sendAmount : 2;
     const normalizedDefault = normalizeAmount(defaultAmount);
     setInputValue(formatInputValue(normalizedDefault));
 
@@ -395,10 +402,8 @@ export default function TransferDetailsCard({
       receiveCurrency,
       { immediate: true, force: true }
     );
-    // Also compute a bridged preview locally for UI display
     calculateBridgePreviewDebounced(normalizedDefault, sendCurrency, receiveCurrency);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // Empty array - intentionally runs once on mount
+  }, []);
 
   // Sync input value with context amount
   useEffect(() => {
@@ -610,10 +615,10 @@ export default function TransferDetailsCard({
     return parseFloat(numberValue) || 0;
   };
 
-  // FIX: Improved input validation
+  // Improved input validation
   const validateNumberInput = (value) => {
     if (value === "") return true;
-    if (value === ".") return true; // Allow typing decimal point
+    if (value === ".") return true;
 
     // Allow valid number patterns: digits with optional decimal and up to 2 decimal places
     const numberRegex = /^\d*\.?\d{0,2}$/;
@@ -780,7 +785,16 @@ export default function TransferDetailsCard({
       ref={dropdownContainerRef}
       className={`bg-white overflow-x-hidden rounded-lg py-6 md:mr-20 max-w-full mx-auto ${className}`}
     >
-      {/* FIX: Show initialization errors */}
+      {isInitializing && (
+        <div className="absolute inset-0 bg-white bg-opacity-80 z-10 flex items-center justify-center rounded-lg">
+          <div className="text-center">
+            <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
+            <p className="text-gray-600 text-sm">Loading exchange rates...</p>
+          </div>
+        </div>
+      )}
+
+      {/* Show initialization errors */}
       {initError && (
         <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
           <div className="flex justify-between items-center">
@@ -836,6 +850,7 @@ export default function TransferDetailsCard({
             }} className="text-3xl font-[500] text-gray-900 bg-transparent border-none outline-none flex-1 min-w-[0] transition-all duration-300 ease-in-out transform"
             placeholder="0.00"
             inputMode="decimal"
+              disabled={isInitializing}
           />
           <CurrencySelector
             currency={sendCurrency}
@@ -845,22 +860,23 @@ export default function TransferDetailsCard({
             placement="bottom"
             isOpen={openDropdown === "send"}
             onToggle={(nextState) => handleDropdownToggle("send", nextState)}
+             disabled={isInitializing}
           />
         </div>
         {inputValue !== "" && (
-  <div className="mt-1">
-    {sendAmount <= 0 && (
-      <p className="text-red-500 text-sm">
-        Please enter an amount greater than 0
-      </p>
-    )}
-    {sendAmount > 0 && sendAmount < 2 && (
-      <p className="text-yellow-600 text-sm font-medium">
-        Minimum send amount is 2 {sendCurrency}
-      </p>
-    )}
-  </div>
-)}
+          <div className="mt-1">
+            {sendAmount <= 0 && (
+              <p className="text-red-500 text-sm">
+                Please enter an amount greater than 0
+              </p>
+            )}
+            {sendAmount > 0 && sendAmount < 2 && (
+              <p className="text-yellow-600 text-sm font-medium">
+                Minimum send amount is 2 {sendCurrency}
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Exchange Rate Info */}
@@ -921,6 +937,7 @@ export default function TransferDetailsCard({
               className="text-2xl font-[500] text-gray-900 bg-transparent border-none outline-none flex-1 transition-all duration-300 ease-in-out transform"
               placeholder="0.00"
               inputMode="decimal"
+               disabled={isInitializing}
             />
           </div>
           {/* Local bridge preview for better UX */}
@@ -948,6 +965,7 @@ export default function TransferDetailsCard({
             placement="top"
             isOpen={openDropdown === "receive"}
             onToggle={(nextState) => handleDropdownToggle("receive", nextState)}
+             disabled={isInitializing}
           />
         </div>
       </div>
@@ -959,14 +977,14 @@ export default function TransferDetailsCard({
           image={<ArrowUp />}
           disabled={!isContinueEnabled}
         />
-       {!isContinueEnabled && (
-  <p className="text-red-500 text-sm mt-2 text-center">
-    {conversion.amountSent < 2 
-      ? `Minimum send amount is 2 ${sendCurrency}`
-      : "Please enter a valid amount to continue"
-    }
-  </p>
-)}
+        {!isContinueEnabled && (
+          <p className="text-red-500 text-sm mt-2 text-center">
+            {conversion.amountSent < 2
+              ? `Minimum send amount is 2 ${sendCurrency}`
+              : "Please enter a valid amount to continue"
+            }
+          </p>
+        )}
       </div>
     </div>
   );
