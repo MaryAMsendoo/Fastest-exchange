@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import RegNavbar from "../organisms/RegNavbar";
 import RegFooter from "../organisms/RegFooter";
 import FormRow from "../molecules/FormRow";
@@ -12,6 +12,7 @@ import { TokenManager } from "../../services/api";
 import Loading from "../atoms/Loading";
 import { toastSuccess, toastError } from "../../services/toastService";
 import disabledArrow from "../../assets/disabledarrow.png";
+import TurnstileWidget from "../organisms/TurnstileWidget";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -19,25 +20,50 @@ export default function Login() {
   const [success, setSuccess] = useState("");
   const [localError, setLocalError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [captchaError, setCaptchaError] = useState("");
+  const [shouldExecuteCaptcha, setShouldExecuteCaptcha] = useState(false);
   const navigate = useNavigate();
 
   const { login, fetchUser } = useUser();
   const { mutate, loading: hookLoading } = usePost("/auth/login");
 
-  // Combined loading state
   const loading = isSubmitting || hookLoading;
+  const isFormValid = email.trim() && password.trim() && turnstileToken;
 
-  // Form validation
-  const isFormValid = email.trim() && password.trim();
+  // Execute CAPTCHA when form becomes valid
+  useEffect(() => {
+    if (email.trim() && password.trim()) {
+      setShouldExecuteCaptcha(true);
+    }
+  }, [email, password]);
+
+  const handleTurnstileVerify = (token) => {
+    setTurnstileToken(token);
+    setCaptchaError("");
+  };
+
+  const handleTurnstileError = (error) => {
+    setCaptchaError("Security verification failed. Please refresh the page and try again.");
+    setTurnstileToken("");
+    setShouldExecuteCaptcha(false);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLocalError("");
     setSuccess("");
+    setCaptchaError("");
     setIsSubmitting(true);
 
     if (!email || !password) {
       setLocalError("Email and password are required");
+      setIsSubmitting(false);
+      return;
+    }
+
+    if (!turnstileToken) {
+      setCaptchaError("Security verification in progress...");
       setIsSubmitting(false);
       return;
     }
@@ -50,43 +76,41 @@ export default function Login() {
     }
 
     try {
-      // login
-      const result = await mutate({ email, password });
+      const result = await mutate({ 
+        email, 
+        password,
+        cf_turnstile_response: turnstileToken
+      });
 
       if (result.access) {
-        // Store the access token first
         TokenManager.setAccessToken(result.access);
         TokenManager.setUserEmail(email);
 
         try {
-          // fetch user using email
           const userData = await fetchUser(email);
-
           if (userData) {
             login(userData);
             setPassword("");
-
+            setTurnstileToken("");
+            setShouldExecuteCaptcha(false);
             toastSuccess(result.message || "Login successful!");
-
             setTimeout(() => {
               setSuccess("");
               navigate("/dashboard");
             }, 2000);
           } else {
-            // If fetchUser returns null/undefined but doesn't throw
             toastError("Unable to retrieve user data. Please try again.");
-            TokenManager.removeToken(); // Clear the token since user fetch failed
+            TokenManager.removeToken();
           }
         } catch (fetchError) {
           toastError("Unable to retrieve user data. Please try again.");
-          TokenManager.removeToken(); // Clear the token since user fetch failed
+          TokenManager.removeToken();
         }
       } else {
         toastSuccess(result.message || "Login successful!");
       }
     } catch (err) {
       let errorMsg = "Login failed";
-
       if (err.response?.data) {
         const errorData = err.response.data;
         if (errorData.detail) errorMsg = errorData.detail;
@@ -102,11 +126,15 @@ export default function Login() {
           errorMsg = Array.isArray(errorData.password)
             ? errorData.password[0]
             : errorData.password;
+        else if (errorData.cf_turnstile_response) {
+          errorMsg = "Security verification failed. Please refresh and try again.";
+          setTurnstileToken("");
+          setShouldExecuteCaptcha(false);
+        }
         else if (errorData.message) errorMsg = errorData.message;
       } else if (err.message) {
         errorMsg = err.message;
       }
-
       setLocalError(errorMsg);
     } finally {
       setIsSubmitting(false);
@@ -126,15 +154,11 @@ export default function Login() {
   return (
     <div className="relative pt-10">
       <RegNavbar />
-
-      {/* Show Loading component when submitting */}
       {loading && <Loading />}
-
       <div className="grid md:grid-cols-2">
         <div className="md:block hidden">
           <SignUpTitle h1={h1} />
         </div>
-
         <form
           onSubmit={handleSubmit}
           className="flex h-[80vh] flex-col mb-6 mt-8 items-center justify-center px-[10%]"
@@ -179,6 +203,19 @@ export default function Login() {
               }}
             />
 
+            {/* Invisible Cloudflare Turnstile Widget */}
+            <TurnstileWidget
+              siteKey="0x4AAAAAACC2qr1ledE-uCc9eh2EqzH310A"
+              onVerify={handleTurnstileVerify}
+              onError={handleTurnstileError}
+              theme="light"
+              shouldExecute={shouldExecuteCaptcha}
+            />
+
+            {captchaError && (
+              <p className="text-red-500 text-sm mt-2">{captchaError}</p>
+            )}
+
             {success && (
               <p className="text-green-600 text-sm mt-2">{success}</p>
             )}
@@ -192,14 +229,9 @@ export default function Login() {
               </NavLink>
             </div>
 
-            {/* Reactive Login Button */}
             <Button
               type="submit"
-              buttonVariant={
-                loading || !isFormValid 
-                  ? "disabled" 
-                  : "primary"
-              }
+              buttonVariant={loading || !isFormValid ? "disabled" : "primary"}
               label={loading ? (
                 <div className="flex items-center justify-center gap-2">
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
