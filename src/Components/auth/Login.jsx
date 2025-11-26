@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import RegNavbar from "../organisms/RegNavbar";
 import RegFooter from "../organisms/RegFooter";
 import FormRow from "../molecules/FormRow";
@@ -12,7 +12,6 @@ import { TokenManager } from "../../services/api";
 import Loading from "../atoms/Loading";
 import { toastSuccess, toastError } from "../../services/toastService";
 import disabledArrow from "../../assets/disabledarrow.png";
-import TurnstileWidget from "../organisms/TurnstileWidget";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -20,50 +19,22 @@ export default function Login() {
   const [success, setSuccess] = useState("");
   const [localError, setLocalError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [turnstileToken, setTurnstileToken] = useState("");
-  const [captchaError, setCaptchaError] = useState("");
-  const [shouldExecuteCaptcha, setShouldExecuteCaptcha] = useState(false);
   const navigate = useNavigate();
 
   const { login, fetchUser } = useUser();
   const { mutate, loading: hookLoading } = usePost("/auth/login");
 
   const loading = isSubmitting || hookLoading;
-  const isFormValid = email.trim() && password.trim() && turnstileToken;
-
-  // Execute CAPTCHA when form becomes valid
-  useEffect(() => {
-    if (email.trim() && password.trim()) {
-      setShouldExecuteCaptcha(true);
-    }
-  }, [email, password]);
-
-  const handleTurnstileVerify = (token) => {
-    setTurnstileToken(token);
-    setCaptchaError("");
-  };
-
-  const handleTurnstileError = (error) => {
-    setCaptchaError("Security verification failed. Please refresh the page and try again.");
-    setTurnstileToken("");
-    setShouldExecuteCaptcha(false);
-  };
+  const isFormValid = email.trim() && password.trim();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLocalError("");
     setSuccess("");
-    setCaptchaError("");
     setIsSubmitting(true);
 
     if (!email || !password) {
       setLocalError("Email and password are required");
-      setIsSubmitting(false);
-      return;
-    }
-
-    if (!turnstileToken) {
-      setCaptchaError("Security verification in progress...");
       setIsSubmitting(false);
       return;
     }
@@ -78,8 +49,7 @@ export default function Login() {
     try {
       const result = await mutate({ 
         email, 
-        password,
-        cf_turnstile_response: turnstileToken
+        password
       });
 
       if (result.access) {
@@ -91,8 +61,6 @@ export default function Login() {
           if (userData) {
             login(userData);
             setPassword("");
-            setTurnstileToken("");
-            setShouldExecuteCaptcha(false);
             toastSuccess(result.message || "Login successful!");
             setTimeout(() => {
               setSuccess("");
@@ -102,7 +70,7 @@ export default function Login() {
             toastError("Unable to retrieve user data. Please try again.");
             TokenManager.removeToken();
           }
-        } catch (fetchError) {
+        } catch {
           toastError("Unable to retrieve user data. Please try again.");
           TokenManager.removeToken();
         }
@@ -126,11 +94,6 @@ export default function Login() {
           errorMsg = Array.isArray(errorData.password)
             ? errorData.password[0]
             : errorData.password;
-        else if (errorData.cf_turnstile_response) {
-          errorMsg = "Security verification failed. Please refresh and try again.";
-          setTurnstileToken("");
-          setShouldExecuteCaptcha(false);
-        }
         else if (errorData.message) errorMsg = errorData.message;
       } else if (err.message) {
         errorMsg = err.message;
@@ -203,16 +166,8 @@ export default function Login() {
               }}
             />
 
-            {/* Invisible Cloudflare Turnstile Widget */}
-            <TurnstileWidget
-              onVerify={handleTurnstileVerify}
-              onError={handleTurnstileError}
-              theme="light"
-              shouldExecute={shouldExecuteCaptcha}
-            />
-
-            {captchaError && (
-              <p className="text-red-500 text-sm mt-2">{captchaError}</p>
+            {localError && (
+              <p className="text-red-500 text-sm mt-2">{localError}</p>
             )}
 
             {success && (
