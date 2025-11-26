@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import FormRow from '../molecules/FormRow';
 import Button from '../atoms/Button';
 import { NavLink, useNavigate } from 'react-router-dom';
@@ -7,45 +7,22 @@ import arrowrotate from '../../assets/arrowrotate.png';
 import { toastError, toastSuccess } from '../../services/toastService';
 import Loader from '../atoms/Loader';
 import disabledArrow from '../../assets/disabledarrow.png';
-import TurnstileWidget from '../organisms/TurnstileWidget';
 
 export default function SignUpForm() {
   const [email, setEmail] = useState('');
   const [localError, setLocalError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [turnstileToken, setTurnstileToken] = useState("");
-  const [captchaError, setCaptchaError] = useState("");
-  const [shouldExecuteCaptcha, setShouldExecuteCaptcha] = useState(false);
   const navigate = useNavigate();
 
   const { mutate, loading: hookLoading, error } = usePost('/auth/signup');
 
   const loading = isSubmitting || hookLoading;
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  const isFormValid = email.trim() && emailRegex.test(email) && turnstileToken;
-
-  // Execute CAPTCHA when email becomes valid
-  useEffect(() => {
-    if (email.trim() && emailRegex.test(email)) {
-      setShouldExecuteCaptcha(true);
-    }
-  }, [email, emailRegex]);
-
-  const handleTurnstileVerify = (token) => {
-    setTurnstileToken(token);
-    setCaptchaError("");
-  };
-
-  const handleTurnstileError = (error) => {
-    setCaptchaError("Security verification failed. Please refresh the page and try again.");
-    setTurnstileToken("");
-    setShouldExecuteCaptcha(false);
-  };
+  const isFormValid = email.trim() && emailRegex.test(email);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLocalError('');
-    setCaptchaError('');
     setIsSubmitting(true);
 
     if (!email.trim()) {
@@ -60,28 +37,15 @@ export default function SignUpForm() {
       return;
     }
 
-    if (!turnstileToken) {
-      setCaptchaError("Security verification in progress...");
-      setIsSubmitting(false);
-      return;
-    }
-
     try {
       const result = await mutate({ 
-        email,
-        cf_turnstile_response: turnstileToken
+        email
       });
       
       localStorage.setItem('signup_email', email);
       toastSuccess('Verification sent Successfully!');
       navigate('/confirm-email', { state: { email } });
     } catch (err) {
-      if (err.response?.data?.cf_turnstile_response) {
-        setCaptchaError("Security verification failed. Please refresh and try again.");
-        setTurnstileToken("");
-        setShouldExecuteCaptcha(false);
-      }
-      
       let errorMsg = "Signup failed";
       if (err.response?.data) {
         const errorData = err.response.data;
@@ -130,17 +94,6 @@ export default function SignUpForm() {
           />
         </div>
 
-        {/* Invisible Cloudflare Turnstile Widget */}
-        <TurnstileWidget
-          onVerify={handleTurnstileVerify}
-          onError={handleTurnstileError}
-          theme="light"
-          shouldExecute={shouldExecuteCaptcha}
-        />
-
-        {captchaError && (
-          <p className="text-red-500 text-sm">{captchaError}</p>
-        )}
         {localError && <p className='text-red-500 text-sm'>{localError}</p>}
         {error && <p className='text-red-500 text-sm'>{error}</p>}
       </div>
