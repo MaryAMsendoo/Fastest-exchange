@@ -1,25 +1,28 @@
 import React, { useEffect } from 'react';
 import useTurnstile from '../../hooks/useTurnstile';
+import getTurnstileSiteKey from '../../utils/getTurnstileSiteKey';
 
 const TurnstileWidget = ({ 
-  siteKey, 
+  siteKey,
   onVerify, 
   onError, 
   shouldExecute = true
 }) => {
+  const resolvedSiteKey = siteKey || getTurnstileSiteKey();
+
   const { 
     isReady, 
     error, 
     renderWidget, 
     execute
-  } = useTurnstile(siteKey);
+  } = useTurnstile(resolvedSiteKey);
 
   // Initialize widget
   useEffect(() => {
-    if (isReady && siteKey) {
+    if (isReady && resolvedSiteKey) {
       renderWidget(document.createElement('div'), onVerify);
     }
-  }, [isReady, siteKey, renderWidget, onVerify]);
+  }, [isReady, resolvedSiteKey, renderWidget, onVerify]);
 
   // Execute when ready
   useEffect(() => {

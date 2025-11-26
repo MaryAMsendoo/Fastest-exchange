@@ -75,19 +75,21 @@ function CurrencySelector({
   }, [options, excludeCurrency]);
 
   const renderCurrencyIcon = (meta) => {
+    const iconSizing = "w-6 h-6 max-md:w-10 max-md:h-10";
+
     if (meta.icon) {
       return (
         <img
           src={meta.icon}
           alt={`${meta.code} icon`}
-          className="w-6 h-6 rounded-full"
+          className={`${iconSizing} rounded-full object-cover`}
           loading="lazy"
         />
       );
     }
 
     return (
-      <div className="w-6 h-6 rounded-full bg-gray-200 flex items-center justify-center text-xs font-semibold text-gray-600">
+      <div className={`${iconSizing} rounded-full bg-gray-200 flex items-center justify-center text-xs max-md:text-sm font-semibold text-gray-600`}>
         {meta.code.slice(0, 1) || "?"}
       </div>
     );
@@ -99,31 +101,30 @@ function CurrencySelector({
   };
 
   if (disabled) {
-  return (
-    <div className="flex items-center gap-2 bg-gray-100 border border-gray-200 rounded-full px-6 py-2 opacity-70">
-      <span className="text-lg">{renderCurrencyIcon(currentMeta)}</span>
-      <span className="text-[1rem] font-medium text-gray-700">
-        {currentMeta.code || currency}
-      </span>
-      <Lock className="w-4 h-4 text-gray-400" />
-    </div>
-  );
-}
+    return (
+      <div className="flex items-center gap-2 bg-gray-100 border border-gray-200 rounded-full px-6 py-2 opacity-70 max-md:w-full max-md:justify-between max-md:gap-3 max-md:px-4 max-md:py-2.5">
+        <span className="text-lg">{renderCurrencyIcon(currentMeta)}</span>
+        <span className="text-[1rem] font-medium text-gray-700 max-md:text-base">
+          {currentMeta.code || currency}
+        </span>
+        <Lock className="w-4 h-4 text-gray-400" />
+      </div>
+    );
+  }
 
   return (
-    <div className="relative">
+    <div className="relative max-md:w-full">
       <button
         type="button"
         onClick={() => onToggle(!isOpen)}
-        className="currency-selector-trigger flex items-center gap-2 bg-white border border-gray-200 rounded-full px-6 py-3 text-[1.3rem] font-[600] text-[#555D68] hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:ring-offset-1 transition-all duration-200 ease-in-out hover:scale-105 hover:shadow-sm"
+        className="currency-selector-trigger flex items-center gap-2 bg-white border border-gray-200 rounded-full px-6 py-3 text-[1.3rem] font-[600] text-[#555D68] hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:ring-offset-1 transition-all duration-200 ease-in-out hover:scale-105 hover:shadow-sm max-md:w-full max-md:justify-between max-md:px-4 max-md:py-2.5 max-md:text-base max-md:gap-3"
         aria-haspopup="listbox"
         aria-expanded={isOpen}
       >
         <span className="text-lg">{renderCurrencyIcon(currentMeta)}</span>
         <span className="">{currentMeta.code || currency}</span>
         <svg
-          className={`w-4 h-4 transition-transform ${isOpen ? "rotate-180" : ""
-            }`}
+          className={`w-4 h-4 transition-transform ${isOpen ? "rotate-180" : ""}`}
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -775,7 +776,7 @@ export default function TransferDetailsCard({
   return (
     <div
       ref={dropdownContainerRef}
-      className={`bg-white overflow-x-hidden rounded-lg py-6 md:mr-20 max-w-full mx-auto ${className}`}
+      className={`bg-white overflow-x-hidden rounded-lg py-6 md:mr-20 max-w-full mx-auto max-md:rounded-2xl max-md:px-5 max-md:py-8 max-md:max-w-lg max-md:shadow-sm ${className}`}
     >
       {isInitializing && (
         <div className="absolute inset-0 bg-white bg-opacity-80 z-10 flex items-center justify-center rounded-lg">
@@ -820,11 +821,11 @@ export default function TransferDetailsCard({
       )}
 
       {/* You are Sending */}
-      <div className="bg-gray-100 rounded-lg p-4 mb-6 w-[300px] max-[370px]:w-[308px] min-[371px]:w-full transition-all duration-300 ease-in-out border-2 border-transparent hover:border-gray-100 focus-within:border-blue-100 focus-within:bg-blue-50">
+      <div className="bg-gray-100 rounded-lg p-4 mb-6 w-[300px] max-[370px]:w-[308px] min-[371px]:w-full transition-all duration-300 ease-in-out border-2 border-transparent hover:border-gray-100 focus-within:border-blue-100 focus-within:bg-blue-50 max-md:w-full max-md:rounded-2xl max-md:px-5 max-md:py-6">
         <div className="text-[1rem] font-[600] text-gray-600 mb-3">
           You are Sending
         </div>
-        <div className="flex items-center gap-2 mb-4 flex-wrap">
+        <div className="flex items-center gap-2 mb-4 flex-wrap max-md:flex-col max-md:items-start max-md:gap-5">
           <input
             type="text"
             ref={amountInputRef}
@@ -872,48 +873,35 @@ export default function TransferDetailsCard({
       </div>
 
       {/* Exchange Rate Info */}
-      <div className="flex items-center mb-6">
-        <div className="flex items-center gap-4">
-          <button
-            type="button"
-            onClick={handleSwapCurrencies}
-            className="w-20 h-20 flex items-center justify-center hover:rounded-full cursor-pointer hover:bg-gray-100 transition-all duration-500 ease-in-out transform hover:scale-110 hover:rotate-180 active:scale-95"
-            title="Swap currencies"
-          >
-            <img src={swapSymbol} alt="swap" className="w-30 h-30" />
-          </button>
-          <div className="text-sm text-gray-600">
-            {/* Enable loading state for better UX */}
-            {loading ? (
-              <div className="flex items-center gap-2">
-                <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-                Loading rates...
-              </div>
-            ) : conversion.rate > 0 ? (
-              <>
-                <div className="font-[600]">{rateDisplay}</div>
-                {/* {conversion.fees > 0 && (
-                  <div className="text-xl text-gray-400 mt-1">
-                    Fees:{" "}
-                    <span className="font-[700]">
-                      {formatAmount(conversion.fees)} {sendCurrency}
-                    </span>
-                  </div>
-                )} */}
-              </>
-            ) : (
-              <div className="text-gray-500">Enter amount to see rate</div>
-            )}
-          </div>
+      <div className="flex items-center mb-6 max-md:flex-col max-md:text-center max-md:gap-4">
+        <button
+          type="button"
+          onClick={handleSwapCurrencies}
+          className="w-20 h-20 flex items-center justify-center hover:rounded-full cursor-pointer hover:bg-gray-100 transition-all duration-500 ease-in-out transform hover:scale-110 hover:rotate-180 active:scale-95 max-md:w-16 max-md:h-16 max-md:rounded-full"
+          title="Swap currencies"
+        >
+          <img src={swapSymbol} alt="swap" className="w-30 h-30 max-md:w-12 max-md:h-24" />
+        </button>
+        <div className="text-sm text-gray-600 max-md:text-center">
+          {loading ? (
+            <div className="flex items-center justify-center md:justify-start gap-2">
+              <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+              Loading rates...
+            </div>
+          ) : conversion.rate > 0 ? (
+            <div className="font-semibold leading-snug">{rateDisplay}</div>
+          ) : (
+            <div className="text-gray-500">Enter amount to see rate</div>
+          )}
         </div>
       </div>
 
       {/* Beneficiary will Receive */}
-      <div className="bg-gray-100 rounded-lg p-6 mb-6 w-[300px] max-[370px]:w-[308px] min-[371px]:w-full transition-all duration-300 ease-in-out border-2 border-transparent hover:border-gray-100 focus-within:border-blue-100 focus-within:bg-blue-50">
+      <div className="bg-gray-100 rounded-lg p-6 mb-6 w-[300px] max-[370px]:w-[308px] min-[371px]:w-full transition-all duration-300 ease-in-out border-2 border-transparent hover:border-gray-100 focus-within:border-blue-100 focus-within:bg-blue-50 max-md:w-full max-md:rounded-2xl max-md:px-5 max-md:py-6">
         <div className="text-[1rem] font-[600] text-gray-600 mb-2">
           Beneficiary will Receive
         </div>
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between max-md:flex-col max-md:items-start max-md:gap-5">
           <div className="text-2xl font-[500] text-gray-900">
             <input
               type="text"
@@ -933,7 +921,7 @@ export default function TransferDetailsCard({
             />
           </div>
           {/* Local bridge preview for better UX */}
-          <div className="text-xs text-gray-500 mt-1">
+          <div className="text-xs text-gray-500 mt-1 max-md:space-y-1">
             {isConverting ? (
               <span>Calculating preview...</span>
             ) : isValidAmount && convertedAmount ? (
@@ -962,7 +950,7 @@ export default function TransferDetailsCard({
         </div>
       </div>
 
-      <div className="md:w-[300px] w-[200px]">
+      <div className="md:w-[300px] w-[200px] max-md:w-full max-md:max-w-sm max-md:mx-auto max-md:mt-6">
         <Button
           onClick={handleContinue}
           label="Continue"

@@ -45,14 +45,19 @@ const useTurnstile = (siteKey) => {
       return;
     }
 
-    if (!siteKey || !siteKey.startsWith('0x4')) {
-      setError('Invalid site key configuration');
+    if (!siteKey) {
+      setError('Missing Turnstile site key configuration');
       return;
     }
 
     if (!container) {
       setError('Container not found');
       return;
+    }
+
+    // Clean up any existing widget first
+    if (widgetIdRef.current !== null) {
+      remove();
     }
 
     try {
@@ -67,8 +72,11 @@ const useTurnstile = (siteKey) => {
           setToken(tkn);
           setError('');
           if (callback) callback(tkn);
-          // Clean up hidden container
-          document.body.removeChild(hiddenContainer);
+          // Clean up hidden container after successful callback
+          if (hiddenContainer && document.body.contains(hiddenContainer)) {
+            document.body.removeChild(hiddenContainer);
+            containerRef.current = null;
+          }
         },
         'error-callback': (errorCode) => {
           let errorMessage = 'Security verification failed';
@@ -92,8 +100,9 @@ const useTurnstile = (siteKey) => {
           console.error('Turnstile error:', errorCode);
           
           // Clean up hidden container on error too
-          if (document.body.contains(hiddenContainer)) {
+          if (hiddenContainer && document.body.contains(hiddenContainer)) {
             document.body.removeChild(hiddenContainer);
+            containerRef.current = null;
           }
         },
         theme: 'auto',
@@ -106,6 +115,11 @@ const useTurnstile = (siteKey) => {
     } catch (err) {
       setError('Failed to initialize security verification');
       console.error('Turnstile render error:', err);
+      // Clean up on exception
+      if (containerRef.current && document.body.contains(containerRef.current)) {
+        document.body.removeChild(containerRef.current);
+        containerRef.current = null;
+      }
     }
   };
 

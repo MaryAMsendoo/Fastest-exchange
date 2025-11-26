@@ -205,7 +205,6 @@ export default function Login() {
 
             {/* Invisible Cloudflare Turnstile Widget */}
             <TurnstileWidget
-              siteKey="0x4AAAAAACC2qr1ledE-uCc9eh2EqzH310A"
               onVerify={handleTurnstileVerify}
               onError={handleTurnstileError}
               theme="light"
