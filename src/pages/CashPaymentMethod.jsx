@@ -70,7 +70,7 @@ export default function CashPaymentMethod() {
 
         // console.log(' API Cash Methods:', cash);
 
-        // ALWAYS USE MOCK LOCATIONS REGARDLESS OF WHAT API RETURNS
+        // ALWAYS USE MOCK LOCATIONS REGARDLESS OF WHAT API RETURNS FOR NOW
         let finalCashMethods = [...mockLocations];
 
         if (cash.length > 0) {
@@ -91,7 +91,7 @@ export default function CashPaymentMethod() {
           });
         }
 
-        // console.log('🎯 Final Cash Methods:', finalCashMethods);
+        // console.log('Final Cash Methods:', finalCashMethods);
 
         if (finalCashMethods?.length > 0) {
           setCashMethods(finalCashMethods);
