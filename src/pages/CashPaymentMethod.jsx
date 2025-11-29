@@ -20,21 +20,42 @@ export default function CashPaymentMethod() {
   const [copiedField, setCopiedField] = useState('');
   const [isValidating, setIsValidating] = useState(true);
   const navigate = useNavigate();
-  
-  const { 
-    createSwap, 
-    loading, 
+
+  const {
+    createSwap,
+    loading,
     validateSwapForSubmission,
     conversion,
     updateConversion
   } = useSwap();
 
-  // Set payment method when component mounts
-  // useEffect(() => {
-  //   setPaymentMethod('cash');
-  // }, [setPaymentMethod]);
+  // Mock locations data 
+  const mockLocations = [
+    {
+      id: 'kampala-location',
+      name: 'Kampala',
+      country_code: 'UG',
+      country_name: 'Uganda',
+      email: 'hello@fastest.exchange',
+      phone_number: '+256780433930',
+      type: 'cash',
+      is_active: true,
+      location: 'Kampala'
+    },
+    {
+      id: 'makurdi-location',
+      name: 'Makurdi',
+      country_code: 'NG',
+      country_name: 'Nigeria',
+      email: 'hello@fastest.exchange',
+      phone_number: '+234708833940',
+      type: 'cash',
+      is_active: true,
+      location: 'Makurdi'
+    }
+  ];
 
-  // fetch cash locations and select one at random
+  // fetch cash methods from API and COMBINE with mock locations
   useEffect(() => {
     let active = true;
 
@@ -44,28 +65,57 @@ export default function CashPaymentMethod() {
         const methods = res?.data || [];
         if (!active) return;
 
-        const cash = methods.filter(m => (m?.type || '').toLowerCase() === 'cash' && m?.isActive);
-        if (cash?.length > 0) {
-          setCashMethods(cash);
-          const idx = Math.floor(Math.random() * cash.length);
-          const selectedCash = cash[idx];
+        // Filter for cash methods
+        const cash = methods.filter(m => (m?.type || '').toLowerCase() === 'cash' && m?.is_active);
+
+        // console.log(' API Cash Methods:', cash);
+
+        // ALWAYS USE MOCK LOCATIONS REGARDLESS OF WHAT API RETURNS
+        let finalCashMethods = [...mockLocations];
+
+        if (cash.length > 0) {
+          // For each mock location, try to find matching API data
+          finalCashMethods = mockLocations.map(mockLocation => {
+            const apiMethod = cash.find(api => api.country_code === mockLocation.country_code);
+            if (apiMethod) {
+              // Combine API data with mock location
+              return {
+                ...apiMethod,
+                location: mockLocation.name,
+                email: apiMethod.email || mockLocation.email,
+                phone_number: apiMethod.phone_number || mockLocation.phone_number,
+              };
+            }
+            // If no API data for this location, use mock data
+            return mockLocation;
+          });
+        }
+
+        // console.log('🎯 Final Cash Methods:', finalCashMethods);
+
+        if (finalCashMethods?.length > 0) {
+          setCashMethods(finalCashMethods);
+          const selectedCash = finalCashMethods[0]; // Always select first one
           setSelectedCashMethod(selectedCash);
-          
+
           // Store the selected cash method details in context
           updateConversion({
             paymentMethodDetails: {
               type: 'cash',
-              location: selectedCash?.location || selectedCash?.label,
+              location: selectedCash?.location,
               email: selectedCash?.email,
-              phoneNumber: selectedCash?.phoneNumber,
-              countryCode: selectedCash?.countryCode,
-              countryName: selectedCash?.countryName,
+              phoneNumber: selectedCash?.phone_number,
+              countryCode: selectedCash?.country_code,
+              countryName: selectedCash?.country_name,
               id: selectedCash?.id,
             }
           });
         }
       } catch (err) {
-        console.error('Failed to load cash methods', err);
+        // console.error('Failed to load cash methods', err);
+        // Fallback to mock data on error
+        setCashMethods(mockLocations);
+        setSelectedCashMethod(mockLocations[0]);
       }
     };
 
@@ -88,9 +138,8 @@ export default function CashPaymentMethod() {
       await createSwap(pin);
       setShowModal(false);
       setShowTransactionStatus(true);
-      } catch (err) {
-        // Error handled in createSwap
-        console.error('createSwap err', err);
+    } catch (err) {
+      console.error('createSwap err', err);
     }
   };
 
@@ -101,19 +150,20 @@ export default function CashPaymentMethod() {
 
   const shuffleCash = () => {
     if (!cashMethods?.length) return;
-    const idx = Math.floor(Math.random() * cashMethods.length);
-    const selectedCash = cashMethods[idx];
+    const currentIndex = cashMethods.findIndex(c => c.id === selectedCashMethod?.id);
+    const nextIndex = (currentIndex + 1) % cashMethods.length;
+    const selectedCash = cashMethods[nextIndex];
     setSelectedCashMethod(selectedCash);
-    
+
     // Store the newly selected cash method details in context
     updateConversion({
       paymentMethodDetails: {
         type: 'cash',
-        location: selectedCash?.location || selectedCash?.label,
+        location: selectedCash?.location,
         email: selectedCash?.email,
-        phoneNumber: selectedCash?.phoneNumber,
-        countryCode: selectedCash?.countryCode,
-        countryName: selectedCash?.countryName,
+        phoneNumber: selectedCash?.phone_number,
+        countryCode: selectedCash?.country_code,
+        countryName: selectedCash?.country_name,
         id: selectedCash?.id,
       }
     });
@@ -127,8 +177,9 @@ export default function CashPaymentMethod() {
       });
   };
 
-  const countryCode = selectedCashMethod?.countryCode;
-  const countryName = selectedCashMethod?.countryName || countries.find(c => c.code === countryCode)?.name;
+  // Get display values
+  const countryCode = selectedCashMethod?.country_code;
+  const countryName = selectedCashMethod?.country_name || countries.find(c => c.code === countryCode)?.name;
   const localFlag = countries.find(c => c.code === countryCode)?.flag;
   const flagSrc = localFlag || (countryCode ? `https://flagcdn.com/${countryCode.toLowerCase()}.svg` : null);
 
@@ -154,7 +205,7 @@ export default function CashPaymentMethod() {
           <div className='flex items-center gap-2 overflow-x-auto pb-3'>
             {cashMethods.map((c) => {
               const isActive = selectedCashMethod?.id === c.id;
-              const flag = countries.find(ct => ct.code === c?.countryCode)?.flag || `https://flagcdn.com/${(c?.countryCode || '').toLowerCase()}.svg`;
+              const flag = countries.find(ct => ct.code === c?.country_code)?.flag || `https://flagcdn.com/${(c?.country_code || '').toLowerCase()}.svg`;
 
               return (
                 <button
@@ -166,19 +217,19 @@ export default function CashPaymentMethod() {
                     updateConversion({
                       paymentMethodDetails: {
                         type: 'cash',
-                        location: c?.location || c?.label,
+                        location: c?.location,
                         email: c?.email,
-                        phoneNumber: c?.phoneNumber,
-                        countryCode: c?.countryCode,
-                        countryName: c?.countryName,
+                        phoneNumber: c?.phone_number,
+                        countryCode: c?.country_code,
+                        countryName: c?.country_name,
                         id: c?.id,
                       }
                     });
                   }}
                   className={`flex items-center gap-2 px-3 py-1 rounded-md border ${isActive ? 'border-blue-500 bg-blue-50' : 'border-gray-200'} cursor-pointer`}
                 >
-                  {flag && <img src={flag} alt={c.countryName || c.countryCode} className='w-5 h-5 rounded-full' />}
-                  <span className='text-[.85rem] font-[600]'>{c.label || c.countryName || c.countryCode}</span>
+                  {flag && <img src={flag} alt={c.country_name || c.country_code} className='w-5 h-5 rounded-full' />}
+                  <span className='text-[.85rem] font-[600]'>{c.location || c.name}</span>
                 </button>
               );
             })}
@@ -208,8 +259,8 @@ export default function CashPaymentMethod() {
               or Call:
             </span>
             <span className='text-[var(--primary-color)] cursor-pointer flex items-center gap-2'>
-              <span onClick={() => handleCopy('cash-phone', selectedCashMethod?.phoneNumber || '+256780433930')}>{selectedCashMethod?.phoneNumber || '+256780433930'}</span>
-              <Copy size={16} className='cursor-pointer text-gray-500 hover:text-black' onClick={() => handleCopy('cash-phone', selectedCashMethod?.phoneNumber || '+256780433930')} />
+              <span onClick={() => handleCopy('cash-phone', selectedCashMethod?.phone_number || '+256780433930')}>{selectedCashMethod?.phone_number || '+256780433930'}</span>
+              <Copy size={16} className='cursor-pointer text-gray-500 hover:text-black' onClick={() => handleCopy('cash-phone', selectedCashMethod?.phone_number || '+256780433930')} />
               {copiedField === 'cash-phone' && (<span className='text-gray-700 text-[.6rem] font-[200]'>Copied</span>)}
             </span>
           </p>

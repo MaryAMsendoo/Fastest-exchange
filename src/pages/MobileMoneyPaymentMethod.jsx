@@ -1,3 +1,4 @@
+// src/components/MobileMoneyPaymentMethod.js
 import React, { useRef, useState, useEffect } from 'react';
 import Label from '../Components/atoms/Label';
 import { Copy } from 'lucide-react';
@@ -54,20 +55,15 @@ export default function MobileMoneyPaymentMethod() {
 
         // Get current country code based on currency
         const currentCountryCode = currencyToCountryMap[conversion.currencyFrom];
-        console.log('🔄 Filtering mobile methods:', {
-          currencyFrom: conversion.currencyFrom,
-          countryCode: currentCountryCode,
-          allMethods: methods.length
-        });
 
         // Filter for mobile money methods for the current country
-        const mobiles = methods.filter(m => 
-          (m?.type || '').toLowerCase() === 'mobile money' && 
-          m?.isActive &&
-          m?.countryCode === currentCountryCode
+        const mobiles = methods.filter(m =>
+          (m?.type || '').toLowerCase() === 'mobile money' &&
+          m?.is_active &&
+          m?.country_code === currentCountryCode
         );
 
-        console.log('📱 Filtered Mobile Methods:', mobiles);
+        // console.log('📱 Filtered Mobile Methods:', mobiles);
 
         if (mobiles?.length > 0) {
           setMobileMethods(mobiles);
@@ -75,21 +71,20 @@ export default function MobileMoneyPaymentMethod() {
           const idx = Math.floor(Math.random() * mobiles.length);
           const selectedMobile = mobiles[idx];
           setSelectedMobileMethod(selectedMobile);
-          
+
           // Store the selected mobile money details in context
           updateConversion({
             paymentMethodDetails: {
               type: 'mobile-money',
               provider: selectedMobile?.provider || selectedMobile?.label,
-              mobileNumber: selectedMobile?.mobileNumber,
-              mobileName: selectedMobile?.mobileName,
-              countryCode: selectedMobile?.countryCode,
-              countryName: selectedMobile?.countryName,
+              mobileNumber: selectedMobile?.mobile_number,
+              mobileName: selectedMobile?.mobile_name,
+              countryCode: selectedMobile?.country_code,
+              countryName: selectedMobile?.country_name,
               id: selectedMobile?.id,
             }
           });
         } else {
-          console.log('❌ No mobile money methods found for:', currentCountryCode);
           setMobileMethods([]);
           setFilteredMobileMethods([]);
           setSelectedMobileMethod(null);
@@ -206,24 +201,24 @@ export default function MobileMoneyPaymentMethod() {
     const idx = Math.floor(Math.random() * filteredMobileMethods.length);
     const selectedMobile = filteredMobileMethods[idx];
     setSelectedMobileMethod(selectedMobile);
-    
-    // Store the newly selected mobile money details in context
+
+    // Store the newly selected mobile money details in context - FIXED FIELD NAMES
     updateConversion({
       paymentMethodDetails: {
         type: 'mobile-money',
         provider: selectedMobile?.provider || selectedMobile?.label,
-        mobileNumber: selectedMobile?.mobileNumber,
-        mobileName: selectedMobile?.mobileName,
-        countryCode: selectedMobile?.countryCode,
-        countryName: selectedMobile?.countryName,
+        mobileNumber: selectedMobile?.mobile_number,
+        mobileName: selectedMobile?.mobile_name,
+        countryCode: selectedMobile?.country_code,
+        countryName: selectedMobile?.country_name,
         id: selectedMobile?.id,
       }
     });
   };
 
-  // derive country/flag from selected mobile method
-  const mobileCountryCode = selectedMobileMethod?.countryCode;
-  const mobileCountryName = selectedMobileMethod?.countryName || countries.find(c => c.code === mobileCountryCode)?.name;
+  // derive country/flag from selected mobile method - FIXED FIELD NAMES
+  const mobileCountryCode = selectedMobileMethod?.country_code;
+  const mobileCountryName = selectedMobileMethod?.country_name || countries.find(c => c.code === mobileCountryCode)?.name;
   const mobileLocalFlag = countries.find(c => c.code === mobileCountryCode)?.flag;
   const mobileFlagSrc = mobileLocalFlag || (mobileCountryCode ? `https://flagcdn.com/${mobileCountryCode.toLowerCase()}.svg` : null);
 
@@ -249,7 +244,8 @@ export default function MobileMoneyPaymentMethod() {
           <div className='flex items-center gap-2 overflow-x-auto pb-2'>
             {filteredMobileMethods.map((mi) => {
               const activeMi = mi?.id === selectedMobileMethod?.id;
-              const flag = countries.find(c => c.code === mi?.countryCode)?.flag || `https://flagcdn.com/${(mi?.countryCode || '').toLowerCase()}.svg`;
+              // FIXED: country_code instead of countryCode
+              const flag = countries.find(c => c.code === mi?.country_code)?.flag || `https://flagcdn.com/${(mi?.country_code || '').toLowerCase()}.svg`;
 
               return (
                 <button
@@ -257,22 +253,22 @@ export default function MobileMoneyPaymentMethod() {
                   type='button'
                   onClick={() => {
                     setSelectedMobileMethod(mi);
-                    // Store the selected mobile money details in context
+                    // Store the selected mobile money details in context - FIXED FIELD NAMES
                     updateConversion({
                       paymentMethodDetails: {
                         type: 'mobile-money',
                         provider: mi?.provider || mi?.label,
-                        mobileNumber: mi?.mobileNumber,
-                        mobileName: mi?.mobileName,
-                        countryCode: mi?.countryCode,
-                        countryName: mi?.countryName,
+                        mobileNumber: mi?.mobile_number,
+                        mobileName: mi?.mobile_name,
+                        countryCode: mi?.country_code,
+                        countryName: mi?.country_name,
                         id: mi?.id,
                       }
                     });
                   }}
                   className={`flex items-center gap-2 px-3 py-1 rounded-md border ${activeMi ? 'border-blue-500 bg-blue-50' : 'border-gray-200'} cursor-pointer`}
                 >
-                  {flag && <img src={flag} alt={mi.countryName || mi.countryCode} className='w-5 h-5 rounded-full' />}
+                  {flag && <img src={flag} alt={mi.country_name || mi.country_code} className='w-5 h-5 rounded-full' />}
                   <span className='text-[.85rem] font-[600]'>{mi.provider || mi.label}</span>
                 </button>
               );
@@ -286,7 +282,7 @@ export default function MobileMoneyPaymentMethod() {
         {filteredMobileMethods?.length === 0 && (
           <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
             <p className="text-yellow-700">
-              No mobile money providers available for {conversion.currencyFrom}. 
+              No mobile money providers available for {conversion.currencyFrom}.
               Please select a different payment method.
             </p>
           </div>
@@ -314,12 +310,12 @@ export default function MobileMoneyPaymentMethod() {
         <div className='flex flex-col gap-y-1'>
           <Label text='Mobile Number' />
           <p className='flex w-[300px] justify-between gap-x-24'>
-            <span>{selectedMobileMethod?.mobileNumber || 'No number available'}</span>
+            <span>{selectedMobileMethod?.mobile_number || 'No number available'}</span>
             <span className='text-gray-400 cursor-pointer flex items-center gap-1'>
               <Copy
                 size={16}
                 className="cursor-pointer text-gray-500 hover:text-black"
-                onClick={() => handleCopy('accountNumber', selectedMobileMethod?.mobileNumber || '')}
+                onClick={() => handleCopy('accountNumber', selectedMobileMethod?.mobile_number || '')}
               />
               {copiedField === 'accountNumber' && (
                 <span className='text-gray-700 text-[.6rem] font-[200]'>Copied</span>
@@ -332,7 +328,7 @@ export default function MobileMoneyPaymentMethod() {
         <div className='flex flex-col gap-y-1'>
           <Label text='Mobile Name' />
           <p className='flex w-[300px] justify-between gap-x-24'>
-            <span>{selectedMobileMethod?.mobileName || 'No name available'}</span>
+            <span>{selectedMobileMethod?.mobile_name || 'No name available'}</span>
           </p>
         </div>
 

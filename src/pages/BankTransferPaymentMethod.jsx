@@ -37,13 +37,14 @@ export default function BankTransferPaymentMethod() {
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
 
-  // Setting payment method when component mounts
-  // useEffect(() => {
-  //   setPaymentMethod('bank-transfer');
-  // }, [setPaymentMethod]);
+  useEffect(() => {
+    console.log("🔍 BANK TRANSFER DEBUG:");
+    console.log("Bank transfers from API:", bankTransfers);
+    console.log("Selected bank:", selectedBankPaymentMethod);
+    console.log("Is fetching:", isFetchingBanks);
+  }, [bankTransfers, selectedBankPaymentMethod, isFetchingBanks]);
 
   // fetch and select a random bank transfer method for display
-  
   useEffect(() => {
     let active = true;
 
@@ -54,26 +55,31 @@ export default function BankTransferPaymentMethod() {
         const methods = res?.data || [];
         if (!active) return;
 
-        // setPaymentMethods(methods);
-
         // filter for bank transfers
-        const bankTransfers = methods.filter(m => (m?.type || '').toLowerCase() === 'bank transfer' && m?.isActive);
-
+        const bankTransfers = methods.filter(m => {
+          const type = (m?.type || '').toLowerCase().trim();
+          const isBankTransfer = type === 'bank transfer' ||
+            type === 'bank-transfer' ||
+            type === 'banktransfer';
+          const isActive = m?.is_active;
+          return isBankTransfer && isActive;
+        });
+        
         if (bankTransfers?.length > 0) {
           setBankTransfers(bankTransfers);
           const idx = Math.floor(Math.random() * bankTransfers.length);
           const selectedBank = bankTransfers[idx];
           setSelectedBankPaymentMethod(selectedBank);
-          
-          // Store the selected bank details in context
+
+          // Store the selected bank details in context - FIXED FIELD NAMES
           updateConversion({
             paymentMethodDetails: {
               type: 'bank-transfer',
               bank: selectedBank?.bank || selectedBank?.label,
-              accountNumber: selectedBank?.accountNumber,
-              accountName: selectedBank?.accountName,
-              countryCode: selectedBank?.countryCode,
-              countryName: selectedBank?.countryName,
+              accountNumber: selectedBank?.account_number,
+              accountName: selectedBank?.account_name,
+              countryCode: selectedBank?.country_code,
+              countryName: selectedBank?.country_name,
               id: selectedBank?.id,
             }
           });
@@ -96,7 +102,6 @@ export default function BankTransferPaymentMethod() {
   useEffect(() => {
     const checkValidation = () => {
       setIsValidating(true);
-
       setIsValidating(false);
     };
 
@@ -117,9 +122,9 @@ export default function BankTransferPaymentMethod() {
       setIsUploading(true);
 
       try {
-        const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg',  'application/pdf'];
+        const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'application/pdf'];
         if (!allowedTypes.includes(file.type)) {
-setMessage('Only PNG, JPG, JPEG, or PDF files are allowed');
+          setMessage('Only PNG, JPG, JPEG, or PDF files are allowed');
           setIsUploading(false);
           return;
         }
@@ -133,13 +138,13 @@ setMessage('Only PNG, JPG, JPEG, or PDF files are allowed');
         setSelectedFile(file);
         setMessage('Uploaded successfully');
 
-        //  Save payment proof to context 
+        // Save payment proof to context 
         updateConversion({
           paymentProof: file,
           paymentProofName: file.name
         });
 
-        //  Wait for context update to complete
+        // Wait for context update to complete
         await new Promise(resolve => setTimeout(resolve, 100));
 
       } catch (error) {
@@ -168,7 +173,7 @@ setMessage('Only PNG, JPG, JPEG, or PDF files are allowed');
 
   const handlePinEntered = async (pin) => {
     try {
-      //  Check if file is still available before proceeding
+      // Check if file is still available before proceeding
       if (!conversion.paymentProof && !selectedFile) {
         toast.error('Payment proof is required');
         return;
@@ -192,9 +197,9 @@ setMessage('Only PNG, JPG, JPEG, or PDF files are allowed');
   // Combined loading state
   const isLoading = loading || isUploading;
 
-  // derive country/flag from selected method
-  const countryCode = selectedBankPaymentMethod?.countryCode;
-  const countryName = selectedBankPaymentMethod?.countryName || countries.find(c => c.code === countryCode)?.name;
+  // derive country/flag from selected method - FIXED FIELD NAMES
+  const countryCode = selectedBankPaymentMethod?.country_code;
+  const countryName = selectedBankPaymentMethod?.country_name || countries.find(c => c.code === countryCode)?.name;
   const localFlag = countries.find(c => c.code === countryCode)?.flag;
   const flagSrc = localFlag || (countryCode ? `https://flagcdn.com/${countryCode.toLowerCase()}.svg` : null);
 
@@ -203,16 +208,16 @@ setMessage('Only PNG, JPG, JPEG, or PDF files are allowed');
     const idx = Math.floor(Math.random() * bankTransfers.length);
     const selectedBank = bankTransfers[idx];
     setSelectedBankPaymentMethod(selectedBank);
-    
-    // Store the newly selected bank details in context
+
+    // Store the newly selected bank details in context 
     updateConversion({
       paymentMethodDetails: {
         type: 'bank-transfer',
         bank: selectedBank?.bank || selectedBank?.label,
-        accountNumber: selectedBank?.accountNumber,
-        accountName: selectedBank?.accountName,
-        countryCode: selectedBank?.countryCode,
-        countryName: selectedBank?.countryName,
+        accountNumber: selectedBank?.account_number,
+        accountName: selectedBank?.account_name,
+        countryCode: selectedBank?.country_code,
+        countryName: selectedBank?.country_name,
         id: selectedBank?.id,
       }
     });
@@ -251,22 +256,23 @@ setMessage('Only PNG, JPG, JPEG, or PDF files are allowed');
             {bankTransfers.map((bt) => {
               const isActive = bt?.id === selectedBankPaymentMethod?.id;
 
-              const flag = countries.find(c => c.code === bt?.countryCode)?.flag || `https://flagcdn.com/${(bt?.countryCode || '').toLowerCase()}.svg`;
+              // FIXED: country_code instead of countryCode
+              const flag = countries.find(c => c.code === bt?.country_code)?.flag || `https://flagcdn.com/${(bt?.country_code || '').toLowerCase()}.svg`;
 
               return (
                 <button
                   key={bt.id}
                   onClick={() => {
                     setSelectedBankPaymentMethod(bt);
-                    // Store the selected bank details in context
+                    // Store the selected bank details in context - FIXED FIELD NAMES
                     updateConversion({
                       paymentMethodDetails: {
                         type: 'bank-transfer',
                         bank: bt?.bank || bt?.label,
-                        accountNumber: bt?.accountNumber,
-                        accountName: bt?.accountName,
-                        countryCode: bt?.countryCode,
-                        countryName: bt?.countryName,
+                        accountNumber: bt?.account_number,
+                        accountName: bt?.account_name,
+                        countryCode: bt?.country_code,
+                        countryName: bt?.country_name,
                         id: bt?.id,
                       }
                     });
@@ -274,7 +280,7 @@ setMessage('Only PNG, JPG, JPEG, or PDF files are allowed');
                   type='button'
                   className={`flex items-center gap-2 px-3 py-1 rounded-md border ${isActive ? 'border-blue-500 bg-blue-50' : 'border-gray-200'} cursor-pointer`}
                 >
-                  {flag && <img src={flag} alt={bt.countryName || bt.countryCode} className='w-5 h-5 rounded-full' />}
+                  {flag && <img src={flag} alt={bt.country_name || bt.country_code} className='w-5 h-5 rounded-full' />}
                   <span className='text-[.85rem] font-[600]'>{bt?.bank || bt?.label}</span>
                 </button>
               );
@@ -306,13 +312,13 @@ setMessage('Only PNG, JPG, JPEG, or PDF files are allowed');
         <div className='flex flex-col gap-y-1 pt-6'>
           <Label text='Account Number' />
           <p className='flex w-full max-w-xs justify-between items-center'>
-            <span className='font-mono break-all'>{selectedBankPaymentMethod?.accountNumber}</span>
-            {selectedBankPaymentMethod?.accountNumber && (
+            <span className='font-mono break-all'>{selectedBankPaymentMethod?.account_number}</span>
+            {selectedBankPaymentMethod?.account_number && (
               <span className='text-gray-400 cursor-pointer flex items-center gap-1'>
                 <Copy
                   size={16}
                   className="cursor-pointer text-gray-500 hover:text-black"
-                  onClick={() => handleCopy('accountNumber', selectedBankPaymentMethod?.accountNumber)}
+                  onClick={() => handleCopy('accountNumber', selectedBankPaymentMethod?.account_number)}
                 />
                 {copiedField === 'accountNumber' && (
                   <span className='text-gray-700 text-[.6rem] font-[200]'>Copied</span>
@@ -326,7 +332,7 @@ setMessage('Only PNG, JPG, JPEG, or PDF files are allowed');
         <div className='flex flex-col gap-y-1 pt-6'>
           <Label text='Account Name' />
           <p className='flex w-[300px] justify-between gap-x-24'>
-            <span>{selectedBankPaymentMethod?.accountName || 'GANDARIA VENTURES LIMITED'}</span>
+            <span>{selectedBankPaymentMethod?.account_name || 'GANDARIA VENTURES LIMITED'}</span>
           </p>
         </div>
 
