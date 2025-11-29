@@ -70,7 +70,7 @@ export default function CashPaymentMethod() {
 
         // console.log(' API Cash Methods:', cash);
 
-        // ALWAYS USE MOCK LOCATIONS REGARDLESS OF WHAT API RETURNS FOR NOW
+        // ALWAYS USE MOCK LOCATIONS REGARDLESS OF WHAT API RETURN FOR NOW
         let finalCashMethods = [...mockLocations];
 
         if (cash.length > 0) {
