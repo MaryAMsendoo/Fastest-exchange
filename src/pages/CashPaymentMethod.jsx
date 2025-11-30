@@ -41,13 +41,32 @@ export default function CashPaymentMethod() {
   useEffect(() => {
     let active = true;
 
+    // Map currency to country code
+    const currencyToCountryMap = {
+      'UGX': 'UG', // Uganda
+      'XAF': 'CM', // Cameroon
+      'NGN': 'NG', // Nigeria
+      'USD': 'US', // USA
+      'KES': 'KE', // Kenya
+      'GHS': 'GH', // Ghana
+      'ZAR': 'ZA', // South Africa
+    };
+
     const loadCashMethods = async () => {
       try {
         const res = await getPaymentMethods();
         const methods = res?.data || [];
         if (!active) return;
 
-        const cash = methods.filter(m => (m?.type || '').toLowerCase() === 'cash' && m?.isActive);
+        // Get current country code based on currency
+        const currentCountryCode = currencyToCountryMap[conversion.currencyFrom];
+
+        // Filter cash methods for the current country
+        const cash = methods.filter(m => 
+          (m?.type || '').toLowerCase() === 'cash' && 
+          m?.is_active &&
+          m?.country_code === currentCountryCode
+        );
         if (cash?.length > 0) {
           setCashMethods(cash);
           const idx = Math.floor(Math.random() * cash.length);
@@ -60,9 +79,9 @@ export default function CashPaymentMethod() {
               type: 'cash',
               location: selectedCash?.location || selectedCash?.label,
               email: selectedCash?.email,
-              phoneNumber: selectedCash?.phoneNumber,
-              countryCode: selectedCash?.countryCode,
-              countryName: selectedCash?.countryName,
+              phoneNumber: selectedCash?.phone_number,
+              countryCode: selectedCash?.country_code,
+              countryName: selectedCash?.country_name,
               id: selectedCash?.id,
             }
           });
@@ -74,7 +93,7 @@ export default function CashPaymentMethod() {
 
     loadCashMethods();
     return () => { active = false };
-  }, [updateConversion]);
+  }, [conversion.currencyFrom, updateConversion]);
 
   // Check if user has completed previous steps
   useEffect(() => {
@@ -114,9 +133,9 @@ export default function CashPaymentMethod() {
         type: 'cash',
         location: selectedCash?.location || selectedCash?.label,
         email: selectedCash?.email,
-        phoneNumber: selectedCash?.phoneNumber,
-        countryCode: selectedCash?.countryCode,
-        countryName: selectedCash?.countryName,
+        phoneNumber: selectedCash?.phone_number,
+        countryCode: selectedCash?.country_code,
+        countryName: selectedCash?.country_name,
         id: selectedCash?.id,
       }
     });
@@ -130,8 +149,8 @@ export default function CashPaymentMethod() {
       });
   };
 
-  const countryCode = selectedCashMethod?.countryCode;
-  const countryName = selectedCashMethod?.countryName || countries.find(c => c.code === countryCode)?.name;
+  const countryCode = selectedCashMethod?.country_code;
+  const countryName = selectedCashMethod?.country_name || countries.find(c => c.code === countryCode)?.name;
   const localFlag = countries.find(c => c.code === countryCode)?.flag;
   const flagSrc = localFlag || (countryCode ? `https://flagcdn.com/${countryCode.toLowerCase()}.svg` : null);
 
@@ -157,7 +176,7 @@ export default function CashPaymentMethod() {
           <div className='flex items-center gap-2 overflow-x-auto pb-3'>
             {cashMethods.map((c) => {
               const isActive = selectedCashMethod?.id === c.id;
-              const flag = countries.find(ct => ct.code === c?.countryCode)?.flag || `https://flagcdn.com/${(c?.countryCode || '').toLowerCase()}.svg`;
+              const flag = countries.find(ct => ct.code === c?.country_code)?.flag || `https://flagcdn.com/${(c?.country_code || '').toLowerCase()}.svg`;
 
               return (
                 <button
@@ -171,9 +190,9 @@ export default function CashPaymentMethod() {
                         type: 'cash',
                         location: c?.location || c?.label,
                         email: c?.email,
-                        phoneNumber: c?.phoneNumber,
-                        countryCode: c?.countryCode,
-                        countryName: c?.countryName,
+                        phoneNumber: c?.phone_number,
+                        countryCode: c?.country_code,
+                        countryName: c?.country_name,
                         id: c?.id,
                       }
                     });
@@ -181,7 +200,7 @@ export default function CashPaymentMethod() {
                   className={`flex items-center gap-2 px-3 py-1 rounded-md border ${isActive ? 'border-blue-500 bg-blue-50' : 'border-gray-200'} cursor-pointer`}
                 >
                   {flag && <img src={flag} alt={c.countryName || c.countryCode} className='w-5 h-5 rounded-full' />}
-                  <span className='text-[.85rem] font-[600]'>{c.label || c.countryName || c.countryCode}</span>
+                  <span className='text-[.85rem] font-[600]'>{c.label || c.country_name || c.country_code}</span>
                 </button>
               );
             })}
@@ -211,8 +230,8 @@ export default function CashPaymentMethod() {
               or Call:
             </span>
             <span className='text-[var(--primary-color)] cursor-pointer flex items-center gap-2'>
-              <span onClick={() => handleCopy('cash-phone', selectedCashMethod?.phoneNumber || '+256780433930')}>{selectedCashMethod?.phoneNumber || '+256780433930'}</span>
-              <Copy size={16} className='cursor-pointer text-gray-500 hover:text-black' onClick={() => handleCopy('cash-phone', selectedCashMethod?.phoneNumber || '+256780433930')} />
+              <span onClick={() => handleCopy('cash-phone', selectedCashMethod?.phone_number || '+256780433930')}>{selectedCashMethod?.phone_number || '+256780433930'}</span>
+              <Copy size={16} className='cursor-pointer text-gray-500 hover:text-black' onClick={() => handleCopy('cash-phone', selectedCashMethod?.phone_number || '+256780433930')} />
               {copiedField === 'cash-phone' && (<span className='text-gray-700 text-[.6rem] font-[200]'>Copied</span>)}
             </span>
           </p>
