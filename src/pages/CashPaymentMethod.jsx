@@ -11,6 +11,7 @@ import ArrowUp from "../Components/atoms/ArrowUp";
 import TransactionPinModal from "../Components/molecules/TransactionPinModal";
 import TransactionStatusModal from "../Components/molecules/TransactionStatusModal";
 import { useSwap } from "../context/SwapContext";
+import { useKyc } from "../context/KycContext";
 
 export default function CashPaymentMethod() {
   const [showModal, setShowModal] = useState(false);
@@ -28,6 +29,8 @@ export default function CashPaymentMethod() {
     conversion,
     updateConversion
   } = useSwap();
+  
+  const { checkAndProceed } = useKyc();
 
   // Set payment method when component mounts
   // useEffect(() => {
@@ -235,7 +238,15 @@ export default function CashPaymentMethod() {
             label={loading ? 'Processing...' : 'Complete Transaction'}
             buttonVariant="primary"
             image={!loading && <ArrowUp />}
-            onClick={() => setShowModal(true)}
+            onClick={() => {
+              // Check KYC requirement for transactions >= 200,000 NGN equivalent
+              checkAndProceed(
+                conversion.amountSent,
+                conversion.currencyFrom,
+                { type: 'cash' },
+                () => setShowModal(true)
+              );
+            }}
             disabled={loading}
           />
         </div>

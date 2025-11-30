@@ -9,6 +9,7 @@ import TransactionPinModal from '../Components/molecules/TransactionPinModal';
 import TransactionStatusModal from '../Components/molecules/TransactionStatusModal';
 import { useNavigate } from 'react-router-dom';
 import { useSwap } from '../context/SwapContext';
+import { useKyc } from '../context/KycContext';
 import { toast } from 'react-toastify';
 import { getPaymentMethods } from '../services/endPoints';
 import countries from '../Components/Countries';
@@ -21,6 +22,8 @@ export default function MobileMoneyPaymentMethod() {
     loading,
     validateSwapForSubmission
   } = useSwap();
+  
+  const { checkAndProceed } = useKyc();
 
   const [copiedField, setCopiedField] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
@@ -170,7 +173,15 @@ export default function MobileMoneyPaymentMethod() {
 
   const handleContinue = () => {
     if (selectedFile) {
-      setShowModal(true);
+      // Check KYC requirement for transactions >= 200,000 NGN equivalent
+      checkAndProceed(
+        conversion.amountSent,
+        conversion.currencyFrom,
+        { type: 'mobile-money' },
+        () => setShowModal(true)
+      );
+      // If KYC check passed, modal will be shown via callback
+      // If KYC is required, the KYC modal will be shown instead
     } else {
       toast.error('Please upload a proof of payment first');
     }
