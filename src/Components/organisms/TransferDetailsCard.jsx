@@ -11,6 +11,7 @@ import Button from "../atoms/Button";
 import ArrowUp from "../atoms/ArrowUp";
 import swapSymbol from "../../assets/svg/swap.svg";
 import { useSwap } from "../../context/SwapContext";
+import { useKyc } from "../../context/KycContext";
 import { currencyIcons } from "../../utils/currencyIcons";
 import { convertWithBridge } from "../utils/convertWithBridge";
 import { debounce } from "lodash";
@@ -188,6 +189,8 @@ export default function TransferDetailsCard({
     adminRates,
     availablePairs,
   } = useSwap();
+
+  const { checkAndProceed } = useKyc();
 
   const navigate = useNavigate();
 
@@ -756,15 +759,23 @@ export default function TransferDetailsCard({
       const normalizedTotal = normalizeAmount(conversion.totalAmount);
       const normalizedFees = normalizeAmount(conversion.fees);
 
-      updateConversion({
-        amountSent: normalizedSent,
-        amountReceived: normalizedReceived,
-        totalAmount: normalizedTotal,
-        fees: normalizedFees,
-      });
+      // Check KYC requirement for transactions >= 200,000 NGN equivalent
+      checkAndProceed(
+        normalizedSent,
+        sendCurrency,
+        { type: 'swap' },
+        () => {
+          updateConversion({
+            amountSent: normalizedSent,
+            amountReceived: normalizedReceived,
+            totalAmount: normalizedTotal,
+            fees: normalizedFees,
+          });
 
-      navigate("/dashboard/swap/delivery-method");
-      onContinue();
+          navigate("/dashboard/swap/delivery-method");
+          onContinue();
+        }
+      );
     }
   };
 

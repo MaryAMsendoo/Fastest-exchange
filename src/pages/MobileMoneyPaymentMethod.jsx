@@ -1,4 +1,3 @@
-// src/components/MobileMoneyPaymentMethod.js
 import React, { useRef, useState, useEffect } from 'react';
 import Label from '../Components/atoms/Label';
 import { Copy } from 'lucide-react';
@@ -10,6 +9,7 @@ import TransactionPinModal from '../Components/molecules/TransactionPinModal';
 import TransactionStatusModal from '../Components/molecules/TransactionStatusModal';
 import { useNavigate } from 'react-router-dom';
 import { useSwap } from '../context/SwapContext';
+import { useKyc } from '../context/KycContext';
 import { toast } from 'react-toastify';
 import { getPaymentMethods } from '../services/endPoints';
 import countries from '../Components/Countries';
@@ -22,6 +22,8 @@ export default function MobileMoneyPaymentMethod() {
     loading,
     validateSwapForSubmission
   } = useSwap();
+  
+  const { checkAndProceed } = useKyc();
 
   const [copiedField, setCopiedField] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
@@ -55,15 +57,20 @@ export default function MobileMoneyPaymentMethod() {
 
         // Get current country code based on currency
         const currentCountryCode = currencyToCountryMap[conversion.currencyFrom];
+        console.log('🔄 Filtering mobile methods:', {
+          currencyFrom: conversion.currencyFrom,
+          countryCode: currentCountryCode,
+          allMethods: methods.length
+        });
 
         // Filter for mobile money methods for the current country
-        const mobiles = methods.filter(m =>
-          (m?.type || '').toLowerCase() === 'mobile money' &&
+        const mobiles = methods.filter(m => 
+          (m?.type || '').toLowerCase() === 'mobile money' && 
           m?.is_active &&
           m?.country_code === currentCountryCode
         );
 
-        // console.log('📱 Filtered Mobile Methods:', mobiles);
+        console.log('📱 Filtered Mobile Methods:', mobiles);
 
         if (mobiles?.length > 0) {
           setMobileMethods(mobiles);
@@ -71,7 +78,7 @@ export default function MobileMoneyPaymentMethod() {
           const idx = Math.floor(Math.random() * mobiles.length);
           const selectedMobile = mobiles[idx];
           setSelectedMobileMethod(selectedMobile);
-
+          
           // Store the selected mobile money details in context
           updateConversion({
             paymentMethodDetails: {
@@ -85,6 +92,7 @@ export default function MobileMoneyPaymentMethod() {
             }
           });
         } else {
+          console.log('❌ No mobile money methods found for:', currentCountryCode);
           setMobileMethods([]);
           setFilteredMobileMethods([]);
           setSelectedMobileMethod(null);
@@ -165,7 +173,15 @@ export default function MobileMoneyPaymentMethod() {
 
   const handleContinue = () => {
     if (selectedFile) {
-      setShowModal(true);
+      // Check KYC requirement for transactions >= 200,000 NGN equivalent
+      checkAndProceed(
+        conversion.amountSent,
+        conversion.currencyFrom,
+        { type: 'mobile-money' },
+        () => setShowModal(true)
+      );
+      // If KYC check passed, modal will be shown via callback
+      // If KYC is required, the KYC modal will be shown instead
     } else {
       toast.error('Please upload a proof of payment first');
     }
@@ -201,8 +217,8 @@ export default function MobileMoneyPaymentMethod() {
     const idx = Math.floor(Math.random() * filteredMobileMethods.length);
     const selectedMobile = filteredMobileMethods[idx];
     setSelectedMobileMethod(selectedMobile);
-
-    // Store the newly selected mobile money details in context - FIXED FIELD NAMES
+    
+    // Store the newly selected mobile money details in context
     updateConversion({
       paymentMethodDetails: {
         type: 'mobile-money',
@@ -216,7 +232,7 @@ export default function MobileMoneyPaymentMethod() {
     });
   };
 
-  // derive country/flag from selected mobile method - FIXED FIELD NAMES
+  // derive country/flag from selected mobile method
   const mobileCountryCode = selectedMobileMethod?.country_code;
   const mobileCountryName = selectedMobileMethod?.country_name || countries.find(c => c.code === mobileCountryCode)?.name;
   const mobileLocalFlag = countries.find(c => c.code === mobileCountryCode)?.flag;
@@ -244,7 +260,6 @@ export default function MobileMoneyPaymentMethod() {
           <div className='flex items-center gap-2 overflow-x-auto pb-2'>
             {filteredMobileMethods.map((mi) => {
               const activeMi = mi?.id === selectedMobileMethod?.id;
-              // FIXED: country_code instead of countryCode
               const flag = countries.find(c => c.code === mi?.country_code)?.flag || `https://flagcdn.com/${(mi?.country_code || '').toLowerCase()}.svg`;
 
               return (
@@ -253,7 +268,7 @@ export default function MobileMoneyPaymentMethod() {
                   type='button'
                   onClick={() => {
                     setSelectedMobileMethod(mi);
-                    // Store the selected mobile money details in context - FIXED FIELD NAMES
+                    // Store the selected mobile money details in context
                     updateConversion({
                       paymentMethodDetails: {
                         type: 'mobile-money',
@@ -268,7 +283,7 @@ export default function MobileMoneyPaymentMethod() {
                   }}
                   className={`flex items-center gap-2 px-3 py-1 rounded-md border ${activeMi ? 'border-blue-500 bg-blue-50' : 'border-gray-200'} cursor-pointer`}
                 >
-                  {flag && <img src={flag} alt={mi.country_name || mi.country_code} className='w-5 h-5 rounded-full' />}
+                  {flag && <img src={flag} alt={mi.countryName || mi.countryCode} className='w-5 h-5 rounded-full' />}
                   <span className='text-[.85rem] font-[600]'>{mi.provider || mi.label}</span>
                 </button>
               );
@@ -282,7 +297,7 @@ export default function MobileMoneyPaymentMethod() {
         {filteredMobileMethods?.length === 0 && (
           <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
             <p className="text-yellow-700">
-              No mobile money providers available for {conversion.currencyFrom}.
+              No mobile money providers available for {conversion.currencyFrom}. 
               Please select a different payment method.
             </p>
           </div>

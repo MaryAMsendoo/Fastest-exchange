@@ -10,6 +10,7 @@ import TransactionPinModal from '../Components/molecules/TransactionPinModal';
 import TransactionStatusModal from '../Components/molecules/TransactionStatusModal';
 import { useNavigate } from 'react-router-dom';
 import { useSwap } from '../context/SwapContext';
+import { useKyc } from '../context/KycContext';
 import { toast } from 'react-toastify';
 import { getPaymentMethods } from '../services/endPoints';
 import countries from '../Components/Countries';
@@ -22,6 +23,8 @@ export default function BankTransferPaymentMethod() {
     loading,
     validateSwapForSubmission
   } = useSwap();
+  
+  const { checkAndProceed } = useKyc();
 
   const [copiedField, setCopiedField] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
@@ -37,16 +40,26 @@ export default function BankTransferPaymentMethod() {
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
 
-  useEffect(() => {
-    console.log("🔍 BANK TRANSFER DEBUG:");
-    console.log("Bank transfers from API:", bankTransfers);
-    console.log("Selected bank:", selectedBankPaymentMethod);
-    console.log("Is fetching:", isFetchingBanks);
-  }, [bankTransfers, selectedBankPaymentMethod, isFetchingBanks]);
+  // Setting payment method when component mounts
+  // useEffect(() => {
+  //   setPaymentMethod('bank-transfer');
+  // }, [setPaymentMethod]);
 
   // fetch and select a random bank transfer method for display
+  
   useEffect(() => {
     let active = true;
+
+    // Map currency to country code
+    const currencyToCountryMap = {
+      'UGX': 'UG', // Uganda
+      'XAF': 'CM', // Cameroon
+      'NGN': 'NG', // Nigeria
+      'USD': 'US', // USA
+      'KES': 'KE', // Kenya
+      'GHS': 'GH', // Ghana
+      'ZAR': 'ZA', // South Africa
+    };
 
     const fetchMethods = async () => {
       try {
@@ -55,23 +68,23 @@ export default function BankTransferPaymentMethod() {
         const methods = res?.data || [];
         if (!active) return;
 
-        // filter for bank transfers
-        const bankTransfers = methods.filter(m => {
-          const type = (m?.type || '').toLowerCase().trim();
-          const isBankTransfer = type === 'bank transfer' ||
-            type === 'bank-transfer' ||
-            type === 'banktransfer';
-          const isActive = m?.is_active;
-          return isBankTransfer && isActive;
-        });
-        
+        // Get current country code based on currency
+        const currentCountryCode = currencyToCountryMap[conversion.currencyFrom];
+
+        // filter for bank transfers matching the current country
+        const bankTransfers = methods.filter(m => 
+          (m?.type || '').toLowerCase() === 'bank transfer' && 
+          m?.is_active &&
+          m?.country_code === currentCountryCode
+        );
+
         if (bankTransfers?.length > 0) {
           setBankTransfers(bankTransfers);
           const idx = Math.floor(Math.random() * bankTransfers.length);
           const selectedBank = bankTransfers[idx];
           setSelectedBankPaymentMethod(selectedBank);
-
-          // Store the selected bank details in context - FIXED FIELD NAMES
+          
+          // Store the selected bank details in context
           updateConversion({
             paymentMethodDetails: {
               type: 'bank-transfer',
@@ -96,12 +109,13 @@ export default function BankTransferPaymentMethod() {
 
     fetchMethods();
     return () => { active = false };
-  }, [updateConversion]);
+  }, [conversion.currencyFrom, updateConversion]);
 
   // Check if user has completed previous steps
   useEffect(() => {
     const checkValidation = () => {
       setIsValidating(true);
+
       setIsValidating(false);
     };
 
@@ -122,9 +136,9 @@ export default function BankTransferPaymentMethod() {
       setIsUploading(true);
 
       try {
-        const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'application/pdf'];
+        const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg',  'application/pdf'];
         if (!allowedTypes.includes(file.type)) {
-          setMessage('Only PNG, JPG, JPEG, or PDF files are allowed');
+setMessage('Only PNG, JPG, JPEG, or PDF files are allowed');
           setIsUploading(false);
           return;
         }
@@ -138,13 +152,13 @@ export default function BankTransferPaymentMethod() {
         setSelectedFile(file);
         setMessage('Uploaded successfully');
 
-        // Save payment proof to context 
+        //  Save payment proof to context 
         updateConversion({
           paymentProof: file,
           paymentProofName: file.name
         });
 
-        // Wait for context update to complete
+        //  Wait for context update to complete
         await new Promise(resolve => setTimeout(resolve, 100));
 
       } catch (error) {
@@ -165,7 +179,15 @@ export default function BankTransferPaymentMethod() {
 
   const handleContinue = () => {
     if (selectedFile) {
-      setShowModal(true);
+      // Check KYC requirement for transactions >= 200,000 NGN equivalent
+      checkAndProceed(
+        conversion.amountSent,
+        conversion.currencyFrom,
+        { type: 'bank-transfer' },
+        () => setShowModal(true)
+      );
+      // If KYC check passed, modal will be shown via callback
+      // If KYC is required, the KYC modal will be shown instead
     } else {
       toast.error('Please upload a proof of payment first');
     }
@@ -173,7 +195,7 @@ export default function BankTransferPaymentMethod() {
 
   const handlePinEntered = async (pin) => {
     try {
-      // Check if file is still available before proceeding
+      //  Check if file is still available before proceeding
       if (!conversion.paymentProof && !selectedFile) {
         toast.error('Payment proof is required');
         return;
@@ -197,7 +219,7 @@ export default function BankTransferPaymentMethod() {
   // Combined loading state
   const isLoading = loading || isUploading;
 
-  // derive country/flag from selected method - FIXED FIELD NAMES
+  // derive country/flag from selected method
   const countryCode = selectedBankPaymentMethod?.country_code;
   const countryName = selectedBankPaymentMethod?.country_name || countries.find(c => c.code === countryCode)?.name;
   const localFlag = countries.find(c => c.code === countryCode)?.flag;
@@ -208,8 +230,8 @@ export default function BankTransferPaymentMethod() {
     const idx = Math.floor(Math.random() * bankTransfers.length);
     const selectedBank = bankTransfers[idx];
     setSelectedBankPaymentMethod(selectedBank);
-
-    // Store the newly selected bank details in context 
+    
+    // Store the newly selected bank details in context
     updateConversion({
       paymentMethodDetails: {
         type: 'bank-transfer',
@@ -256,7 +278,6 @@ export default function BankTransferPaymentMethod() {
             {bankTransfers.map((bt) => {
               const isActive = bt?.id === selectedBankPaymentMethod?.id;
 
-              // FIXED: country_code instead of countryCode
               const flag = countries.find(c => c.code === bt?.country_code)?.flag || `https://flagcdn.com/${(bt?.country_code || '').toLowerCase()}.svg`;
 
               return (
@@ -264,7 +285,7 @@ export default function BankTransferPaymentMethod() {
                   key={bt.id}
                   onClick={() => {
                     setSelectedBankPaymentMethod(bt);
-                    // Store the selected bank details in context - FIXED FIELD NAMES
+                    // Store the selected bank details in context
                     updateConversion({
                       paymentMethodDetails: {
                         type: 'bank-transfer',
@@ -280,7 +301,7 @@ export default function BankTransferPaymentMethod() {
                   type='button'
                   className={`flex items-center gap-2 px-3 py-1 rounded-md border ${isActive ? 'border-blue-500 bg-blue-50' : 'border-gray-200'} cursor-pointer`}
                 >
-                  {flag && <img src={flag} alt={bt.country_name || bt.country_code} className='w-5 h-5 rounded-full' />}
+                  {flag && <img src={flag} alt={bt.countryName || bt.countryCode} className='w-5 h-5 rounded-full' />}
                   <span className='text-[.85rem] font-[600]'>{bt?.bank || bt?.label}</span>
                 </button>
               );

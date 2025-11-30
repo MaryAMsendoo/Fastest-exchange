@@ -11,6 +11,7 @@ import { useNavigate } from 'react-router-dom';
 import { getPaymentMethods } from '../services/endPoints';
 import Label from '../Components/atoms/Label';
 import { useSwap } from '../context/SwapContext';
+import { useKyc } from '../context/KycContext';
 import { toast } from 'react-toastify';
 
 export default function CryptoPaymentMethod() {
@@ -22,6 +23,8 @@ export default function CryptoPaymentMethod() {
     loading,
     validateSwapForSubmission
   } = useSwap();
+  
+  const { checkAndProceed } = useKyc();
 
   const [copiedField, setCopiedField] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
@@ -70,7 +73,7 @@ export default function CryptoPaymentMethod() {
         const methods = res?.data || [];
 
         // Filter for crypto entries
-        const cryptos = methods.filter(m => (m?.type || '').toString().toLowerCase() === 'crypto' && m.isActive);
+        const cryptos = methods.filter(m => (m?.type || '').toString().toLowerCase() === 'crypto' && m.is_active);
 
         if (!isActive) return;
 
@@ -202,7 +205,15 @@ export default function CryptoPaymentMethod() {
 
   const handleContinue = () => {
     if (selectedFile) {
-      setShowModal(true);
+      // Check KYC requirement for transactions >= 200,000 NGN equivalent
+      checkAndProceed(
+        conversion.amountSent,
+        conversion.currencyFrom,
+        { type: 'crypto' },
+        () => setShowModal(true)
+      );
+      // If KYC check passed, modal will be shown via callback
+      // If KYC is required, the KYC modal will be shown instead
     } else {
       toast.error('Please upload a proof of payment first');
     }
