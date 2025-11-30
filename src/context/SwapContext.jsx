@@ -2,7 +2,7 @@
 import React, { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react';
 import { exchangeRateService } from '../services/exchangeRateService';
 import api from '../services/api';
-// NOTE: createTransaction endpoint is not used here, but available in endPoints if needed
+// createTransaction endpoint is not used here, but available in endPoints if needed
 import { toastSuccess, toastError } from '../services/toastService';
 
 // Delivery method checks based on "to" currency
