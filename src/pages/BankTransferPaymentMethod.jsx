@@ -50,6 +50,17 @@ export default function BankTransferPaymentMethod() {
   useEffect(() => {
     let active = true;
 
+    // Map currency to country code
+    const currencyToCountryMap = {
+      'UGX': 'UG', // Uganda
+      'XAF': 'CM', // Cameroon
+      'NGN': 'NG', // Nigeria
+      'USD': 'US', // USA
+      'KES': 'KE', // Kenya
+      'GHS': 'GH', // Ghana
+      'ZAR': 'ZA', // South Africa
+    };
+
     const fetchMethods = async () => {
       try {
         setIsFetchingBanks(true);
@@ -57,10 +68,15 @@ export default function BankTransferPaymentMethod() {
         const methods = res?.data || [];
         if (!active) return;
 
-        // setPaymentMethods(methods);
+        // Get current country code based on currency
+        const currentCountryCode = currencyToCountryMap[conversion.currencyFrom];
 
-        // filter for bank transfers
-        const bankTransfers = methods.filter(m => (m?.type || '').toLowerCase() === 'bank transfer' && m?.isActive);
+        // filter for bank transfers matching the current country
+        const bankTransfers = methods.filter(m => 
+          (m?.type || '').toLowerCase() === 'bank transfer' && 
+          m?.is_active &&
+          m?.country_code === currentCountryCode
+        );
 
         if (bankTransfers?.length > 0) {
           setBankTransfers(bankTransfers);
@@ -73,10 +89,10 @@ export default function BankTransferPaymentMethod() {
             paymentMethodDetails: {
               type: 'bank-transfer',
               bank: selectedBank?.bank || selectedBank?.label,
-              accountNumber: selectedBank?.accountNumber,
-              accountName: selectedBank?.accountName,
-              countryCode: selectedBank?.countryCode,
-              countryName: selectedBank?.countryName,
+              accountNumber: selectedBank?.account_number,
+              accountName: selectedBank?.account_name,
+              countryCode: selectedBank?.country_code,
+              countryName: selectedBank?.country_name,
               id: selectedBank?.id,
             }
           });
@@ -93,7 +109,7 @@ export default function BankTransferPaymentMethod() {
 
     fetchMethods();
     return () => { active = false };
-  }, [updateConversion]);
+  }, [conversion.currencyFrom, updateConversion]);
 
   // Check if user has completed previous steps
   useEffect(() => {
@@ -204,8 +220,8 @@ setMessage('Only PNG, JPG, JPEG, or PDF files are allowed');
   const isLoading = loading || isUploading;
 
   // derive country/flag from selected method
-  const countryCode = selectedBankPaymentMethod?.countryCode;
-  const countryName = selectedBankPaymentMethod?.countryName || countries.find(c => c.code === countryCode)?.name;
+  const countryCode = selectedBankPaymentMethod?.country_code;
+  const countryName = selectedBankPaymentMethod?.country_name || countries.find(c => c.code === countryCode)?.name;
   const localFlag = countries.find(c => c.code === countryCode)?.flag;
   const flagSrc = localFlag || (countryCode ? `https://flagcdn.com/${countryCode.toLowerCase()}.svg` : null);
 
@@ -220,10 +236,10 @@ setMessage('Only PNG, JPG, JPEG, or PDF files are allowed');
       paymentMethodDetails: {
         type: 'bank-transfer',
         bank: selectedBank?.bank || selectedBank?.label,
-        accountNumber: selectedBank?.accountNumber,
-        accountName: selectedBank?.accountName,
-        countryCode: selectedBank?.countryCode,
-        countryName: selectedBank?.countryName,
+        accountNumber: selectedBank?.account_number,
+        accountName: selectedBank?.account_name,
+        countryCode: selectedBank?.country_code,
+        countryName: selectedBank?.country_name,
         id: selectedBank?.id,
       }
     });
@@ -262,7 +278,7 @@ setMessage('Only PNG, JPG, JPEG, or PDF files are allowed');
             {bankTransfers.map((bt) => {
               const isActive = bt?.id === selectedBankPaymentMethod?.id;
 
-              const flag = countries.find(c => c.code === bt?.countryCode)?.flag || `https://flagcdn.com/${(bt?.countryCode || '').toLowerCase()}.svg`;
+              const flag = countries.find(c => c.code === bt?.country_code)?.flag || `https://flagcdn.com/${(bt?.country_code || '').toLowerCase()}.svg`;
 
               return (
                 <button
@@ -274,10 +290,10 @@ setMessage('Only PNG, JPG, JPEG, or PDF files are allowed');
                       paymentMethodDetails: {
                         type: 'bank-transfer',
                         bank: bt?.bank || bt?.label,
-                        accountNumber: bt?.accountNumber,
-                        accountName: bt?.accountName,
-                        countryCode: bt?.countryCode,
-                        countryName: bt?.countryName,
+                        accountNumber: bt?.account_number,
+                        accountName: bt?.account_name,
+                        countryCode: bt?.country_code,
+                        countryName: bt?.country_name,
                         id: bt?.id,
                       }
                     });
@@ -317,13 +333,13 @@ setMessage('Only PNG, JPG, JPEG, or PDF files are allowed');
         <div className='flex flex-col gap-y-1 pt-6'>
           <Label text='Account Number' />
           <p className='flex w-full max-w-xs justify-between items-center'>
-            <span className='font-mono break-all'>{selectedBankPaymentMethod?.accountNumber}</span>
-            {selectedBankPaymentMethod?.accountNumber && (
+            <span className='font-mono break-all'>{selectedBankPaymentMethod?.account_number}</span>
+            {selectedBankPaymentMethod?.account_number && (
               <span className='text-gray-400 cursor-pointer flex items-center gap-1'>
                 <Copy
                   size={16}
                   className="cursor-pointer text-gray-500 hover:text-black"
-                  onClick={() => handleCopy('accountNumber', selectedBankPaymentMethod?.accountNumber)}
+                  onClick={() => handleCopy('accountNumber', selectedBankPaymentMethod?.account_number)}
                 />
                 {copiedField === 'accountNumber' && (
                   <span className='text-gray-700 text-[.6rem] font-[200]'>Copied</span>
@@ -337,7 +353,7 @@ setMessage('Only PNG, JPG, JPEG, or PDF files are allowed');
         <div className='flex flex-col gap-y-1 pt-6'>
           <Label text='Account Name' />
           <p className='flex w-[300px] justify-between gap-x-24'>
-            <span>{selectedBankPaymentMethod?.accountName || 'GANDARIA VENTURES LIMITED'}</span>
+            <span>{selectedBankPaymentMethod?.account_name || 'GANDARIA VENTURES LIMITED'}</span>
           </p>
         </div>
 

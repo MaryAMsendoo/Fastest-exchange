@@ -73,7 +73,7 @@ export default function CryptoPaymentMethod() {
         const methods = res?.data || [];
 
         // Filter for crypto entries
-        const cryptos = methods.filter(m => (m?.type || '').toString().toLowerCase() === 'crypto' && m.isActive);
+        const cryptos = methods.filter(m => (m?.type || '').toString().toLowerCase() === 'crypto' && m.is_active);
 
         if (!isActive) return;
 
