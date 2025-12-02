@@ -787,195 +787,210 @@ export default function TransferDetailsCard({
   return (
     <div
       ref={dropdownContainerRef}
-      className={`bg-white overflow-x-hidden rounded-lg py-6 md:mr-20 max-w-full mx-auto max-md:rounded-2xl max-md:px-5 max-md:py-8 max-md:max-w-lg max-md:shadow-sm ${className}`}
+      className={`bg-white overflow-x-hidden rounded-lg py-6 w-full mx-auto md:max-w-2xl lg:max-w-4xl ${className}`}
     >
-      {isInitializing && (
-        <div className="absolute inset-0 bg-white bg-opacity-80 z-10 flex items-center justify-center rounded-lg">
-          <div className="text-center">
-            <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
-            <p className="text-gray-600 text-sm">Loading exchange rates...</p>
-          </div>
-        </div>
-      )}
-
-      {/* Show initialization errors */}
-      {initError && (
-        <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
-          <div className="flex justify-between items-center">
-            <span className="flex-1">{initError}</span>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="ml-2 px-3 py-1 bg-red-600 text-white text-sm rounded hover:bg-red-700 whitespace-nowrap"
-            >
-              Refresh
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Error Display */}
-      {rateError && (
-        <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
-          <div className="flex justify-between items-center">
-            <span className="flex-1">{rateError}</span>
-            <button
-              type="button"
-              onClick={refreshRate}
-              className="ml-2 px-3 py-1 bg-red-600 text-white text-sm rounded hover:bg-red-700 whitespace-nowrap"
-              disabled={loading}
-            >
-              {loading ? "Retrying..." : "Retry"}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* You are Sending */}
-      <div className="bg-gray-100 rounded-lg p-4 mb-6 w-[300px] max-[370px]:w-[308px] min-[371px]:w-full transition-all duration-300 ease-in-out border-2 border-transparent hover:border-gray-100 focus-within:border-blue-100 focus-within:bg-blue-50 max-md:w-full max-md:rounded-2xl max-md:px-5 max-md:py-6">
-        <div className="text-[1rem] font-[600] text-gray-600 mb-3">
-          You are Sending
-        </div>
-        <div className="flex items-center gap-2 mb-4 flex-wrap max-md:flex-col max-md:items-start max-md:gap-5">
-          <input
-            type="text"
-            ref={amountInputRef}
-            value={inputValue}
-            onChange={handleAmountChange}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-              }
-            }}
-            onFocus={() => setActiveInput("send")}
-            onBlur={() => {
-              handleInputBlur();
-              setActiveInput(null);
-            }} className="text-3xl font-[500] text-gray-900 bg-transparent border-none outline-none flex-1 min-w-[0] transition-all duration-300 ease-in-out transform"
-            placeholder="0.00"
-            inputMode="decimal"
-              disabled={isInitializing}
-          />
-          <CurrencySelector
-            currency={sendCurrency}
-            onCurrencyChange={handleSendCurrencyChange}
-            excludeCurrency={receiveCurrency}
-            options={currencyOptions}
-            placement="bottom"
-            isOpen={openDropdown === "send"}
-            onToggle={(nextState) => handleDropdownToggle("send", nextState)}
-             disabled={isInitializing}
-          />
-        </div>
-        {inputValue !== "" && (
-          <div className="mt-1">
-            {sendAmount <= 0 && (
-              <p className="text-red-500 text-sm">
-                Please enter an amount greater than 0
-              </p>
-            )}
-            {sendAmount > 0 && sendAmount < 2 && (
-              <p className="text-yellow-600 text-sm font-medium">
-                Minimum send amount is 2 {sendCurrency}
-              </p>
-            )}
+      <div>
+        {isInitializing && (
+          <div className="absolute inset-0 bg-white bg-opacity-80 z-10 flex items-center justify-center rounded-lg">
+            <div className="text-center">
+              <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
+              <p className="text-gray-600 text-sm">Loading exchange rates...</p>
+            </div>
           </div>
         )}
-      </div>
 
-      {/* Exchange Rate Info */}
-      <div className="flex items-center mb-6 max-md:flex-col max-md:text-center max-md:gap-4">
-        <button
-          type="button"
-          onClick={handleSwapCurrencies}
-          className="w-20 h-20 flex items-center justify-center hover:rounded-full cursor-pointer hover:bg-gray-100 transition-all duration-500 ease-in-out transform hover:scale-110 hover:rotate-180 active:scale-95 max-md:w-16 max-md:h-16 max-md:rounded-full"
-          title="Swap currencies"
-        >
-          <img src={swapSymbol} alt="swap" className="w-30 h-30 max-md:w-12 max-md:h-24" />
-        </button>
-        <div className="text-sm text-gray-600 max-md:text-center">
-          {loading ? (
-            <div className="flex items-center justify-center md:justify-start gap-2">
-              <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-              Loading rates...
+        {/* Show initialization errors */}
+        {initError && (
+          <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-2">
+              <span className="flex-1">{initError}</span>
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="px-3 py-1 bg-red-600 text-white text-sm rounded hover:bg-red-700 whitespace-nowrap"
+              >
+                Refresh
+              </button>
             </div>
-          ) : conversion.rate > 0 ? (
-            <div className="font-semibold leading-snug">{rateDisplay}</div>
-          ) : (
-            <div className="text-gray-500">Enter amount to see rate</div>
-          )}
-        </div>
-      </div>
+          </div>
+        )}
 
-      {/* Beneficiary will Receive */}
-      <div className="bg-gray-100 rounded-lg p-6 mb-6 w-[300px] max-[370px]:w-[308px] min-[371px]:w-full transition-all duration-300 ease-in-out border-2 border-transparent hover:border-gray-100 focus-within:border-blue-100 focus-within:bg-blue-50 max-md:w-full max-md:rounded-2xl max-md:px-5 max-md:py-6">
-        <div className="text-[1rem] font-[600] text-gray-600 mb-2">
-          Beneficiary will Receive
-        </div>
-        <div className="flex items-center justify-between max-md:flex-col max-md:items-start max-md:gap-5">
-          <div className="text-2xl font-[500] text-gray-900">
+        {/* Error Display */}
+        {rateError && (
+          <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-2">
+              <span className="flex-1">{rateError}</span>
+              <button
+                type="button"
+                onClick={refreshRate}
+                className="px-3 py-1 bg-red-600 text-white text-sm rounded hover:bg-red-700 whitespace-nowrap"
+                disabled={loading}
+              >
+                {loading ? "Retrying..." : "Retry"}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* You are Sending */}
+        <div className="bg-gray-100 rounded-xl p-4 md:p-6 mb-6 transition-all duration-300 ease-in-out border-2 border-transparent hover:border-gray-100 focus-within:border-blue-100 focus-within:bg-blue-50">
+          <div className="text-base md:text-lg font-semibold text-gray-600 mb-3 md:mb-4">
+            You are Sending
+          </div>
+          <div className="flex flex-col md:flex-row items-start md:items-center gap-4 md:gap-6">
             <input
               type="text"
-              value={receiveInputValue}
-              onChange={handleReceiveAmountChange}
-              onFocus={() => setActiveInput("receive")}
-              onBlur={() => {
-                if (receiveInputValue && receiveInputValue !== "") {
-                  setReceiveInputValue(formatInputValue(receiveInputValue));
+              ref={amountInputRef}
+              value={inputValue}
+              onChange={handleAmountChange}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
                 }
+              }}
+              onFocus={() => setActiveInput("send")}
+              onBlur={() => {
+                handleInputBlur();
                 setActiveInput(null);
               }}
-              className="text-2xl font-[500] text-gray-900 bg-transparent border-none outline-none flex-1 transition-all duration-300 ease-in-out transform"
+              className="text-2xl md:text-3xl lg:text-4xl font-[500] text-gray-900 bg-transparent border-none outline-none w-full md:w-auto md:flex-1 transition-all duration-300 ease-in-out"
               placeholder="0.00"
               inputMode="decimal"
-               disabled={isInitializing}
+              disabled={isInitializing}
             />
+            <div className="w-full md:w-auto">
+              <CurrencySelector
+                currency={sendCurrency}
+                onCurrencyChange={handleSendCurrencyChange}
+                excludeCurrency={receiveCurrency}
+                options={currencyOptions}
+                placement="bottom"
+                isOpen={openDropdown === "send"}
+                onToggle={(nextState) => handleDropdownToggle("send", nextState)}
+                disabled={isInitializing}
+              />
+            </div>
           </div>
-          {/* Local bridge preview for better UX */}
-          <div className="text-xs text-gray-500 mt-1 max-md:space-y-1">
-            {isConverting ? (
-              <span>Calculating preview...</span>
-            ) : isValidAmount && convertedAmount ? (
-              <span>
-                Preview: {formatAmount(convertedAmount)} {receiveCurrency}
-                {bridgeCurrency ? ` via ${bridgeCurrency}` : ""}
-                {path && path.length > 0 ? (
-                  <span className="ml-1 text-xs text-gray-400">({path.join(" → ")})</span>
-                ) : null}
-                {rateUsed ? (
-                  <span className="ml-1 text-xs text-gray-400">@ rate {JSON.stringify(rateUsed)}</span>
-                ) : null}
-              </span>
-            ) : null}
-          </div>
-          <CurrencySelector
-            currency={receiveCurrency}
-            onCurrencyChange={handleReceiveCurrencyChange}
-            excludeCurrency={sendCurrency}
-            options={currencyOptions}
-            placement="top"
-            isOpen={openDropdown === "receive"}
-            onToggle={(nextState) => handleDropdownToggle("receive", nextState)}
-             disabled={isInitializing}
-          />
+          {inputValue !== "" && (
+            <div className="mt-3 md:mt-4">
+              {sendAmount <= 0 && (
+                <p className="text-red-500 text-sm md:text-base">
+                  Please enter an amount greater than 0
+                </p>
+              )}
+              {sendAmount > 0 && sendAmount < 2 && (
+                <p className="text-yellow-600 text-sm md:text-base font-medium">
+                  Minimum send amount is 2 {sendCurrency}
+                </p>
+              )}
+            </div>
+          )}
         </div>
-      </div>
 
-      <div className="md:w-[300px] w-[200px] max-md:w-full max-md:max-w-sm max-md:mx-auto max-md:mt-6">
-        <Button
-          onClick={handleContinue}
-          label="Continue"
-          image={<ArrowUp />}
-          disabled={!isContinueEnabled}
-        />
-        {!isContinueEnabled && (
-          <p className="text-red-500 text-sm mt-2 text-center">
-            {conversion.amountSent < 2
-              ? `Minimum send amount is 2 ${sendCurrency}`
-              : "Please enter a valid amount to continue"
-            }
-          </p>
-        )}
+        {/* Exchange Rate Info */}
+        <div className="flex flex-row items-center mb-6 md:mb-8 gap-4 md:gap-6">
+          <button
+            type="button"
+            onClick={handleSwapCurrencies}
+            className="w-16 h-16 md:w-20 md:h-20 flex items-center justify-center hover:rounded-full cursor-pointer hover:bg-gray-100 transition-all duration-500 ease-in-out transform hover:scale-110 hover:rotate-180 active:scale-95"
+            title="Swap currencies"
+          >
+            <img
+              src={swapSymbol}
+              alt="swap"
+              className="w-22 h-22 md:w-22 md:h-28 object-contain"
+            />
+          </button>
+          <div className="text-sm md:text-base text-gray-600 text-center md:text-left">
+            {loading ? (
+              <div className="flex items-center justify-center md:justify-start gap-2">
+                <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                Loading rates...
+              </div>
+            ) : conversion.rate > 0 ? (
+              <div className="font-semibold leading-snug">{rateDisplay}</div>
+            ) : (
+              <div className="text-gray-500">Enter amount to see rate</div>
+            )}
+          </div>
+        </div>
+
+        {/* Beneficiary will Receive */}
+        <div className="bg-gray-100 rounded-xl p-4 md:p-6 mb-6 transition-all duration-300 ease-in-out border-2 border-transparent hover:border-gray-100 focus-within:border-blue-100 focus-within:bg-blue-50">
+          <div className="text-base md:text-lg font-semibold text-gray-600 mb-3 md:mb-4">
+            Beneficiary will Receive
+          </div>
+          <div className="flex flex-col md:flex-row items-start md:items-center gap-4 md:gap-6">
+            <div className="w-full md:flex-1">
+              <input
+                type="text"
+                value={receiveInputValue}
+                onChange={handleReceiveAmountChange}
+                onFocus={() => setActiveInput("receive")}
+                onBlur={() => {
+                  if (receiveInputValue && receiveInputValue !== "") {
+                    setReceiveInputValue(formatInputValue(receiveInputValue));
+                  }
+                  setActiveInput(null);
+                }}
+                className="text-2xl md:text-3xl lg:text-4xl font-[500] text-gray-900 bg-transparent border-none outline-none w-full transition-all duration-300 ease-in-out"
+                placeholder="0.00"
+                inputMode="decimal"
+                disabled={isInitializing}
+              />
+              {/* Local bridge preview for better UX */}
+              <div className="text-xs md:text-sm text-gray-500 mt-2">
+                {isConverting ? (
+                  <span>Calculating preview...</span>
+                ) : isValidAmount && convertedAmount ? (
+                  <span>
+                    Preview: {formatAmount(convertedAmount)} {receiveCurrency}
+                    {bridgeCurrency ? ` via ${bridgeCurrency}` : ""}
+                    {path && path.length > 0 ? (
+                      <span className="ml-1 text-xs text-gray-400">
+                        ({path.join(" → ")})
+                      </span>
+                    ) : null}
+                    {rateUsed ? (
+                      <span className="ml-1 text-xs text-gray-400">
+                        @ rate {JSON.stringify(rateUsed)}
+                      </span>
+                    ) : null}
+                  </span>
+                ) : null}
+              </div>
+            </div>
+            <div className="w-full md:w-auto">
+              <CurrencySelector
+                currency={receiveCurrency}
+                onCurrencyChange={handleReceiveCurrencyChange}
+                excludeCurrency={sendCurrency}
+                options={currencyOptions}
+                placement="top"
+                isOpen={openDropdown === "receive"}
+                onToggle={(nextState) => handleDropdownToggle("receive", nextState)}
+                disabled={isInitializing}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="w-full max-w-md md:max-w-sm lg:max-w-md">
+          <Button
+            onClick={handleContinue}
+            label="Continue"
+            image={<ArrowUp />}
+            disabled={!isContinueEnabled}
+            className="w-full"
+          />
+          {!isContinueEnabled && (
+            <p className="text-red-500 text-sm mt-2 text-center">
+              {conversion.amountSent < 2
+                ? `Minimum send amount is 2 ${sendCurrency}`
+                : "Please enter a valid amount to continue"}
+            </p>
+          )}
+        </div>
       </div>
     </div>
   );
