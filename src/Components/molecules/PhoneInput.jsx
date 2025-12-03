@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import countries from '../Countries'; // Array of country objects with { name, code, dial_code, flag }
 
-const PhoneInput = ({ value, onChange, onBlur, error }) => {
+const PhoneInput = ({ value, onChange, onBlur, error, country }) => { // Add 'country' prop here
   const [selectedCountry, setSelectedCountry] = useState(countries[0]);
   const [showDropdown, setShowDropdown] = useState(false);
   const [phoneValue, setPhoneValue] = useState(value || '');
@@ -25,6 +25,17 @@ const PhoneInput = ({ value, onChange, onBlur, error }) => {
       setPhoneValue(value);
     }
   }, [value]);
+
+  // ADD THIS NEW useEffect TO HANDLE COUNTRY PROP CHANGES
+  useEffect(() => {
+    if (country) {
+      // Find the country in your countries array
+      const foundCountry = countries.find(c => c.code === country || c.name === country);
+      if (foundCountry) {
+        setSelectedCountry(foundCountry);
+      }
+    }
+  }, [country]); // This will run when the 'country' prop changes
 
   const handleSelectCountry = (country) => {
     setSelectedCountry(country);

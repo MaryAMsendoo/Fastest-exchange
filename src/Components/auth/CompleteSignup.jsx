@@ -15,7 +15,7 @@ import { toastError, toastSuccess } from '../../services/toastService';
 import Loader from '../atoms/Loader';
 
 // Country mapping: display name to country code
-const countryNameToCode = {
+const countryNameToPhoneCode = {
   'Nigeria': 'NG',
   'Uganda': 'UG',
   'Ghana': 'GH',
@@ -52,7 +52,7 @@ export default function CompleteSignup() {
   const [successMessage, setSuccessMessage] = useState('');
   const [isTokenValid, setIsTokenValid] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  
+
   const { mutate, loading: hookLoading, error } = usePost('/auth/complete-signup');
 
   // Combined loading state
@@ -147,7 +147,7 @@ export default function CompleteSignup() {
     }
 
     // Convert country name to code
-    const countryCode = countryNameToCode[formData.country] || formData.country;
+    const countryCode = countryNameToPhoneCode[formData.country] || formData.country;
 
     const payload = {
       token: token,
@@ -215,10 +215,10 @@ export default function CompleteSignup() {
   return (
     <div className='relative pt-17'>
       <RegNavbar />
-      
+
       {/* Loading overlay */}
       {loading && <Loader />}
-      
+
       <div style={{ backgroundImage: `url(${bglogo})` }} className="bg-cover bg-center bg-no-repeat leading-[1.5]">
         <div className="max-h-[10%] px-[8%] py-[2%]">
           <h1 className='text-[2.2rem] text-[#002455] font-[700]'>Complete your <span className='text-[#D71E7E]'>Sign-Up</span></h1>
@@ -282,7 +282,7 @@ export default function CompleteSignup() {
                     placeholder: "yourname@mail.com",
                     value: formData.email,
                     onChange: (e) => handleChange('email', e.target.value),
-                    disabled: true 
+                    disabled: true
                   }}
                 />
                 {errors.email && <span className="text-red-500 text-sm">{errors.email}</span>}
@@ -292,6 +292,8 @@ export default function CompleteSignup() {
                   value={formData.phone}
                   onChange={(value) => handleChange('phone', value)}
                   disabled={loading || !isTokenValid}
+                  country={countryNameToPhoneCode[selectedCountry]}
+
                 />
                 {errors.phone && <span className="text-red-500 text-sm">{errors.phone}</span>}
               </div>
