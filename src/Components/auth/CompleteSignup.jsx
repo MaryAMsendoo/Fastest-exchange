@@ -59,22 +59,22 @@ export default function CompleteSignup() {
   const loading = isSubmitting || hookLoading;
 
   // Validate token on component mount
-  // useEffect(() => {
-  //   if (!token) {
-  //     toastError('Invalid or missing verification. Please check your verification link.');
-  //     setIsTokenValid(false);
+  useEffect(() => {
+    if (!token) {
+      toastError('Invalid or missing verification. Please check your verification link.');
+      setIsTokenValid(false);
 
-  //     // Redirect to signup after 3 seconds if token is missing
-  //     const timer = setTimeout(() => {
-  //       navigate('/');
-  //     }, 3000);
+      // Redirect to signup after 3 seconds if token is missing
+      const timer = setTimeout(() => {
+        navigate('/');
+      }, 3000);
 
-  //     return () => clearTimeout(timer);
-  //   } else {
-  //     setIsTokenValid(true);
-  //     setErrors({});
-  //   }
-  // }, [token, navigate]);
+      return () => clearTimeout(timer);
+    } else {
+      setIsTokenValid(true);
+      setErrors({});
+    }
+  }, [token, navigate]);
 
   // Load email from URL or localStorage
   useEffect(() => {
