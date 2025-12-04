@@ -435,13 +435,13 @@ export default function Security() {
                 id: doc.id || `${doc.doc_type || 'DOC'}-${index}`,
                 docType: doc.doc_type,
                 docTypeLabel: KYC_DOC_TYPES[(doc.doc_type || '').toUpperCase()] || doc.doc_type || 'Document',
-                docNumber: ninValue || doc.raw_response?.data.currentPassportNumber || 'Not provided',
+                docNumber: ninValue || doc.raw_response?.data.currentPassportNumber || doc.raw_response?.data.number || 'Not provided',
                 ninNumber: ninValue,
                 statusLabel: formatStatusLabel(status || doc.status || 'unknown'),
                 statusClass: getBadgeClass(status || canonicalizeStatus(normalizeStatusValue(doc.status))),
                 submittedAt: formatDateTime(doc.submitted_at || doc.created_at),
                 verifiedAt: formatDateTime(doc.verified_at || doc.updated_at),
-                photoUrl: buildKycPhotoUrl(photoRaw),
+                photoUrl: buildKycPhotoUrl(photoRaw) || buildKycPhotoUrl(doc.raw_response?.data.base64Image),
                 raw: doc,
             };
         });
