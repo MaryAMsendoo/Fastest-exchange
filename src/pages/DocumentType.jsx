@@ -12,6 +12,7 @@ export default function DocumentType() {
             // { type: "Voter ID", value: 'voter-id', apiType: 'PVC' },
             { type: 'International Passport', value: 'passport', apiType: 'PASSPORT' },
             { type: "NIN", value: 'national-id', apiType: 'NIN' },
+            { type: "BVN (Bank Verification Number)", value: 'bvn', apiType: 'BVN' },
         ],
         uganda: [
             { type: 'National ID', value: 'national-id', apiType: 'NIN' },
