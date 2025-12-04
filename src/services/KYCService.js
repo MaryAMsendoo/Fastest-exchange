@@ -4,7 +4,8 @@ export const KYC_DOC_TYPES = {
   NIN: 'National ID Number',
   DL: 'Drivers Licence',
   PASSPORT: 'Passport',
-  PVC: 'Voters Card'
+  PVC: 'Voters Card',
+  BVN: 'Bank Verification Number'
 };
 
 export const KYC_COUNTRIES = {
@@ -56,6 +57,11 @@ export const validateIdNumber = (docType, idNumber, countryCode) => {
     case 'PVC':
       if (countryCode === 'NG' && !/^\d{19}$/.test(cleanIdNumber)) {
         return 'Nigerian voters card (PVC) must be 19 digits';
+      }
+      break;
+    case 'BVN':
+      if (countryCode === 'NG' && !/^\d{11}$/.test(cleanIdNumber)) {
+        return 'Nigerian BVN must be 11 digits';
       }
       break;
     // Add more validation rules as needed

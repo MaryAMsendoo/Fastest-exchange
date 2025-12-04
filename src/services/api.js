@@ -114,6 +114,8 @@ api.interceptors.request.use(
       config.headers.Authorization = `Bearer ${token}`;
     } else if (token && isTokenExpired(token)) {
       TokenManager.clear();
+      // Redirect to login when token is expired
+      window.dispatchEvent(new Event("unauthorized"));
     }
 
     return config;
