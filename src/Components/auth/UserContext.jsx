@@ -42,20 +42,21 @@ export const UserProvider = ({ children }) => {
   }, []);
 
   const fetchUser = useCallback(async (email) => {
+    if (!email) {
+      console.warn("fetchUser called without email");
+      return null;
+    }
+    
     setLoading(true);
     try {
-      let res;
-      try {
-        res = await api.get("/get-user/", { params: { email } });
-      } catch {
-        res = await api.get("/get-user/", { params: { user_email: email } });
-      }
+      const res = await api.get("/get-user/", { params: { email } });
 
       if (res.data?.user) {
         const hasPin = Boolean(res.data?.user?.has_pin ?? res.data?.has_pin);
 
         setUser(res.data);
         setIsAuthenticated(true);
+        localStorage.setItem('fastest_user', JSON.stringify(res.data));
         TokenManager.setUserEmail(email);
 
         if (!hasPin && typeof window !== "undefined") {
@@ -95,8 +96,10 @@ export const UserProvider = ({ children }) => {
     } catch (err) {
       setUser(null);
       setIsAuthenticated(false);
+      localStorage.removeItem('fastest_user');
 
       if (err.response?.status === 401) {
+        TokenManager.clear();
         throw new Error("Authentication failed. Please login again.");
       } else {
         throw new Error("Failed to fetch user data. Please try again.");
@@ -104,107 +107,54 @@ export const UserProvider = ({ children }) => {
     } finally {
       setLoading(false);
     }
-  }, [setLoading, setUser, setIsAuthenticated]);
+  }, []);
 
   const login = useCallback((userData) => {
     if (userData) {
       setUser(userData);
+      localStorage.setItem('fastest_user', JSON.stringify(userData));
       if (userData.email) {
         TokenManager.setUserEmail(userData.email);
       }
     }
     setIsAuthenticated(true);
-  }, [setUser, setIsAuthenticated]);
-
-  // Poll backend to determine login status periodically (every 20 seconds)
-  // The instructions asked to "run this endpoint always... after 20 seconds" —
-  // we implement this by starting a timer 20s after authentication and then
-  // repeating the call every 20s until the user logs out.
-  useEffect(() => {
-    let pollInterval = null;
-    let pollTimeout = null;
-
-    const startPolling = (email) => {
-      // first check will happen after 20 seconds, then every 20 seconds
-      pollTimeout = setTimeout(async () => {
-        try {
-          // Reuse existing fetch logic but without changing global loading state
-          let res;
-          try {
-            res = await api.get("/get-user/", { params: { email } });
-          } catch {
-            res = await api.get("/get-user/", { params: { user_email: email } });
-          }
-
-          if (res?.data?.user) {
-            setUser(res.data);
-            setIsAuthenticated(true);
-          } else {
-            // If there is no user, consider the session invalid
-            setIsAuthenticated(false);
-            setUser(null);
-          }
-        } catch (err) {
-          // If unauthorized, cleanup token and dispatch unauthorized event
-          if (err?.response?.status === 401) {
-            TokenManager.clear();
-            window.dispatchEvent(new Event('unauthorized'));
-            setIsAuthenticated(false);
-            setUser(null);
-          }
-        }
-
-        // set an interval to repeat checks every 20s
-        pollInterval = setInterval(async () => {
-          try {
-            let res;
-            try {
-              res = await api.get("/get-user/", { params: { email } });
-            } catch {
-              res = await api.get("/get-user/", { params: { user_email: email } });
-            }
-
-            if (res?.data?.user) {
-              setUser(res.data);
-              setIsAuthenticated(true);
-            } else {
-              setIsAuthenticated(false);
-              setUser(null);
-            }
-          } catch (err) {
-            if (err?.response?.status === 401) {
-              TokenManager.clear();
-              window.dispatchEvent(new Event('unauthorized'));
-              setIsAuthenticated(false);
-              setUser(null);
-            }
-          }
-        }, 20000);
-      }, 20000);
-    };
-
-    if (isAuthenticated) {
-      const email = TokenManager.getUserEmail();
-      if (email) startPolling(email);
-    }
-
-    return () => {
-      if (pollTimeout) clearTimeout(pollTimeout);
-      if (pollInterval) clearInterval(pollInterval);
-    };
-  }, [isAuthenticated, setUser, setIsAuthenticated]);
+  }, []);
 
   const logout = useCallback(async () => {
     try {
       await api.post("/auth/logout");
     } catch {
-      // Ignore errors
+      // Ignore errors - logout should always succeed locally
     } finally {
       TokenManager.clear();
+      localStorage.removeItem('fastest_user');
       setUser(null);
       setIsAuthenticated(false);
     }
-  }, [setUser, setIsAuthenticated]);
+  }, []);
+
+  // Refresh user data on demand (can be called after important actions)
+  const refreshUser = useCallback(async () => {
+    const email = TokenManager.getUserEmail();
+    if (!email || !isAuthenticated) return null;
+    
+    try {
+      const res = await api.get("/get-user/", { params: { email } });
+      if (res?.data?.user) {
+        setUser(res.data);
+        localStorage.setItem('fastest_user', JSON.stringify(res.data));
+        return res.data;
+      }
+    } catch (err) {
+      if (err?.response?.status === 401) {
+        TokenManager.clear();
+        window.dispatchEvent(new Event('unauthorized'));
+        setIsAuthenticated(false);
+        setUser(null);
+      }
+    }
+    return null;
+  }, [isAuthenticated]);
 
   const value = {
     user,
@@ -213,6 +163,7 @@ export const UserProvider = ({ children }) => {
     login,
     logout,
     fetchUser,
+    refreshUser,
     setUser,
   };
 
