@@ -1,10 +1,12 @@
-import React, { useState, useEffect } from 'react'
-import FormRow from '../Components/molecules/FormRow'
-import Button from '../Components/atoms/Button'
-import disabledArrow from "../assets/disabledarrow.png"
+import React, { useState, useEffect } from 'react';
+import FormRow from '../Components/molecules/FormRow';
+import Button from '../Components/atoms/Button';
+import disabledArrow from "../assets/disabledarrow.png";
 import ArrowUp from '../Components/atoms/ArrowUp';
 import { useNavigate } from 'react-router-dom';
 import { useSwap } from '../context/SwapContext';
+import PhoneInput from '../Components/molecules/PhoneInput'; // Import your PhoneInput
+import useIPGeolocation from '../hooks/useIPGeolocation'; // Import the hook
 
 export default function Cash() {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -17,9 +19,24 @@ export default function Cash() {
     additionalInstructions: ''
   });
 
+  // Use the IP geolocation hook
+  const detectedCountry = useIPGeolocation('UG'); // Default to Uganda if detection fails
+
   useEffect(() => {
     setDeliveryMethod('cash');
   }, [setDeliveryMethod]);
+
+  // Auto-format phone number with detected country code
+  useEffect(() => {
+    // If we have a phone number but no country code, prepend the detected one
+    if (formData.receiverPhone && !formData.receiverPhone.startsWith('+') && !detectedCountry.loading) {
+      const formattedPhone = detectedCountry.dialCode + formData.receiverPhone.replace(/\D/g, '');
+      setFormData(prev => ({
+        ...prev,
+        receiverPhone: formattedPhone
+      }));
+    }
+  }, [detectedCountry.dialCode, detectedCountry.loading]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -29,30 +46,40 @@ export default function Cash() {
     });
   };
 
+  // Handle phone number change from PhoneInput component
+  const handlePhoneChange = (phoneNumber) => {
+    setFormData(prev => ({
+      ...prev,
+      receiverPhone: phoneNumber
+    }));
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     if (isSubmitting) return;
-    
+
     setIsSubmitting(true);
-    
-    try {      
+
+    try {
       const deliveryDetails = {
         recipientName: formData.receiverName,
         recipientPhone: formData.receiverPhone,
         location: formData.pickupLocation,
-        additionalInfo: formData.additionalInstructions
+        additionalInfo: formData.additionalInstructions,
+        detectedCountry: detectedCountry.code // Optional: include detected country
       };
-            
+
       updateConversion({
         deliveryDetails: deliveryDetails
       });
 
       await new Promise(resolve => setTimeout(resolve, 200));
-      
+
       navigate('/dashboard/swap/payment-method');
-      
+
     } catch (error) {
+      console.error('Submission error:', error);
     } finally {
       setIsSubmitting(false);
     }
@@ -71,8 +98,8 @@ export default function Cash() {
             Input beneficiary details for your selected option
           </p>
         </div>
-        
-        {/* Receivers information card - FIXED */}
+
+        {/* Receivers information card */}
         <div className='bg-pink-50 w-full max-w-full sm:max-w-[280px] lg:max-w-[300px] lg:absolute lg:right-0 lg:top-5 font-[600] rounded p-3 text-xs sm:text-sm'>
           <p className='break-words'>
             <span className='text-[var(--secondary-color)]'>
@@ -84,7 +111,7 @@ export default function Cash() {
           </p>
         </div>
       </div>
-      
+
       <div>
         <form onSubmit={handleSubmit} className='mt-6 mb-8 w-full max-w-full sm:max-w-md flex flex-col gap-y-6 text-[var(--primary-color)]'>
           <FormRow
@@ -98,16 +125,19 @@ export default function Cash() {
             required
           />
 
-          <FormRow
-            name="receiverPhone"
-            value={formData.receiverPhone}
-            onChange={handleChange}
-            labelText="Recipient's Phone Number"
-            type='tel'
-            formVariant='standard'
-            placeholder="e.g. +256780433930"
-            required
-          />
+          {/* Replace the regular FormRow with PhoneInput */}
+          <div className="w-full">
+            <label className="block text-[1rem] font-medium text-gray-500 mb-2">
+              Recipient's Phone Number
+            </label>
+            <PhoneInput
+              value={formData.receiverPhone}
+              onChange={handlePhoneChange}
+              presetCountryCode={detectedCountry.dialCode}
+              disabled={detectedCountry.loading}
+            />
+
+          </div>
 
           <FormRow
             name="pickupLocation"
@@ -135,12 +165,12 @@ export default function Cash() {
             <Button
               label={isSubmitting ? 'Saving...' : 'Continue'}
               buttonVariant={isFormValid && !isSubmitting ? 'primary' : 'disabled'}
-              image={!isFormValid || isSubmitting ? 
-                <img src={disabledArrow} alt="arrow" className='w-8 h-8' /> : 
+              image={!isFormValid || isSubmitting ?
+                <img src={disabledArrow} alt="arrow" className='w-8 h-8' /> :
                 <ArrowUp />
               }
               type="submit"
-              disabled={!isFormValid || isSubmitting}
+              disabled={!isFormValid || isSubmitting || detectedCountry.loading}
             />
           </div>
         </form>

@@ -288,6 +288,9 @@ export default function CompleteSignup() {
                 {errors.email && <span className="text-red-500 text-sm">{errors.email}</span>}
               </div>
               <div className='w-sm'>
+                <label className="block text-[1rem] font-medium mt-1 text-gray-500 mb-2">
+              Phone Number
+            </label>
                 <PhoneInput
                   value={formData.phone}
                   onChange={(value) => handleChange('phone', value)}
