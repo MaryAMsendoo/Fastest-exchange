@@ -13,6 +13,7 @@ import AppInitializer from "./Components/utils/AppInitializer";
 import { ToastProvider } from "./context/ToastContext";
 import ScrollToTop from "./Components/atoms/ScrollToTop";
 import UnauthorizedListener from "./Components/utils/UnauthorizedListener";
+import WhatsAppButton from "./Components/atoms/WhatsAppButton";
 
 // App.jsx assumes global providers are applied in main.jsx
 export default function App() {
@@ -29,6 +30,8 @@ export default function App() {
                 <Route path="/*" element={<AuthRoutes />} />
                 <Route path="/dashboard/*" element={<DashboardRouting />} />
               </Routes>
+
+                <WhatsAppButton link="https://chat.whatsapp.com/LlVE8LMNnbyJqd0MIWxCCI" />
             </BrowserRouter>
           </DeliveryProvider>
         </AppInitializer>

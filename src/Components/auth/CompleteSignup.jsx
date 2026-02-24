@@ -122,8 +122,8 @@ export default function CompleteSignup() {
     const newErrors = {};
 
     // Validation code
-    if (!formData.lastName.trim()) newErrors.lastName = 'Last Name is required';
     if (!formData.firstName.trim()) newErrors.firstName = 'First Name is required';
+    if (!formData.lastName.trim()) newErrors.lastName = 'Last Name is required';
     if (!formData.email.trim()) {
       newErrors.email = "Email is required";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
@@ -240,22 +240,6 @@ export default function CompleteSignup() {
                   inputVariant="default"
                   formVariant='standard'
                   labelVariant='default'
-                  labelText="Last Name"
-                  inputProps={{
-                    type: "text",
-                    placeholder: "e.g. Doe",
-                    value: formData.lastName,
-                    onChange: (e) => handleChange('lastName', e.target.value),
-                    disabled: loading || !isTokenValid
-                  }}
-                />
-                {errors.lastName && <span className="text-red-500 text-sm">{errors.lastName}</span>}
-              </div>
-              <div className='w-sm'>
-                <FormRow
-                  inputVariant="default"
-                  formVariant='standard'
-                  labelVariant='default'
                   labelText="First Name"
                   inputProps={{
                     type: "text",
@@ -266,6 +250,22 @@ export default function CompleteSignup() {
                   }}
                 />
                 {errors.firstName && <span className="text-red-500 text-sm">{errors.firstName}</span>}
+              </div>
+              <div className='w-sm'>
+                <FormRow
+                  inputVariant="default"
+                  formVariant='standard'
+                  labelVariant='default'
+                  labelText="Last Name"
+                  inputProps={{
+                    type: "text",
+                    placeholder: "e.g. Doe",
+                    value: formData.lastName,
+                    onChange: (e) => handleChange('lastName', e.target.value),
+                    disabled: loading || !isTokenValid
+                  }}
+                />
+                {errors.lastName && <span className="text-red-500 text-sm">{errors.lastName}</span>}
               </div>
             </div>
 
@@ -289,8 +289,8 @@ export default function CompleteSignup() {
               </div>
               <div className='w-sm'>
                 <label className="block text-[1rem] font-medium mt-1 text-gray-500 mb-2">
-              Phone Number
-            </label>
+                  Phone Number
+                </label>
                 <PhoneInput
                   value={formData.phone}
                   onChange={(value) => handleChange('phone', value)}
