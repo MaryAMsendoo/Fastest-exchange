@@ -6,6 +6,7 @@ import xafIcon from '../assets/svg/xaf.svg';
 
 const ICON_MAP = {
   BTC: btcIcon,
+  USDT: btcIcon,
   NGN: ngnIcon,
   UGX: ugxIcon,
   USD: usdIcon,
