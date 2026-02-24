@@ -10,7 +10,7 @@ export default function WhatsAppButton({ link }) {
       aria-label="Join our WhatsApp group"
       className="
         fixed bottom-5 right-5 
-        z-50 
+        z-60 
         bg-green-500 hover:bg-green-600 
         text-white 
         p-4 md:p-3 
