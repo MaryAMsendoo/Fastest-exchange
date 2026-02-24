@@ -13,7 +13,11 @@ const RateInfo = ({ fromCurrency, toCurrency, rate, className }) => {
         1 {fromCurrency} = {rate} {toCurrency}
       </Typography>
       <Typography variant="caption">
-        1 {toCurrency} = {(1 / rate).toFixed(6)} {fromCurrency}
+        1 {toCurrency} = {
+          rate > 0
+            ? parseFloat((1 / rate).toFixed(6))
+            : "0"
+        } {fromCurrency}
       </Typography>
     </div>
   );
