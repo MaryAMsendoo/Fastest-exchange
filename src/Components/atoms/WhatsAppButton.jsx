@@ -1,5 +1,5 @@
 import React from 'react';
-import { FaWhatsapp } from 'react-icons/fa'; // Using react-icons for simplicity
+import { FaWhatsapp } from 'react-icons/fa'; 
 
 export default function WhatsAppButton({ link }) {
   return (
