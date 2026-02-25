@@ -165,14 +165,14 @@ const Header = () => {
                         )}
                       </NavLink>
                     </div>
-                    <NavLink
+                    {/* <NavLink
                         to="/dashboard/referrals"
                         className="flex items-center px-4 py-2 text-[1rem] text-gray-700 hover:bg-gray-50"
                         onClick={() => setShowProfileMenu(false)}
                       >
                         <Share2 className="w-4 h-4 mr-3" />
                         Referrals
-                      </NavLink>
+                      </NavLink> */}
                   </div>
 
                   <div className="py-1">
