@@ -23,6 +23,7 @@ const CURRENCY_NAMES = {
   NGN: "Nigerian Naira",
   XAF: "Central African CFA Franc",
   BTC: "Bitcoin",
+  USDC: "USD Coin",
 };
 
 const getCurrencyMeta = (code) => {

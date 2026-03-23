@@ -3,6 +3,7 @@ import ngnIcon from '../assets/svg/ngn.svg';
 import ugxIcon from '../assets/svg/ugx.svg';
 import usdIcon from '../assets/svg/usd.svg';
 import xafIcon from '../assets/svg/xaf.svg';
+import usdcIcon from '../assets/svg/usdc.svg';
 
 const ICON_MAP = {
   BTC: btcIcon,
@@ -10,7 +11,8 @@ const ICON_MAP = {
   NGN: ngnIcon,
   UGX: ugxIcon,
   USD: usdIcon,
-  XAF: xafIcon
+  XAF: xafIcon,
+  USDC: usdcIcon,
 };
 
 export const getCurrencyIcon = (currencyCode) => {
